@@ -77,7 +77,7 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 	var P := pose
 	var s := rig.s
 	_qy = Quaternion(Vector3.UP, yaw)
-	var k := clampf(s, .92, 1.08)
+	var k := clampf(s, .89, 1.08)
 	var e := smoothstep(0, 1, t)
 	var F := from
 	var n := func(a: float, b: float) -> float: return sin(time * a + b) * shake

@@ -266,4 +266,4 @@ function buildBody(o){const J=makeSkel(o),out={p:[],n:[],b:[],w:[],m:[],i:[]};
  for(const s of[1,-1]){const w=J[s>0?B.haL:B.haR],ax=[ARMD[0]*s,ARMD[1],0],ay=[0,0,1],az=[-ARMD[1]*-1*s,-ARMD[0],0];
   const map=p=>[0,1,2].map(i=>w[i]+(ax[i]*(p[0]-.012)+ay[i]*p[1]+az[i]*p[2])*hsz);
   const det=V.dot(V.cross(ax,ay),az)>0,I=det?g.I:g.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf,g.P,I,2,rig(s>0?B.haL:B.haR),map);const I2=det?g2.I:g2.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf2,g2.P,I2,2,rig(s>0?B.opL:B.opR),map)}
- return{J,heel:o.heel?.08:0,hs:o.fem?.905:.935,...out}}
+ return{J,heel:o.heel?.08:0,hs:o.fem?.905:.935,nk:o.fem?.056:.012,...out}}

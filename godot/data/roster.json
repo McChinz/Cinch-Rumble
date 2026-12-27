@@ -216,7 +216,8 @@
    ]
   ],
   "heel": 0,
-  "head_scale": 0.935
+  "head_scale": 0.935,
+  "neck": 0.012
  },
  {
   "id": "okafor",
@@ -437,7 +438,8 @@
    ]
   ],
   "heel": 0,
-  "head_scale": 0.935
+  "head_scale": 0.935,
+  "neck": 0.012
  },
  {
   "id": "reyes",
@@ -446,8 +448,8 @@
   "sex": "female",
   "age": 28,
   "home": "Guadalajara, Mexico",
-  "h": 1.7,
-  "kg": 68,
+  "h": 1.6,
+  "kg": 57,
   "st": {
    "pow": 5,
    "tec": 9,
@@ -672,7 +674,8 @@
    ]
   ],
   "heel": 0.08,
-  "head_scale": 0.905
+  "head_scale": 0.905,
+  "neck": 0.056
  },
  {
   "id": "hale",
@@ -681,8 +684,8 @@
   "sex": "female",
   "age": 33,
   "home": "Ballarat, Australia",
-  "h": 1.79,
-  "kg": 82,
+  "h": 1.68,
+  "kg": 68,
   "st": {
    "pow": 8,
    "tec": 6,
@@ -905,7 +908,8 @@
    ]
   ],
   "heel": 0,
-  "head_scale": 0.905
+  "head_scale": 0.905,
+  "neck": 0.056
  },
  {
   "id": "sato",
@@ -1126,7 +1130,8 @@
    ]
   ],
   "heel": 0,
-  "head_scale": 0.935
+  "head_scale": 0.935,
+  "neck": 0.012
  },
  {
   "id": "kovac",
@@ -1135,8 +1140,8 @@
   "sex": "female",
   "age": 27,
   "home": "Split, Croatia",
-  "h": 1.73,
-  "kg": 77,
+  "h": 1.63,
+  "kg": 60,
   "st": {
    "pow": 7,
    "tec": 8,
@@ -1362,7 +1367,8 @@
    ]
   ],
   "heel": 0.08,
-  "head_scale": 0.905
+  "head_scale": 0.905,
+  "neck": 0.056
  },
  {
   "id": "baptiste",
@@ -1583,7 +1589,8 @@
    ]
   ],
   "heel": 0,
-  "head_scale": 0.935
+  "head_scale": 0.935,
+  "neck": 0.012
  },
  {
   "id": "lindqvist",
@@ -1592,8 +1599,8 @@
   "sex": "female",
   "age": 30,
   "home": "Umea, Sweden",
-  "h": 1.84,
-  "kg": 79,
+  "h": 1.71,
+  "kg": 65,
   "st": {
    "pow": 7,
    "tec": 9,
@@ -1817,6 +1824,7 @@
    ]
   ],
   "heel": 0,
-  "head_scale": 0.905
+  "head_scale": 0.905,
+  "neck": 0.056
  }
 ]

@@ -9,7 +9,7 @@ function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return
  return V.add(r.w[B[n]],Xd(t.slice(1)))}
 function animatePair(A,D,dt,time){
  for(const f of[A,D]){f.t=Math.min(1,f.t+dt/f.dur)}
- for(let it=0;it<2;it++){for(const[f,o]of[[A,D],[D,A]]){const P=f.pose,s=f.rig.s,qy=f.qy=Q.axis([0,1,0],f.yaw),Xd=v=>Q.rot(qy,v),k=clamp(s,.92,1.08),X=v=>V.add(f.o,Xd([v[0]*k,v[1]*k,v[2]*k]));
+ for(let it=0;it<2;it++){for(const[f,o]of[[A,D],[D,A]]){const P=f.pose,s=f.rig.s,qy=f.qy=Q.axis([0,1,0],f.yaw),Xd=v=>Q.rot(qy,v),k=clamp(s,.89,1.08),X=v=>V.add(f.o,Xd([v[0]*k,v[1]*k,v[2]*k]));
    const e=smooth(f.t),F=f.from,sk=f.shake,N=(a,b)=>Math.sin(time*a+b)*sk,br=Math.sin(time*(2.2+f.sweat*2)+(f===A?0:2));
    let S={p:X(P.p),q:Q.mul(qy,Q.look(P.u,P.f)),s:[...P.s],h:[...P.h]};if(P.p[1]>.6)S.p[1]+=f.body.heel*s*.85*((P.ll[2]||0)+(P.rl[2]||0))/2;S.p=V.add(S.p,[N(17,1)*.012,Math.abs(N(13,2))*.012,N(15,3)*.012]);S.s=[S.s[0]+br*1.3+N(11,0)*5,S.s[1]+N(9,1)*5,S.s[2]+N(12,2)*5];S.h=[S.h[0]+N(10,4)*8,S.h[1]+N(8,1)*6,S.h[2]+N(9,5)*9];
    if(SOLO.has(f.poseName)&&f.poseName!=='down')S.p[1]+=br*.006-Math.abs(Math.sin(f.walk))*.018*Math.min(1,V.len(f.v));

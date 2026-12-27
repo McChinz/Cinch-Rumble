@@ -3,15 +3,15 @@
 const LIMB={la:[B.uaL,B.faL,B.haL],ra:[B.uaR,B.faR,B.haR],ll:[B.thL,B.shL,B.ftL],rl:[B.thR,B.shR,B.ftR]};
 const colsQ=(d,n)=>Q.fromCols(d,n,V.cross(d,n));
 class Rig{
- constructor(body,scale){this.hs=body.hs;this.J=body.J;this.s=scale;this.q=[];this.w=[];for(let i=0;i<27;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
+ constructor(body,scale){this.hs=body.hs;this.nk=body.nk||0;this.J=body.J;this.s=scale;this.q=[];this.w=[];for(let i=0;i<27;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
   this.mat=new Float32Array(27*12);this.rest={};
   for(const k in LIMB){const[a,b,c]=LIMB[k],J=this.J,arm=k[1]==='a',d1=V.norm(V.sub(J[b],J[a])),d2=V.norm(V.sub(J[c],J[b])),pole=arm?[0,0,-1]:[0,0,1];
    const n=V.norm(V.cross(d1,pole)),n2=V.norm(V.cross(d2,pole)),o=x=>V.norm(V.cross(V.cross(x[0],x[1]),x[0]));
    this.rest[k]={l1:V.dist(J[a],J[b]),l2:V.dist(J[b],J[c]),q1:Q.conj(colsQ(d1,o([d1,n]))),q2:Q.conj(colsQ(d2,o([d2,n2])))}}}
  pt(i,off){return V.add(this.w[i],Q.rot(this.q[i],V.mul(off,this.s)))}
- torso(S){const{J,s,q,w}=this,ch=(p,c,r)=>{q[c]=Q.mul(q[p],r);w[c]=V.add(w[p],Q.rot(q[p],V.mul(V.sub(J[c],J[p]),s)))};
+ torso(S){const{J,s,q,w}=this,ch=(p,c,r,cut=0)=>{q[c]=Q.mul(q[p],r);const o=V.sub(J[c],J[p]);o[1]-=cut;w[c]=V.add(w[p],Q.rot(q[p],V.mul(o,s)))};
   w[0]=S.p;q[0]=S.q;const e=(a,k)=>Q.mul(Q.mul(Q.axis([0,1,0],a[2]*D2R*k),Q.axis([0,0,1],a[1]*D2R*k)),Q.axis([1,0,0],a[0]*D2R*k));
-  ch(0,1,e(S.s,.5));ch(1,2,e(S.s,.5));ch(2,3,e(S.h,.45));ch(3,4,e(S.h,.55));
+  ch(0,1,e(S.s,.5));ch(1,2,e(S.s,.5));ch(2,3,e(S.h,.45),this.nk*.42);ch(3,4,e(S.h,.55),this.nk*.58);
   for(const k in LIMB){const[a]=LIMB[k],p=k[1]==='a'?2:0;w[a]=V.add(w[p],Q.rot(q[p],V.mul(V.sub(J[a],J[p]),s)))}}
  limb(k,t,pole,flat){const[a,b,c]=LIMB[k],{q,w,s}=this,R=this.rest[k],l1=R.l1*s,l2=R.l2*s;let d=V.sub(t,w[a]),L=V.len(d);d=V.norm(d);
   if(k[1]==='a'){const pull=clamp((L-(l1+l2)*.97),0,.06);w[a]=V.mad(w[a],d,pull);L-=pull}
