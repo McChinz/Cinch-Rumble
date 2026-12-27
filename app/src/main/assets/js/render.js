@@ -117,9 +117,10 @@ void main(){vec3 r=vR,n=normalize(vN),v=normalize(uEye-vP);float ax=abs(r.x),px=
    // brows: full at the start, arched two thirds out, tapering to a fine tail
    if(r.z>.02){float bu=(ax-.0125)/.0375,by=1.7098+uFace.w+.0068*sin(clamp(bu/.68,0.,1.)*1.5708)-.0058*smoothstep(.66,1.05,bu)-.0045*uStrain*(1.-smoothstep(.01,.035,ax)),th=.0031*smoothstep(-.06,.16,bu)*(1.-.72*smoothstep(.45,1.,bu))+.0004;
     float sl=mix(2.4,.35,smoothstep(0.,.55,bu)),st=ns(vec3((ax-(r.y-by)*(1./sl)*.55)*1500.,r.y*120.,1.)),ed=(abs(r.y-by)-th)+(st-.5)*.0011;float bm=smoothstep(.0007,-.0011,ed)*smoothstep(-.05,.10,bu)*smoothstep(1.04,.93,bu)*(.62+.38*st);
-    al=mix(al,clamp(uHair*.30,vec3(.014,.009,.007),vec3(.12,.070,.038)),bm*.92);h+=bm*(st-.4)*.0003;}
+    al=mix(al,clamp(uHair*.30,vec3(.014,.009,.007),vec3(.12,.070,.038)),bm*.92);al=mix(al,al*.42,bm*uMake.x);h+=bm*(st-.4)*.0003;}
+   if(uMake.x>0.&&ax>.066&&r.z<.02)al*=1.-.55*smoothstep(1.,.35,length(vec2((r.z+.0095)/.0088,(r.y-1.6885)/.0160)));
    // nostrils, and a soft sheen down the nose and on the cheekbones
-   al*=1.-(uMake.w<.9?.42:.72)*smoothstep(1.,.45,length(vec2((ax-.0050*uMake.w)/(.0029*uMake.w),(r.y-1.6568-uMake.z)/.0017)))*step(.085-uMake.z*2.,r.z);
+   al*=1.-(uMake.w<.8?.42:.80)*smoothstep(1.,.45,length(vec2((ax-.0050*uMake.w)/(.0029*uMake.w),(r.y-1.6568-uMake.z)/.0017)))*step(.085-uMake.z*2.,r.z);
    // lips
    if(r.z>.05&&r.y<1.655&&r.y>1.61){float X=ax/.0232,q2=max(0.,1.-X*X),lf=uFace.z,Y=r.y-1.6335-.0017*X*X,ut=.0080*lf*pow(q2,.85)*(1.-.20*g(ax,0.,.0030))+.0006*g(ax,.0058,.0030),lb=.0098*lf*pow(q2,.75);
     float ld=max(Y-ut,-lb-Y),lp=smoothstep(px*.6+.0003,-px*.6-.0004,ld)*step(X,1.);

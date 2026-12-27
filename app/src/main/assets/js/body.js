@@ -19,7 +19,7 @@ const loft=(rows,k)=>{rows=[...rows].sort((a,b)=>a[0]-b[0]);const y0=rows[0][0],
  for(let q=0;q<3;q++){const P=T.map((_,j)=>[0,1,2,3,4].map(c=>{let s=0,w=0;for(let d=-9;d<=9;d++){const e=clamp(j+d,0,n-1);s+=T[e][c];w++}return s/w}));T=P}
  return prim({t:2,F:new Float64Array(T.flat()),y0,y1,dy,n,k,rm:Math.max(...T.map(v=>Math.hypot(Math.abs(v[0]-.1)+v[2],Math.abs(v[1])+Math.max(v[3],v[4]))))*1.05,bc:[.1,(y0+y1)/2,0],br:(y1-y0)/2+.12})};
 const cutp=p=>prim({...p,cut:1});
-function sdf(P,x,y,z){let d=9;for(let i=0;i<P.length;i++){const p=P[i];if(p.t===2&&d<9){const m=d+p.k;if(m<=0||y>p.y1+m||y<p.y0-m||(x-.1)*(x-.1)+z*z>(m+p.rm)*(m+p.rm))continue}
+function sdf(P,x,y,z,d=9,i0=0){for(let i=i0;i<P.length;i++){const p=P[i];if(p.t===2&&d<9){const m=d+p.k;if(m<=0||y>p.y1+m||y<p.y0-m||(x-.1)*(x-.1)+z*z>(m+p.rm)*(m+p.rm))continue}
   const bx=x-p.bc[0],by=y-p.bc[1],bz=z-p.bc[2],lim=p.br+p.k+(p.cut?-d:d);
   if(d<9&&(lim<=0||bx*bx+by*by+bz*bz>lim*lim*1.15))continue; // too far away to change the result
   let e;if(p.t===0){const a=(x-p.c[0])/p.r[0],b=(y-p.c[1])/p.r[1],c=(z-p.c[2])/p.r[2],k0=Math.sqrt(a*a+b*b+c*c);
@@ -144,11 +144,42 @@ function femHead(o,body){const f=faceOf(o),n=f.nw,j=f.jw,tp=f.nt+f.nl,sz=.4+.6*f
      h+=Y>0?.0030*t*GS(Y/u,.42,.46):.0042*t*GS(-Y/l,.46,.46);h-=.0012*GS(Y,0,.0010)*smooth((1.05-X)/.2)+.0010*GS(x,0,.0030)*GS(y,1.6465,.0042)+.0011*GS(x,.0250,.0032)*GS(y,1.6350,.0035)+.0013*GS(y,1.6195,.0030)*GS(x,0,.014)}
    d-=h*smooth((z-.045)/.02)}
   return d+.0012*smooth((1.545-y)/.016)}}
+// ---- Profile-built head (face.real). The side outline and the front outline are drawn as curves, and the head is lofted between them,
+// so the forehead, brow, nose root, lips and chin sit where they do on a real adult face. Units are metres; z is forwards.
+const curve=T=>{const n=T.length,s=T.map((p,i)=>{const a=T[Math.max(0,i-1)],b=T[Math.min(n-1,i+1)];return(b[1]-a[1])/(b[0]-a[0])});return y=>{if(y<=T[0][0])return T[0][1];if(y>=T[n-1][0])return T[n-1][1];let i=0;while(y>T[i+1][0])i++;const h=T[i+1][0]-T[i][0],t=(y-T[i][0])/h,u=1-t;return T[i][1]*u*u*(1+2*t)+T[i+1][1]*t*t*(3-2*t)+h*(s[i]*t*u*u-s[i+1]*t*t*u)}};
+const SIDE=curve([[1.588,.0760],[1.594,.0835],[1.600,.0880],[1.606,.0898],[1.612,.0893],[1.6205,.0868],[1.628,.0900],[1.6335,.0905],[1.639,.0918],[1.646,.0905],[1.6545,.0890],[1.663,.0855],[1.675,.0822],[1.690,.0815],[1.703,.0824],[1.7135,.0838],[1.726,.0826],[1.740,.0792],[1.755,.0735],[1.772,.0640],[1.79,.0500]]),
+ FRONT=curve([[1.588,.014],[1.594,.0215],[1.600,.0285],[1.608,.0355],[1.620,.0435],[1.635,.0510],[1.655,.0590],[1.675,.0645],[1.690,.0660],[1.7135,.0655],[1.735,.0630],[1.755,.0570],[1.79,.0420]]);
+const SIDEC=curve([[1.588,.0760],[1.594,.0820],[1.602,.0860],[1.620,.0878],[1.640,.0880],[1.660,.0850],[1.675,.0822],[1.690,.0815],[1.7135,.0830],[1.740,.0792],[1.755,.0735],[1.772,.0640],[1.79,.0500]]),earLine=curve([[1.1,1.735],[1.35,1.712],[1.7,1.702],[2.0,1.680],[2.3,1.660],[2.7,1.648],[3.2,1.645]]);
+function realHead(o,body){const f=faceOf(o),n=f.nw,smax=(a,b,k)=>-smin(-a,-b,k);
+ const P=[ell([0,1.722,-.018],[.0720,.086,.094],.03),rc([0,1.50,-.030],[0,1.665,-.034],.0340,.0370,.03),
+  rc([.0410,1.6790,.0480],[.0590,1.6860,.0200],.0085*f.ck,.0070,.030),ell([.0300,1.6640,.0560],[.0160,.0180,.0145],.026),
+  // eye sockets, then the eyeballs under their lids, set back behind the brow and the root of the nose
+  cutp(ell([.0300,1.6930,.0880],[.0200,.0105,.0165],.013)),ell([.0315,1.6915,.0605],[.0180*f.es,.0136*f.es,.0132],.0050),
+  // nose: slim bridge, small defined tip, neat wings
+  rc([0,1.7000,.0790],[0,1.6700,.0945],.0050*n,.0054*n,.0130),ell([0,1.6660,.0962],[.0064*n,.0056,.0066],.0080),rc([0,1.6600,.0955],[0,1.6560,.0890],.0030,.0030,.0060),ell([.0080*n,1.6612,.0890],[.0042*n,.0044,.0064],.0065)];
+ const SK=[P[0]],NK=[P[1]];
+ // ear: rim, hollow, inner fold and lobe
+ const E=[ell([.0722,1.6880,-.0120],[.0068,.0250,.0150],.004),ell([.0700,1.6630,-.0050],[.0042,.0080,.0070],.007),cutp(ell([.0815,1.6885,-.0095],[.0068,.0165,.0090],.0025)),rc([.0725,1.7000,-.0130],[.0725,1.6790,-.0170],.0022,.0022,.004),ell([.0690,1.6830,.0010],[.0040,.0055,.0032],.004)];
+ return(x,y,z)=>{x=Math.abs(x);let d;
+  {const zc=.012,w=FRONT(y),D=lerp(SIDE(y),SIDEC(y),smooth((x-.006)/.022))-zc,dz=z-zc,b=dz>0?D:.075,m=lerp(2.05,2.25,smooth((y-1.625)/.06)),rho=Math.pow(Math.pow(x/w,m)+Math.pow(Math.abs(dz)/b,m),1/m);d=(rho-1)*Math.min(w,b)*.95;
+   d=smax(d,(1.5945+(.080-z)*.33-y)*.92,.013);d=smax(d,(y-1.775)*.8,.02)}            // jawline rising to the ear; crown left to the skull
+  d=smin(d,sdf(SK,x,y,z),.012);d=smin(d,sdf(NK,x,y,z),.022);
+  d=sdf(P,x,y,z,d,2);
+  if(x>.055&&z<.03&&z>-.045&&y>1.64&&y<1.73)d=smin(d,sdf(E,x,y,z),.0035);
+  if(y<1.62)d=smin(d,body(x,y,z)+.03*smooth((y-1.56)/.05),.022);
+  if(z>.045&&d<.02&&d>-.02&&y>1.60&&y<1.725&&x<.06){let h=0;
+   if(y>1.672){const ex=(x-.0315)/(.0172*f.es);if(Math.abs(ex)<1.35){const c=Math.max(0,1-ex*ex),ty=(y-1.6915)/f.es-ex*.0014*f.tilt,up=ty-.0053*Math.pow(c,.80)*(1-.12*ex),dn=-.0043*Math.pow(c,.95)*(1+.18*ex)-ty,q=smooth((1.35-Math.abs(ex))/.4),ins=Math.max(up,dn);
+     h+=q*(-.0016*smooth((.0006-ins)/.0014)-.0010*GS(up,.0052,.0018)+.0010*GS(up,.0018,.0022)+.0004*GS(dn,.0016,.0016))}}
+   else if(y<1.652&&x<.034){const X=x/.0232,c=Math.max(0,1-X*X),Y=y-1.6335-.0017*X*X,u=.0080*f.lp*Math.pow(c,.85)+.0004,l=.0098*f.lp*Math.pow(c,.75)+.0004,t=Math.pow(c,.55);
+     h+=Y>0?.0042*t*GS(Y/u,.48,.46):.0044*t*GS(-Y/l,.46,.46);h-=.0014*GS(Y,0,.0010)*smooth((1.05-X)/.2)+.0009*GS(x,0,.0028)*GS(y,1.6470,.0040)+.0010*GS(x,.0250,.0032)*GS(y,1.6350,.0035)}
+   d-=h*smooth((z-.045)/.02)}
+  return d+.0012*smooth((1.545-y)/.016)}}
 const spaced=(a,b,h)=>{const T=[a];while(T[T.length-1]<b)T.push(T[T.length-1]+h(T[T.length-1]));return T};
+const FGR=()=>[FG[0],FG[1],spaced(-.13,.13,z=>z>.045?.0022:z>-.034&&z<.012?.0026:.0050)];
 const halfX=[0,...spaced(.0011,.1,x=>x<.046?.0020:Math.min(.005,.0020+(x-.046)*.12))],FG=[[...halfX.slice(1).map(v=>-v).reverse(),...halfX],spaced(1.500,1.828,y=>y>1.612&&y<1.704?.0019:y>1.595&&y<1.722?.0026:.0048),spaced(-.13,.13,z=>z>.045?.0024:.0050)];
 const nz=(x,y,z)=>Math.sin(x*1.7+Math.sin(y*1.3)*1.5)*Math.sin(y*1.9+z*.8)*Math.sin(z*1.5+x*.6);
 // Hair grows out of the scalp, so it thins to nothing at the hairline instead of ending in a hard edge.
-function hairField(o,head){const s=o.hair;return(x,y,z)=>{const d=head(x,y,z),ax=Math.abs(x),a=az(x,z),m=y-(o.fem&&s==='long'?Math.min(tab(HL,a),lerp(1.80,1.655,smooth((a-.75)/.5))):tab(HL,a));const lf=o.fem&&s==='long';let g=smooth(m/(lf?.011:.022)),t=-1;
+function hairField(o,head){const s=o.hair;return(x,y,z)=>{const d=head(x,y,z),ax=Math.abs(x),a=az(x,z),m=y-(o.fem&&s==='long'?Math.min(tab(HL,a),lerp(1.80,1.655,smooth((a-.75)/.5))):o.fem&&o.face.real&&a>1.25?Math.min(tab(HL,a),earLine(a)):tab(HL,a));const lf=o.fem&&s==='long';let g=smooth(m/(lf?.011:.022)),t=-1;
   if(s==='short'||s==='crop'){const top=smooth((y-1.735)/.05);t=(s==='crop'?.004+.0125*top+.006*smooth(z/.07)*top:.007+.013*top)*g;t+=g*(s==='crop'?.0022*Math.sin((x*.9+.12*z)*560+nz(x*40,y*40,z*40)*2)*top:.0042*nz(x*150,y*150,z*150)*(.4+top))}
   else if(s==='mohawk'){const c=1-smooth((ax-.011)/.013);t=c*g*(.034+.0045*Math.sin((z-y*.35)*330)+.003*nz(x*200,y*60,z*200))}
   else if(s==='long')t=(lf?.0050+.0015*smooth((y-1.735)/.05):.0075+.006*smooth((y-1.735)/.05))*g*(1-.5*smooth((1.69-y)/.04))*smooth(m/.05)+g*.0004*Math.sin(Math.atan2(x-.022,z+.02)*46+nz(x*30,y*30,z*30));
@@ -185,7 +216,7 @@ function hairLocks(o,out,J,hf,bf){let sd=11+o.name0;const R=()=>(sd=(sd*16807)%2
   for(let k=0;k<n;k++){const t=k/(n-1),a=(1-t)*(1-t)*A0+2*t*(1-t)*A1+t*t*A2,y=(1-t)*(1-t)*1.812+2*t*(1-t)*y1+t*t*y2;P.push(snap([Math.sin(a)*.078,y,-.012+Math.cos(a)*lerp(.050,.1,Math.min(1,t*2.6))],.0040*(1-t*t)-.001+((big?.012:.0110)*lerp(1,.30,u))*Math.sin(t*3.05)+.0014*(i%4)*(1-t*t*t)))}lock(P,rr(.0040,.0064),.0024,1)}}
  if(o.fringe<=1)for(const s of[1,-1])for(let i=0;i<(o.frame||0)*10;i++){const N=(o.frame||0)*10,u=i/(N-1),P=[],a0=lerp(.50,1.20,u),ph=rr(0,6),ye=lerp(1.60,1.655,Math.abs(u-.35)/.65)+rr(-.014,.010);for(let k=0;k<12;k++){const t=k/11,y=lerp(1.792,ye,t),a=a0-.10+(.34-.14*u)*Math.sin(t*2.0)+.12*smooth((t-.5)*2)*(1-u);let p=[Math.sin(a)*.076*s,y,-.012+Math.cos(a)*.092];p=wave(p,k,ph,.0015+.004*wv);P.push(y>1.68?snap(p,.0015+.006*Math.sin(Math.min(1,t*1.8)*2.6)+.0012*(i%3)):clear(p,.004+.0012*(i%3)))}lock(P,rr(.0030,.0050),.0024,1)}
  // soft full fringe with uneven, feathered tips, longer at the sides
- if(o.fringe===1)for(let i=0;i<80;i++){const u=(i+rr(.2,.8))/80,v=u*2-1,P=[],a0=v*.30,a1=v*1.0+rr(-.05,.05),ye=1.7225-.046*Math.pow(Math.abs(v),2.8)+rr(-.004,.010)+(R()<.16?.010:0);for(let k=0;k<11;k++){const t=k/10,a=lerp(a0,a1,Math.pow(t,.85)),y=lerp(1.804,ye,Math.pow(t,1.2));P.push(snap([Math.sin(a)*.078,y,-.012+Math.cos(a)*lerp(.05,.1,Math.min(1,t*2))],.0025+.0085*Math.sin(Math.min(1,t*1.35)*2.0)+.0014*(i%4)))}lock(P,rr(.0034,.0056),.0022,1)}}
+ if(o.fringe===1)for(let i=0;i<80;i++){const u=(i+rr(.2,.8))/80,v=u*2-1,P=[],a0=v*.30,a1=v*1.0+rr(-.05,.05),ye=1.7225-.046*Math.pow(Math.abs(v),2.8)+rr(-.004,.010)+(R()<.16?.010:0);for(let k=0;k<11;k++){const t=k/10,a=lerp(a0,a1,Math.pow(t,.85)),y=lerp(1.804,ye,Math.pow(t,1.2));P.push(snap([Math.sin(a)*.078,y,-.012+Math.cos(a)*lerp(.05,.1,Math.min(1,t*2))],.0025+.0060*Math.sin(Math.min(1,t*1.35)*2.0)+.0014*(i%4)))}lock(P,rr(.0034,.0056),.0022,1)}}
 function skirt(o,out,J,bf){const N=240,M=12,y0=o.sk0||1.045,y1=o.sk1||.80,base=out.p.length/3,hit=(a,y)=>{let r=.34;const s=Math.sin(a),c=Math.cos(a);for(let i=0;i<48;i++){const d=bf(r*s,y,r*c);if(d<.0015)break;r-=Math.max(d*.7,.001);if(r<.03)break}return r};
  const V0=[],R=[];for(let j=0;j<=M;j++){R[j]=[];for(let i=0;i<N;i++)R[j][i]=hit(i/N*6.2832,lerp(y0,y1,j/M))}
  for(let i=0;i<N;i++)for(let j=1;j<=M;j++)R[j][i]=Math.max(R[j][i],R[j-1][i]); // hang straight from the widest point
@@ -218,7 +249,7 @@ function buildBody(o){const J=makeSkel(o),out={p:[],n:[],b:[],w:[],m:[],i:[]};
   bt=o.boot||.335,gear=(y,x)=>{if(y>1.0&&y<1.055&&o.belt)return .005*step(1.0,1.008,y)*(1-step(1.047,1.055,y));if(y>(fit===5?.77:.62))return 0;let t=.0035*(1-step(bt-.008,bt+.002,y));if(!o.nopad&&fit!==2&&fit!==4&&fit!==5&&fit!==7)t+=.0065*step(.442,.456,y)*(1-step(.57,.584,y));if(fit===5)t+=.0022*(1-step(.742,.75,y));return t}, // boots and knee pads sit proud of the skin
   bf=(x,y,z)=>{const a=Math.abs(x);return sdf(bp,a,y,z)-(a<.24?gear(y,a):o.elbow&&y>.95?(at=>.005*step(.222,.236,at)*(1-step(.342,.356,at)))((a-J[5][0])*ARMD[0]+(y-J[5][1])*ARMD[1]):0)},xm=J[B.haL][0]+.05;let g=nets(bf,[-xm,o.heel?-.075:-.02,-.2],[xm,1.62,.24],o.res||.0098);const trim=keep=>{const I=[],P=g.P;for(let k=0;k<g.I.length;k+=3){const T=[0,1,2].map(q=>g.I[k+q]*3),R=T.map(a=>Math.hypot(P[a],P[a+2]+.02)),Y=T.map(a=>P[a+1]);if(keep(Math.min(...R),Math.max(...R),Math.min(...Y),Math.max(...Y)))I.push(g.I[k],g.I[k+1],g.I[k+2])}g.I=I};if(o.fem)trim((r0,r1,y0)=>y0<1.532||r1>.052);push(bf,g.P,g.I,0,bw);
  const rig=k=>()=>[[k,0,0,0],[1,0,0,0]];
- const hf=o.fem?femHead(o,bf):mir(headPrims(o));g=o.fem?nets(hf,0,0,.005,FG):nets(hf,[-.1,1.535,-.13],[.1,1.825,.13],.0042);if(o.fem)trim((r0,r1,y0,y1)=>y1>1.516&&(y0>1.56||r0<.058));push(hf,g.P,g.I,1,o.fem?p=>{const t=smooth((p[1]-1.545)/.065),[b,w]=bw([p[0],Math.min(p[1],1.56),p[2]]);if(t<=0)return[b,w];const s=w[0]+w[1]+w[2]||1;return[[4,b[0],b[1],b[2]],[t,(1-t)*w[0]/s,(1-t)*w[1]/s,(1-t)*w[2]/s]]}:p=>{const t=smooth((p[1]-1.535)/.07);return[[4,3,0,0],[t,1-t,0,0]]},null,o.fem?.0008:.0012);
+ const real=o.fem&&o.face.real,hf=real?realHead(o,bf):o.fem?femHead(o,bf):mir(headPrims(o));g=o.fem?nets(hf,0,0,.005,real?FGR():FG):nets(hf,[-.1,1.535,-.13],[.1,1.825,.13],.0042);if(o.fem)trim((r0,r1,y0,y1)=>y1>1.516&&(y0>1.56||r0<.058));push(hf,g.P,g.I,1,o.fem?p=>{const t=smooth((p[1]-1.545)/.065),[b,w]=bw([p[0],Math.min(p[1],1.56),p[2]]);if(t<=0)return[b,w];const s=w[0]+w[1]+w[2]||1;return[[4,b[0],b[1],b[2]],[t,(1-t)*w[0]/s,(1-t)*w[1]/s,(1-t)*w[2]/s]]}:p=>{const t=smooth((p[1]-1.535)/.07);return[[4,3,0,0],[t,1-t,0,0]]},null,o.fem?.0008:.0012);
  if(o.hair&&o.hair!=='bald'){const f=hairField(o,hf);g=nets(f,[-.115,1.6,-.14],[.115,1.9,.13],o.fem?.004:.0052);push(f,g.P,g.I,3,rig(4),null,o.fem?.003:.0016)}
  if(o.beard){const L=o.beard===2?.013:.006,f=(x,y,z)=>{const a=az(x,z),lip=Math.hypot(x/.0245,(y-1.6315)/.0098)-1,m=Math.min(tab(BL,a)-y,lip*.012,(y-1.578)*.8),g=smooth(m/.012);return hf(x,y,z)-g*(L*(.65+.7*smooth((1.632-y)/.03))+.0011*nz(x*300,y*170,z*300))+.0018};g=nets(f,[-.09,1.56,-.03],[.09,1.71,.125],.0046);push(f,g.P,g.I,3,rig(4),null,.0014)}
  if(o.hair==='long'||o.hair==='pony')hairLocks(o,out,J,hf,bf);
