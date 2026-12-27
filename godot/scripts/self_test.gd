@@ -76,25 +76,6 @@ func grab(file: String, width := 0) -> void:
 	im.save_jpg(OUT + file + ".jpg", .9)
 
 func shots() -> void:
-	for h in Holds.LIST.size():
-		main.pick = [[5, 7], [2, 0], [5, 2], [3, 6], [7, 4], [1, 5]][h % 6]
-		main._spawn()
-		main.start(h)
-		for i in 200:
-			main.advance(1 / 40.0)
-		main.snap_camera()
-		await grab("hold_%02d" % h)
-	for c: Array in [[12, 5, 7, 5.6], [14, 5, 2, 4.6], [7, 2, 0, 5.4]]: # short films of three sequences
-		main.pick = [c[1], c[2]]
-		main._spawn()
-		main.start(c[0])
-		main.advance(.02)
-		main.snap_camera()
-		for i in int(c[3] * 15):
-			for k in 2:
-				main.advance(1 / 30.0)
-				main._camera(1 / 30.0)
-			await grab("film_%02d_%03d" % [c[0], i], 640)
 	main.ui.root.hide()
 	for i in 8:
 		main.pick = [i, (i + 1) % 8]
@@ -112,7 +93,32 @@ func shots() -> void:
 		main.camera.look_at_from_position(Vector3(1.45, 1.15, 3.6), Vector3(0, .93 * r.s, 0))
 		await grab("body_%d" % i)
 		var hd := r.pt(4, Vector3(0, .09, 0))
-		main.camera.fov = 18
-		main.camera.look_at_from_position(hd + Vector3(.45, .03, 1.0), hd)
-		await grab("face_%d" % i)
+		main.camera.fov = 14.5
+		for k in 3: # front, three-quarter, side
+			var y: float = [0.0, .6, 1.5][k]
+			var f := r.q[4] * Vector3(0, 0, 1)
+			y += atan2(f.x, f.z)
+			main.camera.look_at_from_position(hd + Vector3(sin(y) * 1.05, .02, cos(y) * 1.05), hd)
+			await grab("face_%d_%d" % [i, k])
 		main.camera.fov = rad_to_deg(.66)
+	main.ui.root.show()
+	for h in Holds.LIST.size():
+		main.pick = [[5, 7], [2, 0], [5, 2], [3, 6], [7, 4], [1, 5]][h % 6]
+		main._spawn()
+		main.start(h)
+		for i in 200:
+			main.advance(1 / 40.0)
+		main.snap_camera()
+		await grab("hold_%02d" % h)
+	if "--films" in OS.get_cmdline_user_args():
+		for c: Array in [[12, 5, 7, 5.6], [14, 5, 2, 4.6], [7, 2, 0, 5.4]]: # short films of three sequences
+			main.pick = [c[1], c[2]]
+			main._spawn()
+			main.start(c[0])
+			main.advance(.02)
+			main.snap_camera()
+			for i in int(c[3] * 15):
+				for k in 2:
+					main.advance(1 / 30.0)
+					main._camera(1 / 30.0)
+				await grab("film_%02d_%03d" % [c[0], i], 640)
