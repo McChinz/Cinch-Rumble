@@ -179,6 +179,13 @@ func apply(sk: Skeleton3D) -> void:
 	for h in HALF:
 		q[h[0]] = q[h[1]].slerp(q[h[2]], .5)
 		w[h[0]] = w[h[3]]
+	# a tightly folded knee squeezes flesh into the crook: thicken the half-angle bone towards the fold
+	var fold := {}
+	for h in [[19, 11, 12], [20, 14, 15]]:
+		var ang := 2 * acos(minf(1, absf(q[h[1]].dot(q[h[2]]))))
+		var f := smoothstep(0.0, 1.0, (ang - .7) / 1.3)
+		fold[h[0]] = f
+		w[h[0]] += q[h[0]] * (Vector3(0, -.004, -.030) * f * s)
 	for i in COUNT:
 		var k := s * head_scale if i in [4, 17, 18] else s
 		if i == 7 or i == 10: # swap the closed hand for the open one
@@ -187,7 +194,8 @@ func apply(sk: Skeleton3D) -> void:
 			k = s * maxf(.001, open_hand[i - 25])
 		sk.set_bone_pose_position(i, w[i])
 		sk.set_bone_pose_rotation(i, q[i].normalized())
-		sk.set_bone_pose_scale(i, Vector3.ONE * k)
+		var fo: float = fold.get(i, 0.0)
+		sk.set_bone_pose_scale(i, Vector3(k * (1 + .10 * fo), k, k * (1 + .50 * fo)))
 
 ## Body volumes used for soft contact shadows.
 func spheres() -> Array[Vector4]:

@@ -34,7 +34,9 @@ class Rig{
   if(h>.004)this.tv=N.map((p,i)=>V.mul(V.sub(p,T[i]),1/h).map(x=>clamp(x,-3,3)));this.tp=N;
   const f=Q.rot(this.q[4],[0,0,1]),al=Q.rot(this.q[4],[0,1,0]),ori=d=>{const y=V.mul(V.norm(d),-1);return Q.look(y,Math.abs(V.dot(y,f))>.95?al:f)};this.w[17]=o;this.q[17]=ori(V.sub(N[0],o));this.w[18]=N[0];this.q[18]=ori(V.sub(N[1],N[0]))}
  matrices(){const m=this.mat,s=this.s;for(const[h,a,b,j]of[[19,11,12,12],[20,14,15,15],[21,5,6,6],[22,8,9,9],[23,0,11,11],[24,0,14,14]]){this.q[h]=Q.slerp(this.q[a],this.q[b],.5);this.w[h]=this.w[j]}
-  for(let i=0;i<27;i++){const q=this.q[i],k=i===4||i===17||i===18?s*this.hs:i===7||i===10?s*Math.max(.001,1-this.op[i===7?0:1]):i>24?s*Math.max(.001,this.op[i-25]):s,x=Q.rot(q,[k,0,0]),y=Q.rot(q,[0,k,0]),z=Q.rot(q,[0,0,k]),j=this.J[i],w=this.w[i],o=i*12;
+  // A tightly folded knee or elbow squeezes flesh into the crook: thicken the half-angle bone towards the fold and slightly sideways.
+  const fold=[0,0];for(const[n,h,a,b]of[[0,19,11,12],[1,20,14,15]]){const d=Math.min(1,Math.abs(this.q[a].reduce((t,v,i)=>t+v*this.q[b][i],0))),f=fold[n]=smooth((2*Math.acos(d)-.7)/1.3);this.w[h]=V.add(this.w[h],Q.rot(this.q[h],[0,-.004*f*s,-.030*f*s]))}
+  for(let i=0;i<27;i++){const q=this.q[i],k=i===4||i===17||i===18?s*this.hs:i===7||i===10?s*Math.max(.001,1-this.op[i===7?0:1]):i>24?s*Math.max(.001,this.op[i-25]):s,fo=i===19?fold[0]:i===20?fold[1]:0,x=Q.rot(q,[k*(1+.10*fo),0,0]),y=Q.rot(q,[0,k,0]),z=Q.rot(q,[0,0,k*(1+.50*fo)]),j=this.J[i],w=this.w[i],o=i*12;
    for(let r=0;r<3;r++){m[o+r*4]=x[r];m[o+r*4+1]=y[r];m[o+r*4+2]=z[r];m[o+r*4+3]=w[r]-(x[r]*j[0]+y[r]*j[1]+z[r]*j[2])}}return m}
  spheres(){const W=this.w,s=this.s,mid=(a,b,t=.5)=>V.lerp(W[a],W[b],t);return[[...W[0],.15*s],[...mid(1,2),.14*s],[...mid(2,3,.45),.17*s],[...this.pt(4,[0,.11,0]),.11*s],
   [...mid(5,6),.07*s],[...mid(6,7,.6),.06*s],[...mid(8,9),.07*s],[...mid(9,10,.6),.06*s],[...mid(11,12,.6),.09*s],[...mid(12,13,.6),.07*s],[...mid(14,15,.6),.09*s],[...mid(15,16,.6),.07*s]]}
