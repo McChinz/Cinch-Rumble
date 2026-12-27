@@ -66,11 +66,14 @@ func parity() -> float:
 	print("PARITY %d cases, worst judged joint error %.5f m" % [cases.size(), worst])
 	return worst
 
-func grab(file: String) -> void:
+func grab(file: String, width := 0) -> void:
 	main.sync()
-	for i in 3:
+	for i in 2:
 		await RenderingServer.frame_post_draw
-	get_viewport().get_texture().get_image().save_jpg(OUT + file + ".jpg", .9)
+	var im := get_viewport().get_texture().get_image()
+	if width:
+		im.resize(width, width * im.get_height() / im.get_width(), Image.INTERPOLATE_LANCZOS)
+	im.save_jpg(OUT + file + ".jpg", .9)
 
 func shots() -> void:
 	for h in Holds.LIST.size():
@@ -81,6 +84,17 @@ func shots() -> void:
 			main.advance(1 / 40.0)
 		main.snap_camera()
 		await grab("hold_%02d" % h)
+	for c: Array in [[12, 5, 7, 5.6], [14, 5, 2, 4.6], [7, 2, 0, 5.4]]: # short films of three sequences
+		main.pick = [c[1], c[2]]
+		main._spawn()
+		main.start(c[0])
+		main.advance(.02)
+		main.snap_camera()
+		for i in int(c[3] * 15):
+			for k in 2:
+				main.advance(1 / 30.0)
+				main._camera(1 / 30.0)
+			await grab("film_%02d_%03d" % [c[0], i], 640)
 	main.ui.root.hide()
 	for i in 8:
 		main.pick = [i, (i + 1) % 8]
