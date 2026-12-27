@@ -1,6 +1,6 @@
 'use strict';
 // Builds a wrestler mesh from a signed distance field, then skins it to a 17 bone rig.
-const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,ftL:13,thR:14,shR:15,ftR:16,tail:17,tail2:18,knL:19,knR:20,elL:21,elR:22,hiL:23,hiR:24};
+const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,ftL:13,thR:14,shR:15,ftR:16,tail:17,tail2:18,knL:19,knR:20,elL:21,elR:22,hiL:23,hiR:24,opL:25,opR:26};
 const ARMD=V.norm([.72,-.69,0]);
 function makeSkel(o){ // rest joints, left side is +x
  const sw=o.fem?.156:.185*(.94+.06*o.bulk), hw=o.fem?.1:.095, r={};
@@ -8,7 +8,7 @@ function makeSkel(o){ // rest joints, left side is +x
  r.uaL=[sw,1.435,-.02];r.faL=V.mad(r.uaL,ARMD,.285);r.haL=V.mad(r.faL,ARMD,.255);
  r.thL=[hw,.94,0];r.shL=[hw+.012,.505,.005];r.ftL=[hw+.012,.085,-.012];
  for(const k of['ua','fa','ha','th','sh','ft'])r[k+'R']=[-r[k+'L'][0],r[k+'L'][1],r[k+'L'][2]];
- r.tail=o.hair==='long'?[0,1.655,-.075]:[0,1.772,o.face&&o.face.real?-.098:-.125];r.tail2=[0,r.tail[1]-.155,r.tail[2]-.012];for(const s of['L','R']){r['kn'+s]=r['sh'+s];r['el'+s]=r['fa'+s];r['hi'+s]=r['th'+s]}const J=[];for(const k in B)J[B[k]]=r[k];return J}
+ r.tail=o.hair==='long'?[0,1.655,-.075]:[0,1.772,o.face&&o.face.real?-.098:-.125];r.tail2=[0,r.tail[1]-.155,r.tail[2]-.012];for(const s of['L','R']){r['kn'+s]=r['sh'+s];r['el'+s]=r['fa'+s];r['hi'+s]=r['th'+s];r['op'+s]=r['ha'+s]}const J=[];for(const k in B)J[B[k]]=r[k];return J}
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 // every primitive has the same fields in the same order, which keeps the hot loop in sdf() fast
 const Z3=[0,0,0],F0=new Float64Array(5),prim=o=>({t:o.t,cut:o.cut||0,k:+o.k,bc:o.bc,br:+o.br,c:o.c||Z3,r:o.r||Z3,m:o.m||0.5,a:o.a||Z3,d:o.d||Z3,l:o.l||0.5,ra:o.ra||0.5,rb:o.rb||0.5,F:o.F||F0,y0:o.y0||0.5,y1:o.y1||0.5,dy:o.dy||0.5,n:o.n||0,rm:o.rm||0.5});
@@ -52,16 +52,16 @@ function nets(f,lo,hi,s,G){const n=[0,1,2].map(i=>G?G[i].length:Math.ceil((hi[i]
 // Foot arched into a high heel. The ankle joint is at y = .085 and the floor is at y = -.08; anim.js lifts the ankle to match.
 const FLOOR=-.08,archY=z=>lerp(.010,-.056,smooth((z+.040)/.112)); // underside of the foot, heel to ball
 const footPrims=X=>[
- rc([X,.125,-.024],[X,.040,-.047],.0215,.0245,.03),ell([X,.036,-.049],[.0265,.027,.028],.02),
- rc([X,.088,-.004],[X+.004,.006,.050],.0265,.0235,.035),rc([X+.004,.006,.050],[X+.006,-.034,.088],.0235,.0165,.03),
- rc([X,.034,-.040],[X+.005,-.034,.068],.021,.0185,.03),
- ell([X+.006,-.039,.086],[.0365,.0165,.030],.022),ell([X+.005,-.044,.116],[.0325,.0115,.030],.018),
- ell([X+.024,.080,-.016],[.0095,.012,.011],.016),ell([X-.025,.087,-.012],[.0095,.012,.011],.016)];
+ rc([X,.125,-.024],[X,.040,-.047],.0220,.0245,.03),ell([X,.036,-.049],[.0265,.027,.028],.02),
+ rc([X,.104,-.010],[X+.003,.040,.022],.0270,.0255,.045),rc([X+.003,.040,.022],[X+.005,-.012,.066],.0255,.0205,.045),rc([X+.005,-.012,.066],[X+.006,-.036,.094],.0205,.0150,.040),
+ rc([X,.034,-.040],[X+.005,-.034,.068],.021,.0185,.04),
+ ell([X+.006,-.039,.086],[.0365,.0165,.030],.026),ell([X+.005,-.044,.116],[.0325,.0115,.030],.018),
+ ell([X+.022,.082,-.016],[.0085,.013,.012],.024),ell([X-.022,.088,-.012],[.0085,.013,.012],.024)];
 function heelShoe(X,leg){const toeBox=[ell([X+.006,-.040,.119],[.0425,.0235,.0415],.01)];
  return(x0,y,z)=>{const x=Math.abs(x0),d=sdf(leg,x,y,z),bx=(x-X-.005)/.036,b=archY(z),R=(a,c,k)=>-smin(-a,-c,k);
   // pump: covers the toes, open over the instep, sides sweep up to a tall heel counter
-  const top=b+lerp(.066,.021,smooth((z+.072)/.075)),thr=.093-.030*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,.024);
-  let e=R(smin(d-.0066,sdf(toeBox,x,y,z),.014),open,.0065);
+  const top=b+lerp(.066,.021,smooth((z+.072)/.075)),thr=.093-.030*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,.036);
+  let e=R(smin(d-.0070,sdf(toeBox,x,y,z),.022),open,.0080);
   // one-piece sole: flat under the ball and toes, then its underside sweeps up in one curve to meet the arch at the heel
   const pz=(z-.092)/.0705,px=(x-X-.006)/.0435,sw=lerp(.0255,.0435,smooth((z+.045)/.125)),under=lerp(.002,FLOOR,smooth((z+.034)/.092)),
    side=z>.092?(Math.pow(Math.pow(Math.abs(px),2.5)+Math.pow(Math.abs(pz),2.5),.4)-1)*.040:Math.abs(x-X-lerp(.003,.006,smooth((z+.045)/.125)))-sw,
@@ -71,7 +71,7 @@ function heelShoe(X,leg){const toeBox=[ell([X+.006,-.040,.119],[.0425,.0235,.041
   // block heel, flared toward the floor
   const t=clamp((.014-y)/.094,0,1),hx=lerp(.0235,.0285,t*t),hz=lerp(.0235,.0290,t*t),qx=Math.abs(x-X)-hx+.005,qz=Math.abs(z+.0495-.003*t)-hz+.005,
    heel=R(Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-.005,y-.018,.004);
-  e=smin(e,shank,.005);e=smin(e,plat,.003);e=smin(e,heel,.008);
+  e=smin(e,shank,.012);e=smin(e,plat,z>.03?.0035:lerp(.012,.0035,smooth((z+.01)/.04)));e=smin(e,heel,.012);
   // ankle strap, back tab and buckle
   const ys=y-.101-z*.10;e=Math.min(e,Math.max(d-.0045,Math.abs(ys)-.0056),Math.max(d-.0050,Math.abs(x-X)-.0065,y-.108,.045-y,z+.03));
   if(x>X)e=Math.min(e,Math.max(d-.0072,Math.abs(ys)-.0085,Math.abs(z+.004)-.0085));
@@ -192,6 +192,10 @@ function tailPrims(s,z=-.122){const P=[];
  if(s==='bun')P.push(ell([0,1.797,-.098],[.036,.034,.036],.01),rc([0,1.772,-.095],[0,1.785,-.1],.022,.026,.012));
  if(s==='braids')for(let i=0;i<11;i++){const y=1.655-i*.0225,r=.0165-.0007*i;P.push(ell([.046+(i%2?.0055:-.0055)+i*.0008,y,-.103-.003*Math.sin(i)],[r*.82,.0165,r],.005))}
  return P.length?P:null}
+function openHandPrims(){ // same palm with the fingers spread flat, for a hand planted on the mat
+ const P=[ell([.045,-.002,0],[.05,.038,.0145],.02),ell([.028,.026,.005],[.026,.016,.013],.014),ell([.03,-.027,.004],[.028,.012,.011],.012)];
+ for(let i=0;i<4;i++){const y=.029-.0195*i,l=[.074,.083,.077,.060][i],r=[1,1.03,1,.88][i],sp=[.20,.05,-.09,-.26][i];P.push(ell([.081-(i==3?.004:0),y,-.004],[.0115,.0098*r,.0100],.007),rc([.080,y,-.001],[.080+l*.5,y+l*.5*sp,-.004],.0092*r,.0085*r,.005),rc([.080+l*.5,y+l*.5*sp,-.004],[.080+l,y+l*sp,.004],.0085*r,.0066*r,.003))}
+ P.push(rc([.02,.028,.006],[.050,.058,.008],.0128,.0102,.012),rc([.050,.058,.008],[.076,.077,.008],.0100,.0078,.003));return P}
 function handPrims(){ // local: x along arm, y toward thumb side (up), z = palm normal (+)
  const P=[ell([.045,-.002,0],[.05,.037,.0155],.02),ell([.028,.026,.006],[.026,.016,.014],.014),ell([.03,-.027,.005],[.028,.012,.012],.012)];
  for(let i=0;i<4;i++){const y=.029-.0195*i,l=[.037,.042,.039,.031][i],r=[1,1.03,1,.88][i];P.push(ell([.081-(i==3?.004:0),y,-.004],[.0115,.0098*r,.0105],.007),rc([.082,y,.0],[.082+l*.72,y*.97,l*.62],.0092*r,.0086*r,.004),rc([.082+l*.72,y*.97,l*.62],[.082+l*.5,y*.95,l*1.25],.0087*r,.0078*r,.0025),rc([.082+l*.5,y*.95,l*1.25],[.082+l*.12,y*.95,l*1.45],.0078*r,.0066*r,.0025))}
@@ -249,17 +253,17 @@ function buildBody(o){const J=makeSkel(o),out={p:[],n:[],b:[],w:[],m:[],i:[]};
    const e=[...W].sort((x,y)=>y[1]-x[1]).slice(0,4),t=e.reduce((s,v)=>s+v[1],0);while(e.length<4)e.push([0,0]);return[e.map(v=>v[0]),e.map(v=>v[1]/t)]};
  const bp=bodyPrims(o,J),step=(a,b,y)=>smooth((y-a)/(b-a)),fit=o.fit,
   bt=o.boot||.335,gear=(y,x)=>{if(y>1.0&&y<1.055&&o.belt)return .005*step(1.0,1.008,y)*(1-step(1.047,1.055,y));if(y>(fit===5?.77:.62))return 0;let t=.0035*(1-step(bt-.008,bt+.002,y));if(!o.nopad&&fit!==2&&fit!==4&&fit!==5&&fit!==7)t+=.0065*step(.442,.456,y)*(1-step(.57,.584,y));if(fit===5)t+=.0022*(1-step(.742,.75,y));return t}, // boots and knee pads sit proud of the skin
-  bf=(x,y,z)=>{const a=Math.abs(x);return sdf(bp,a,y,z)-(a<.24?gear(y,a):o.elbow&&y>.95?(at=>.005*step(.222,.236,at)*(1-step(.342,.356,at)))((a-J[5][0])*ARMD[0]+(y-J[5][1])*ARMD[1]):0)},xm=J[B.haL][0]+.05;let g=nets(bf,[-xm,o.heel?-.075:-.02,-.2],[xm,1.62,.24],o.res||.0098);const trim=keep=>{const I=[],P=g.P;for(let k=0;k<g.I.length;k+=3){const T=[0,1,2].map(q=>g.I[k+q]*3),R=T.map(a=>Math.hypot(P[a],P[a+2]+.02)),Y=T.map(a=>P[a+1]);if(keep(Math.min(...R),Math.max(...R),Math.min(...Y),Math.max(...Y)))I.push(g.I[k],g.I[k+1],g.I[k+2])}g.I=I};if(o.fem)trim((r0,r1,y0)=>y0<1.532||r1>.052);push(bf,g.P,g.I,0,bw);
+  bf=(x,y,z)=>{const a=Math.abs(x);return sdf(bp,a,y,z)-(a<.24?gear(y,a):o.elbow&&y>.95?(at=>.005*step(.222,.236,at)*(1-step(.342,.356,at)))((a-J[5][0])*ARMD[0]+(y-J[5][1])*ARMD[1]):0)},xm=J[B.haL][0]+.05;const bs=fit===5||fit===7?(x,y,z)=>bf(x,y,z)+(y>.79&&y<1.05&&Math.abs(x)<.26?.023*smooth((y-.80)/.07)*(1-smooth((y-.995)/.045)):0):bf;let g=nets(bs,[-xm,o.heel?-.075:-.02,-.2],[xm,1.62,.24],o.res||.0098);const trim=keep=>{const I=[],P=g.P;for(let k=0;k<g.I.length;k+=3){const T=[0,1,2].map(q=>g.I[k+q]*3),R=T.map(a=>Math.hypot(P[a],P[a+2]+.02)),Y=T.map(a=>P[a+1]);if(keep(Math.min(...R),Math.max(...R),Math.min(...Y),Math.max(...Y)))I.push(g.I[k],g.I[k+1],g.I[k+2])}g.I=I};if(o.fem)trim((r0,r1,y0)=>y0<1.532||r1>.052);if(o.heel)trim((r0,r1,y0,y1)=>y1>.150);push(bs,g.P,g.I,0,bw);if(o.heel){g=nets(bf,[-.172,-.062,-.09],[.172,.168,.165],.0042);push(bf,g.P,g.I,0,bw,null,.003)}
  const rig=k=>()=>[[k,0,0,0],[1,0,0,0]];
  const real=o.fem&&o.face.real,hf=real?realHead(o,bf):o.fem?femHead(o,bf):mir(headPrims(o));g=o.fem?nets(hf,0,0,.005,real?FGR():FG):nets(hf,[-.1,1.535,-.13],[.1,1.825,.13],.0042);if(o.fem)trim((r0,r1,y0,y1)=>y1>1.516&&(y0>1.56||r0<.058));push(hf,g.P,g.I,1,o.fem?p=>{const t=smooth((p[1]-1.545)/.065),[b,w]=bw([p[0],Math.min(p[1],1.56),p[2]]);if(t<=0)return[b,w];const s=w[0]+w[1]+w[2]||1;return[[4,b[0],b[1],b[2]],[t,(1-t)*w[0]/s,(1-t)*w[1]/s,(1-t)*w[2]/s]]}:p=>{const t=smooth((p[1]-1.535)/.07);return[[4,3,0,0],[t,1-t,0,0]]},null,o.fem?.0008:.0012);
  if(o.hair&&o.hair!=='bald'){const f=hairField(o,hf);g=nets(f,[-.115,1.6,-.14],[.115,1.9,.13],o.fem?.004:.0052);push(f,g.P,g.I,3,rig(4),null,o.fem?.003:.0016)}
  if(o.beard){const L=o.beard===2?.013:.006,f=(x,y,z)=>{const a=az(x,z),lip=Math.hypot(x/.0245,(y-1.6315)/.0098)-1,m=Math.min(tab(BL,a)-y,lip*.012,(y-1.578)*.8),g=smooth(m/.012);return hf(x,y,z)-g*(L*(.65+.7*smooth((1.632-y)/.03))+.0011*nz(x*300,y*170,z*300))+.0018};g=nets(f,[-.09,1.56,-.03],[.09,1.71,.125],.0046);push(f,g.P,g.I,3,rig(4),null,.0014)}
  if(o.hair==='long'||o.hair==='pony')hairLocks(o,out,J,hf,bf);
  const tp=tailPrims(o.hair,o.face&&o.face.real?-.095:-.122);if(tp){const f=mir(tp),r=(x,y,z)=>f(x,y,z)-(o.hair==='braids'?.0006*Math.sin((y+Math.abs(x))*900):.0013*Math.sin(Math.atan2(x,z+.16)*9+y*30));g=nets(r,[-.075,1.36,-.225],[.075,1.85,-.05],.0052);push(r,g.P,g.I,4,o.hair==='bun'?rig(4):p=>{const t=smooth((J[17][1]+.004-p[1])/.045);return[[17,4,0,0],[t,1-t,0,0]]},null,.0016)}
-  if(o.heel){const f=heelShoe(J[B.ftL][0],bp);g=nets(f,[-.172,-.09,-.095],[.172,.122,.176],.003);push(f,g.P,g.I,6,bw,null,.001)}
+  if(o.heel){const f=heelShoe(J[B.ftL][0],bp);g=nets(f,[-.172,-.09,-.095],[.172,.122,.176],.0024);push(f,g.P,g.I,6,bw,null,.001)}
  if(fit===5||fit===7)skirt(o,out,J,bf);
- const hd=handPrims(),hsz=o.fem?.92:1.06,hdf=(x,y,z)=>sdf(hd,x,y,z);g=nets(hdf,[-.02,-.06,-.03],[.14,.075,.08],.0046);
+ const hd=handPrims(),hsz=o.fem?.92:1.06,hdf=(x,y,z)=>sdf(hd,x,y,z);g=nets(hdf,[-.02,-.06,-.03],[.14,.075,.08],.0046);const hd2=openHandPrims(),hdf2=(x,y,z)=>sdf(hd2,x,y,z),g2=nets(hdf2,[-.02,-.07,-.03],[.19,.10,.03],.0046);
  for(const s of[1,-1]){const w=J[s>0?B.haL:B.haR],ax=[ARMD[0]*s,ARMD[1],0],ay=[0,0,1],az=[-ARMD[1]*-1*s,-ARMD[0],0];
   const map=p=>[0,1,2].map(i=>w[i]+(ax[i]*(p[0]-.012)+ay[i]*p[1]+az[i]*p[2])*hsz);
-  const det=V.dot(V.cross(ax,ay),az)>0,I=det?g.I:g.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf,g.P,I,2,rig(s>0?B.haL:B.haR),map)}
+  const det=V.dot(V.cross(ax,ay),az)>0,I=det?g.I:g.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf,g.P,I,2,rig(s>0?B.haL:B.haR),map);const I2=det?g2.I:g2.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf2,g2.P,I2,2,rig(s>0?B.opL:B.opR),map)}
  return{J,heel:o.heel?.08:0,hs:o.fem?.905:.935,...out}}

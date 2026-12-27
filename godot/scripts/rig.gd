@@ -9,7 +9,8 @@ const HEA := 4
 const BONE := {pel = 0, spi = 1, che = 2, nec = 3, hea = 4, uaL = 5, faL = 6, haL = 7, uaR = 8, faR = 9, haR = 10, thL = 11, shL = 12, ftL = 13, thR = 14, shR = 15, ftR = 16}
 const LIMB := {la = [5, 6, 7], ra = [8, 9, 10], ll = [11, 12, 13], rl = [14, 15, 16]}
 const HALF := [[19, 11, 12, 12], [20, 14, 15, 15], [21, 5, 6, 6], [22, 8, 9, 9], [23, 0, 11, 11], [24, 0, 14, 14]]
-const COUNT := 25
+const COUNT := 27 # 25 and 26 carry the open hands, shown while a palm is planted on the mat
+const ARMD := Vector3(.72, -.69, 0)
 
 var J: Array[Vector3] = [] # rest joints
 var s := 1.0
@@ -18,6 +19,7 @@ var heel := 0.0
 var q: Array[Quaternion] = []
 var w: Array[Vector3] = []
 var rest := {}
+var open_hand := [0.0, 0.0]
 var tail_p: Array[Vector3] = []
 var tail_v: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 
@@ -115,6 +117,17 @@ func limb(k: String, t: Vector3, pole: Vector3, flat: float) -> void:
 	q[b] = dn((w[c] - w[b]).normalized(), n) * R.q2
 	if arm:
 		q[c] = q[b]
+		var i := 0 if k[0] == "l" else 1
+		open_hand[i] = smoothstep(0.0, 1.0, (flat - .35) / .4)
+		if flat > 0: # palm down, fingers forward
+			var sx := -1.0 if i else 1.0
+			var up := q[CHE] * Vector3.UP
+			var d2 := (w[c] - w[b]).normalized()
+			var F := Vector3(up.x + d2.x * .35, 0, up.z + d2.z * .35).normalized()
+			var ad := ARMD.normalized()
+			q[c] = q[b].slerp(dn(F, Vector3.DOWN) * dn(Vector3(ad.x * sx, ad.y, 0), Vector3(ad.y * sx, -ad.x, 0)).inverse(), flat)
+		q[25 + i] = q[c]
+		w[25 + i] = w[c]
 	else:
 		var r := q[b] * Quaternion(Vector3.RIGHT, deg_to_rad(35))
 		if flat > 0:
@@ -168,6 +181,10 @@ func apply(sk: Skeleton3D) -> void:
 		w[h[0]] = w[h[3]]
 	for i in COUNT:
 		var k := s * head_scale if i in [4, 17, 18] else s
+		if i == 7 or i == 10: # swap the closed hand for the open one
+			k = s * maxf(.001, 1 - open_hand[0 if i == 7 else 1])
+		elif i > 24:
+			k = s * maxf(.001, open_hand[i - 25])
 		sk.set_bone_pose_position(i, w[i])
 		sk.set_bone_pose_rotation(i, q[i].normalized())
 		sk.set_bone_pose_scale(i, Vector3.ONE * k)

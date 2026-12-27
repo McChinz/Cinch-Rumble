@@ -120,8 +120,9 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		if not T[0][0] is String and fl == 0 and not (P.has("calm") and L in P.calm):
 			var i := L.unicode_at(0) + L.unicode_at(1) * 3
 			tg += Vector3(n.call(14, i) * .03, absf(n.call(12, i * 2)) * .035, n.call(16, i * 3) * .03)
-		tg.y += rig.heel * fl * s
-		if fl > 0 and v.length() > .05:
+		if L[1] == "l":
+			tg.y += rig.heel * fl * s
+		if fl > 0 and L[1] == "l" and v.length() > .05:
 			var ph := walk + (0.0 if L == "ll" else PI)
 			var st := minf(1, v.length() / 1.2)
 			tg += v.normalized() * sin(ph) * .2 * st
@@ -132,7 +133,7 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			tg = F[L][0].lerp(tg, e)
 			pl = F[L][1].lerp(pl, e)
 			fl = lerpf(F[L][2], fl, e)
-		tg.y = maxf(tg.y, .07 if L[1] == "l" else .035)
+		tg.y = maxf(tg.y, .07 if L[1] == "l" else lerpf(.035, .024, fl))
 		C[L] = [tg, pl, fl]
 		rig.limb(L, tg, pl, fl)
 		if P.get("sway", "") == L: # relaxed foot swing

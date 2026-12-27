@@ -21,11 +21,11 @@ function animatePair(A,D,dt,time){
 const C={p:S.p,q:S.q,s:S.s,h:S.h};
    for(const L of['ll','rl','la','ra']){const T=P[L];let t=resolveTarget(T,f,o,X,Xd),pl=Xd(T[1]),fl=T[2]||0;
     if(typeof T[0][0]==='number'&&!fl&&!(P.calm&&P.calm.includes(L))){const i=L.charCodeAt(0)+L.charCodeAt(1)*3;t=V.add(t,[N(14,i)*.03,Math.abs(N(12,i*2))*.035,N(16,i*3)*.03])}
-    if(fl)t=[t[0],t[1]+f.body.heel*fl*s,t[2]];
-    if(fl&&V.len(f.v)>.05){const ph=f.walk+(L==='ll'?0:Math.PI),sp=Math.min(1,V.len(f.v)/1.2);t=V.add(t,V.mul(V.norm(f.v),Math.sin(ph)*.2*sp));t[1]+=Math.max(0,Math.cos(ph))*.09*sp}
+    if(fl&&L[1]==='l')t=[t[0],t[1]+f.body.heel*fl*s,t[2]];
+    if(fl&&L[1]==='l'&&V.len(f.v)>.05){const ph=f.walk+(L==='ll'?0:Math.PI),sp=Math.min(1,V.len(f.v)/1.2);t=V.add(t,V.mul(V.norm(f.v),Math.sin(ph)*.2*sp));t[1]+=Math.max(0,Math.cos(ph))*.09*sp}
     if(P.pull&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([.03*hv,.05*hv,.05*hv]));
     if(F){t=V.lerp(F[L][0],t,e);pl=V.lerp(F[L][1],pl,e);fl=lerp(F[L][2],fl,e)}
-    t[1]=Math.max(t[1],L[1]==='l'?.07:.035);C[L]=[t,pl,fl];f.rig.limb(L,t,pl,fl);
+    t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));C[L]=[t,pl,fl];f.rig.limb(L,t,pl,fl);
     if(P.sway===L){const j=LIMB[L][2],w=time*2.1;f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([1,0,0],(-10+15*Math.sin(w))*D2R*e),Q.axis([0,0,1],11*Math.sin(w*.5+.8)*D2R*e)))}}
    f.cur=C}}
  for(const f of[A,D]){f.rig.tail(dt);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}

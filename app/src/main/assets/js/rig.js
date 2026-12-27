@@ -3,8 +3,8 @@
 const LIMB={la:[B.uaL,B.faL,B.haL],ra:[B.uaR,B.faR,B.haR],ll:[B.thL,B.shL,B.ftL],rl:[B.thR,B.shR,B.ftR]};
 const colsQ=(d,n)=>Q.fromCols(d,n,V.cross(d,n));
 class Rig{
- constructor(body,scale){this.hs=body.hs;this.J=body.J;this.s=scale;this.q=[];this.w=[];for(let i=0;i<25;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
-  this.mat=new Float32Array(25*12);this.rest={};
+ constructor(body,scale){this.hs=body.hs;this.J=body.J;this.s=scale;this.q=[];this.w=[];for(let i=0;i<27;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
+  this.mat=new Float32Array(27*12);this.rest={};
   for(const k in LIMB){const[a,b,c]=LIMB[k],J=this.J,arm=k[1]==='a',d1=V.norm(V.sub(J[b],J[a])),d2=V.norm(V.sub(J[c],J[b])),pole=arm?[0,0,-1]:[0,0,1];
    const n=V.norm(V.cross(d1,pole)),n2=V.norm(V.cross(d2,pole)),o=x=>V.norm(V.cross(V.cross(x[0],x[1]),x[0]));
    this.rest[k]={l1:V.dist(J[a],J[b]),l2:V.dist(J[b],J[c]),q1:Q.conj(colsQ(d1,o([d1,n]))),q2:Q.conj(colsQ(d2,o([d2,n2])))}}}
@@ -21,7 +21,9 @@ class Rig{
   const cy=w[a][1]+d[1]*l1*ca,rr=l1*sa,mn=(k[1]==='a'?.04:.062)*s;if(rr>1e-4&&cy+rr*m[1]<mn){const am=Math.hypot(m[1],n[1])||1e-6,p0=Math.atan2(n[1],m[1]),c=clamp((mn-cy)/(rr*am),-1,1),o=Math.acos(c),w1=x=>Math.atan2(Math.sin(x),Math.cos(x)),a1=w1(p0+o),a2=w1(p0-o),f=Math.abs(a1)<Math.abs(a2)?a1:a2,C=Math.cos(f),Z=Math.sin(f),m2=V.add(V.mul(m,C),V.mul(n,Z));n=V.add(V.mul(n,C),V.mul(m,-Z));m=m2}
   w[b]=V.add(w[a],V.add(V.mul(d,l1*ca),V.mul(m,l1*sa)));w[c]=V.mad(w[a],d,L);
   const d1=V.norm(V.sub(w[b],w[a])),d2=V.norm(V.sub(w[c],w[b]));q[a]=Q.mul(colsQ(d1,n),R.q1);q[b]=Q.mul(colsQ(d2,n),R.q2);
-  if(k[1]==='a')q[c]=Q.mul(q[b],Q.axis([0,0,1],0));
+  if(k[1]==='a'){q[c]=q[b];const i=k[0]==='l'?0:1,e=(this.op=this.op||[0,0])[i]=smooth((flat-.35)/.4);
+   if(flat>0){const sx=i?-1:1,up=Q.rot(q[2],[0,1,0]),F=V.norm([up[0]+sx*.0+d2[0]*.35,0,up[2]+d2[2]*.35]);q[c]=Q.slerp(q[b],Q.mul(colsQ(F,[0,-1,0]),Q.conj(colsQ([ARMD[0]*sx,ARMD[1],0],[ARMD[1]*sx,-ARMD[0],0]))),flat)}
+   q[25+i]=q[c];w[25+i]=w[c]}
   else{let r=Q.mul(q[b],Q.axis([1,0,0],35*D2R));if(flat>0){let f=Q.rot(q[b],[0,0,1]);f=V.norm([f[0],0,f[2]]);r=Q.slerp(r,Q.look([0,1,0],f),flat)}q[c]=r}}
  // long hair: a two-link chain with gravity that slides over the head, neck, back and mat
  tail(dt){const s=this.s*this.hs,J=this.J,o=V.add(this.w[4],Q.rot(this.q[4],V.mul(V.sub(J[17],J[4]),s))),L=[V.dist(J[17],J[18])*s,.17*s],dn=Q.rot(this.q[4],[0,-1,0]),bk=Q.rot(this.q[4],[0,0,-1]),h=clamp(dt,0,.04);
@@ -32,7 +34,7 @@ class Rig{
   if(h>.004)this.tv=N.map((p,i)=>V.mul(V.sub(p,T[i]),1/h).map(x=>clamp(x,-3,3)));this.tp=N;
   const f=Q.rot(this.q[4],[0,0,1]),al=Q.rot(this.q[4],[0,1,0]),ori=d=>{const y=V.mul(V.norm(d),-1);return Q.look(y,Math.abs(V.dot(y,f))>.95?al:f)};this.w[17]=o;this.q[17]=ori(V.sub(N[0],o));this.w[18]=N[0];this.q[18]=ori(V.sub(N[1],N[0]))}
  matrices(){const m=this.mat,s=this.s;for(const[h,a,b,j]of[[19,11,12,12],[20,14,15,15],[21,5,6,6],[22,8,9,9],[23,0,11,11],[24,0,14,14]]){this.q[h]=Q.slerp(this.q[a],this.q[b],.5);this.w[h]=this.w[j]}
-  for(let i=0;i<25;i++){const q=this.q[i],k=i===4||i===17||i===18?s*this.hs:s,x=Q.rot(q,[k,0,0]),y=Q.rot(q,[0,k,0]),z=Q.rot(q,[0,0,k]),j=this.J[i],w=this.w[i],o=i*12;
+  for(let i=0;i<27;i++){const q=this.q[i],k=i===4||i===17||i===18?s*this.hs:i===7||i===10?s*Math.max(.001,1-this.op[i===7?0:1]):i>24?s*Math.max(.001,this.op[i-25]):s,x=Q.rot(q,[k,0,0]),y=Q.rot(q,[0,k,0]),z=Q.rot(q,[0,0,k]),j=this.J[i],w=this.w[i],o=i*12;
    for(let r=0;r<3;r++){m[o+r*4]=x[r];m[o+r*4+1]=y[r];m[o+r*4+2]=z[r];m[o+r*4+3]=w[r]-(x[r]*j[0]+y[r]*j[1]+z[r]*j[2])}}return m}
  spheres(){const W=this.w,s=this.s,mid=(a,b,t=.5)=>V.lerp(W[a],W[b],t);return[[...W[0],.15*s],[...mid(1,2),.14*s],[...mid(2,3,.45),.17*s],[...this.pt(4,[0,.11,0]),.11*s],
   [...mid(5,6),.07*s],[...mid(6,7,.6),.06*s],[...mid(8,9),.07*s],[...mid(9,10,.6),.06*s],[...mid(11,12,.6),.09*s],[...mid(12,13,.6),.07*s],[...mid(14,15,.6),.09*s],[...mid(15,16,.6),.07*s]]}

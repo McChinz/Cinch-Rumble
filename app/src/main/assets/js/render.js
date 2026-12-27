@@ -1,7 +1,7 @@
 'use strict';
 const HDR='#version 300 es\nprecision highp float;precision highp int;\n';
 const SKIN=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aB;layout(location=3)in vec4 aW;layout(location=4)in float aM;
-uniform vec4 uB[75];
+uniform vec4 uB[81];
 mat3x4 bone(){ivec4 b=ivec4(aB+.5);mat3x4 m=mat3x4(0.);for(int i=0;i<4;i++){int k=b[i]*3;m+=aW[i]*mat3x4(uB[k],uB[k+1],uB[k+2]);}return m;}\n`;
 const LIGHT=`
 uniform vec3 uEye;uniform highp sampler2DShadow uSh;uniform mat4 uSM;uniform vec4 uOcc[24];uniform float uFlash;uniform int uHi;
