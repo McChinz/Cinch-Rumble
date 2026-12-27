@@ -13,7 +13,7 @@ const LIST := [
 	{name = "Double leg", kind = "Throw", steps = [["clinch", .3, .5], ["dlShoot", .3, 0.0], ["dlLift", .45, 0.0], ["guard", .3, 0]], cam = [1.35, 4.8, .2, .7]},
 	{name = "Mat return", kind = "Throw", steps = [["rear", .3, .5], ["rearLift", .42, 0.0], ["ride", .3, 0]], cam = [1.35, 4.8, .2, .7]},
 	{name = "Guillotine choke", kind = "Submission", steps = [["clinch", .3, .4], ["guillotine", .6, 0]], cam = [1.2, 4.1, .17, .98]},
-	{name = "Triangle choke", kind = "Submission", steps = [["guard", .3, .4], ["triangle", .6, 0]], cam = [-1.0, 2.6, .34, .42]},
+	{name = "Triangle choke", kind = "Submission", steps = [["guard", .3, .4], ["triangle", .6, 0]], cam = [-1.75, 2.6, .34, .42]},
 	{name = "Straight headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triangle", .6, 1.6], ["scissor", .6, 0]], cam = [-1.0, 2.85, .3, .52]},
 	{name = "Side headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triRoll", .5, .05], ["sidescissor", .55, 0]], cam = [-.95, 2.75, .42, .3]},
 	{name = "Octopus bar", kind = "Submission", steps = [["guard", .3, .4], ["octopus", .6, 0]], cam = [-1.75, 2.75, .5, .38]},

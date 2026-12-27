@@ -62,14 +62,16 @@ function heelShoe(X,leg){const toeBox=[ell([X+.006,-.040,.119],[.0425,.0235,.041
   // pump: covers the toes, open over the instep, sides sweep up to a tall heel counter
   const top=b+lerp(.066,.021,smooth((z+.072)/.075)),thr=.093-.030*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,.024);
   let e=R(smin(d-.0066,sdf(toeBox,x,y,z),.014),open,.0065);
-  // platform: a rounded slab under the ball and toes
-  const pz=(z-.092)/.0705,px=(x-X-.006)/.0435,o=Math.pow(Math.pow(Math.abs(px),2.5)+Math.pow(Math.abs(pz),2.5),.4),plat=R((o-1)*.040,Math.abs(y+.0675)-.0125,.006);
+  // one-piece sole: flat under the ball and toes, then its underside sweeps up in one curve to meet the arch at the heel
+  const pz=(z-.092)/.0705,px=(x-X-.006)/.0435,sw=lerp(.0255,.0435,smooth((z+.045)/.125)),under=lerp(.002,FLOOR,smooth((z+.034)/.092)),
+   side=z>.092?(Math.pow(Math.pow(Math.abs(px),2.5)+Math.pow(Math.abs(pz),2.5),.4)-1)*.040:Math.abs(x-X-lerp(.003,.006,smooth((z+.045)/.125)))-sw,
+   plat=R(R((y-b-.002)*.8,(under-y)*(z>.06?1:.72),.004),Math.max(side,-.052-z),.006);
   // arched shank between the platform and the heel
   const w=lerp(.0245,.034,smooth((z+.05)/.10)),shank=Math.max(Math.abs(y-b+.004)*.8-.0062,Math.abs(x-X-.003)-w,-.072-z,z-.085);
   // block heel, flared toward the floor
   const t=clamp((.014-y)/.094,0,1),hx=lerp(.0235,.0285,t*t),hz=lerp(.0235,.0290,t*t),qx=Math.abs(x-X)-hx+.005,qz=Math.abs(z+.0495-.003*t)-hz+.005,
    heel=R(Math.hypot(Math.max(qx,0),Math.max(qz,0))+Math.min(Math.max(qx,qz),0)-.005,y-.018,.004);
-  e=smin(e,shank,.005);e=smin(e,heel,.006);e=Math.min(e,plat);
+  e=smin(e,shank,.005);e=smin(e,plat,.003);e=smin(e,heel,.008);
   // ankle strap, back tab and buckle
   const ys=y-.101-z*.10;e=Math.min(e,Math.max(d-.0045,Math.abs(ys)-.0056),Math.max(d-.0050,Math.abs(x-X)-.0065,y-.108,.045-y,z+.03));
   if(x>X)e=Math.min(e,Math.max(d-.0072,Math.abs(ys)-.0085,Math.abs(z+.004)-.0085));

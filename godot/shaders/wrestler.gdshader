@@ -159,7 +159,7 @@ void fragment(){vec3 r=v_rest;vec3 n=normalize(v_nrm);vec3 v=normalize(CAMERA_PO
  }else if(v_mat<2.5){if(uGlove>0.5){float e=mix(0.612,0.70,step(1.5,uGlove)*0.0)-at;if(e>0.0){al=uC3*0.8+0.004;cloth=1.0;ro=0.36;h=(ns(r*200.0)-0.5)*0.0005*near-0.0008*g(e,0.004,0.0012);if(e<0.0035){al=uC2;met=uMetal;}}}
   if(cloth<0.5)al=mix(al,al*vec3(1.08,0.84,0.8),0.35*ns(r*60.0));}
  else if(v_mat>5.5){ // patent Mary Janes
-  float bx=ax-uArm.w;al=vec3(0.011,0.010,0.012);cloth=1.0;ro=0.15;if(r.y<-0.0765){al=vec3(0.03);ro=0.6;}
+  float bx=ax-uArm.w;al=vec3(0.011,0.010,0.012);cloth=1.0;ro=0.15;float so=smoothstep(-0.069,-0.079,r.y);al=mix(al,vec3(0.024),so);ro=mix(ro,0.55,so);
   h-=0.0011*g(r.y,-0.0545,0.0012)*smoothstep(0.02,0.04,r.z);h-=0.0006*g(r.y,-0.0735,0.0008)*step(0.02,r.z);
   float ys=r.y-0.101-r.z*0.10;float m=max(abs(ys),abs(r.z+0.004));if(bx>0.012&&m<0.0092&&r.y>0.08){float fr=step(0.0050,m);al=mix(al,mix(vec3(0.74,0.76,0.80),vec3(0.78,0.58,0.22),uMetal),fr);met=fr;ro=mix(ro,0.24,fr);}}
  else if(v_mat>4.5){if(!FRONT_FACING)n=-n;float e=r.y-uSk.x;al=uC1*(0.88+0.2*ns(r*60.0));if((e<0.024&&e>0.010)||(r.y>uSk.y-0.025&&uBelt<0.5))al=uC2;h=(ns(r*vec3(30.0,12.0,30.0))-0.5)*0.0016;ro=0.6;cloth=1.0;if(!FRONT_FACING)al*=0.4;}

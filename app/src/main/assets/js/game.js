@@ -1,5 +1,5 @@
 'use strict';
-const SUBS={guillotine:{n:'Guillotine choke',part:'neck',back:'clinch',cam:1.2},triangle:{n:'Triangle choke',part:'neck',back:'guard',swapBack:true,cam:-1.0},armbar:{n:'Cross armbar',part:'arms',back:'side',cam:-.75},americana:{n:'Americana',part:'arms',back:'side',cam:-1.15},
+const SUBS={guillotine:{n:'Guillotine choke',part:'neck',back:'clinch',cam:1.2},triangle:{n:'Triangle choke',part:'neck',back:'guard',swapBack:true,cam:-1.75},armbar:{n:'Cross armbar',part:'arms',back:'side',cam:-.75},americana:{n:'Americana',part:'arms',back:'side',cam:-1.15},
  rnc:{n:'Rear naked choke',part:'neck',back:'ride',cam:.75},crab:{n:'Boston crab',part:'back',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'back',back:'ride',cam:.75}};
 SUBS.scissor={n:'Straight headscissor',part:'neck',back:'guard',swapBack:true,cam:-1.0}; // reached only from a deep triangle
 SUBS.octopus={n:'Octopus bar',part:'arms',back:'guard',swapBack:true,cam:-1.75};

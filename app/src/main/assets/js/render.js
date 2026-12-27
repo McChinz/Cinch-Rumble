@@ -157,7 +157,7 @@ void main(){vec3 r=vR,n=normalize(vN),v=normalize(uEye-vP);float ax=abs(r.x),px=
  }else if(vMs<2.5){if(uGlove>.5){float e=mix(.612,.70,step(1.5,uGlove)*.0)-at;if(e>0.){al=uC3*.8+.004;cloth=1.;ro=.36;h=(ns(r*200.)-.5)*.0005*near-.0008*g(e,.004,.0012);if(e<.0035){al=uC2;met=uMetal;}}}
   if(cloth<.5)al=mix(al,al*vec3(1.08,.84,.8),.35*ns(r*60.));}
  else if(vMs>5.5){ // patent Mary Janes
-  float bx=ax-uArm.w;al=vec3(.011,.010,.012);cloth=1.;ro=.15;if(r.y<-.0765){al=vec3(.03);ro=.6;}
+  float bx=ax-uArm.w;al=vec3(.011,.010,.012);cloth=1.;ro=.15;float so=smoothstep(-.069,-.079,r.y);al=mix(al,vec3(.024),so);ro=mix(ro,.55,so);
   h-=.0011*g(r.y,-.0545,.0012)*smoothstep(.02,.04,r.z);h-=.0006*g(r.y,-.0735,.0008)*step(.02,r.z);
   float ys=r.y-.101-r.z*.10;float m=max(abs(ys),abs(r.z+.004));if(bx>.012&&m<.0092&&r.y>.08){float fr=step(.0050,m);al=mix(al,mix(vec3(.74,.76,.80),vec3(.78,.58,.22),uMetal),fr);met=fr;ro=mix(ro,.24,fr);}}
  else if(vMs>4.5){if(!gl_FrontFacing)n=-n;float e=r.y-uSk.x;al=uC1*(.88+.2*ns(r*60.));if((e<.024&&e>.010)||(r.y>uSk.y-.025&&uBelt<.5))al=uC2;h=(ns(r*vec3(30.,12.,30.))-.5)*.0016;ro=.6;cloth=1.;if(!gl_FrontFacing)al*=.4;}
