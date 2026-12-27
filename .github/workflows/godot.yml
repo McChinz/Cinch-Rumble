@@ -1,0 +1,59 @@
+name: Godot APK
+on:
+  push:
+    paths: ['godot/**', '.github/workflows/godot.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  V: 4.4.1
+jobs:
+  godot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: cache
+        with: { path: ~/gd, key: 'godot-4.4.1-a' }
+      - name: Get Godot and its Android templates
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/gd/t && cd ~/gd
+          B=https://github.com/godotengine/godot/releases/download/$V-stable
+          curl -fsSLo g.zip $B/Godot_v$V-stable_linux.x86_64.zip && unzip -q g.zip && mv Godot_v$V-stable_linux.x86_64 godot && rm g.zip
+          curl -fsSLo t.zip $B/Godot_v$V-stable_export_templates.tpz
+          unzip -qj t.zip templates/android_release.apk templates/android_debug.apk templates/version.txt -d t && rm t.zip
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Set up
+        run: |
+          sudo apt-get update -q && sudo apt-get install -yq xvfb mesa-vulkan-drivers libvulkan1 >/dev/null
+          mkdir -p ~/.local/share/godot/export_templates/$V.stable ~/.config/godot
+          cp ~/gd/t/* ~/.local/share/godot/export_templates/$V.stable/
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/java_sdk_path = "%s"\nexport/android/android_sdk_path = "%s"\n' "$JAVA_HOME" "$ANDROID_HOME" > ~/.config/godot/editor_settings-4.4.tres
+      - name: Import
+        run: ~/gd/godot --headless --path godot --import 2>&1 | tee import.log | tail -40; if grep -E "SCRIPT ERROR|SHADER ERROR|Parse Error" import.log; then exit 1; fi
+      - name: Self test (skeleton check and renders)
+        run: |
+          set +e
+          VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1) timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ~/gd/godot --path godot --rendering-method mobile --audio-driver Dummy --resolution 1280x720 -- --test > test.log 2>&1
+          grep -vE "^$" test.log | head -120
+          mkdir -p shots && cp ~/.local/share/godot/app_userdata/"Cinch Godot"/shots/*.jpg shots/ 2>/dev/null; cp test.log shots/
+          if grep -E "SCRIPT ERROR|SHADER ERROR" test.log; then exit 1; fi
+          grep -q "SELF TEST OK" test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
+      - name: Export APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/app/cinch.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: cinch
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: cinchgame
+        run: |
+          sed -i "s#^version/code=1#version/code=${{ github.run_number }}#; s#^version/name=\"0.1\"#version/name=\"0.1.${{ github.run_number }}\"#" godot/export_presets.cfg
+          ~/gd/godot --headless --path godot --export-release Android "$PWD/Cinch-Godot.apk" 2>&1 | tail -40
+          ls -la Cinch-Godot.apk
+          $(ls -d $ANDROID_HOME/build-tools/* | tail -1)/apksigner verify --print-certs Cinch-Godot.apk | head -3
+      - name: Publish to Releases
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "godot-${{ github.run_number }}" Cinch-Godot.apk --prerelease --title "Cinch Godot build ${{ github.run_number }}" --notes "Godot version, hold viewer. Installs next to the current game." --target "$GITHUB_SHA"

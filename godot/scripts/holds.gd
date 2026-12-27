@@ -1,0 +1,28 @@
+class_name Holds
+## Every move in the viewer. steps: [pose, blend seconds, hold seconds]. cam: [angle, distance, pitch, height].
+
+const LIST := [
+	{name = "Collar tie-up", kind = "Position", steps = [["clinch", .5, 0]], cam = [1.57, 4.1, .17, .98]},
+	{name = "Waistlock", kind = "Position", steps = [["clinch", .3, .5], ["rear", .6, 0]], cam = [1.1, 4.1, .17, .98]},
+	{name = "Guard", kind = "Position", steps = [["guard", .6, 0]], cam = [1.15, 3.7, .42, .42]},
+	{name = "Side control", kind = "Position", steps = [["guard", .3, .5], ["side", .65, 0]], cam = [-1.1, 3.7, .42, .42]},
+	{name = "Full mount", kind = "Position", steps = [["side", .3, .5], ["mount", .65, 0]], cam = [.95, 3.7, .42, .42]},
+	{name = "Back control", kind = "Position", steps = [["ride", .6, 0]], cam = [.95, 3.7, .42, .42]},
+	{name = "Front headlock", kind = "Position", steps = [["turtle", .6, 0]], cam = [1.75, 3.7, .42, .42]},
+	{name = "Suplex", kind = "Throw", steps = [["clinch", .3, .5], ["supLock", .42, 0.0], ["supLift", .62, 0.0], ["supFall", .42, 0.0], ["supLand", .2, .55], ["side", .95, 0]], shift = [-.3, 0, -1.75], cam = [1.35, 5.5, .16, .8]},
+	{name = "Double leg", kind = "Throw", steps = [["clinch", .3, .5], ["dlShoot", .3, 0.0], ["dlLift", .45, 0.0], ["guard", .3, 0]], cam = [1.35, 4.8, .2, .7]},
+	{name = "Mat return", kind = "Throw", steps = [["rear", .3, .5], ["rearLift", .42, 0.0], ["ride", .3, 0]], cam = [1.35, 4.8, .2, .7]},
+	{name = "Guillotine choke", kind = "Submission", steps = [["clinch", .3, .4], ["guillotine", .6, 0]], cam = [1.2, 4.1, .17, .98]},
+	{name = "Triangle choke", kind = "Submission", steps = [["guard", .3, .4], ["triangle", .6, 0]], cam = [-1.0, 2.6, .34, .42]},
+	{name = "Straight headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triangle", .6, 1.6], ["scissor", .6, 0]], cam = [-1.0, 2.85, .3, .52]},
+	{name = "Side headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triRoll", .5, .05], ["sidescissor", .55, 0]], cam = [-.95, 2.75, .42, .3]},
+	{name = "Octopus bar", kind = "Submission", steps = [["guard", .3, .4], ["octopus", .6, 0]], cam = [-1.75, 2.75, .5, .38]},
+	{name = "Cross armbar", kind = "Submission", steps = [["mount", .3, .4], ["armbar", .6, 0]], cam = [-.75, 2.55, .4, .36]},
+	{name = "Americana", kind = "Submission", steps = [["side", .3, .4], ["americana", .6, 0]], cam = [-1.15, 3.2, .36, .42]},
+	{name = "Rear naked choke", kind = "Submission", steps = [["ride", .3, .4], ["rnc", .6, 0]], cam = [.75, 3.2, .36, .42]},
+	{name = "Boston crab", kind = "Submission", steps = [["ride", .3, .4], ["crab", .6, 0]], cam = [1.95, 4.1, .26, .72]},
+	{name = "Ankle lock", kind = "Submission", steps = [["guard", .3, .4], ["ankle", .6, 0]], cam = [.8, 3.2, .36, .42]},
+	{name = "Camel clutch", kind = "Submission", steps = [["ride", .3, .4], ["camel", .6, 0]], cam = [.75, 3.2, .36, .42]},
+]
+## In these the bottom wrestler is the one attacking; the poses already put the attacker in slot "a".
+const FROM_BOTTOM := ["triangle", "scissor", "triRoll", "sidescissor", "octopus"]
