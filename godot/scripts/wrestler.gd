@@ -40,6 +40,9 @@ func _init(def: Dictionary, index: int) -> void:
 	material.set_shader_parameter("uStub", .8 if l.beard else float(l.stub))
 	var J := actor.rig.J
 	material.set_shader_parameter("uArm", Vector4(J[5].x, J[5].y, l.get("sleeve", .2), J[12].x))
+	if l.fem: # eye size, eye tilt, lip fullness, brow height
+		var f: Dictionary = l.get("face", {})
+		material.set_shader_parameter("uFace", Vector4(f.get("es", 1), f.get("tilt", 1), f.get("lp", 1), f.get("brow", 0)))
 	material.set_shader_parameter("uHeadScale", actor.rig.s * actor.rig.head_scale)
 
 func sync(occ: Array) -> void:

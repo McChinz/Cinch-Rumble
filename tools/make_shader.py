@@ -20,7 +20,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_schlick_ggx;
 uniform vec3 uSkin;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform vec3 uHair;uniform vec3 uEyeC;uniform vec3 uSha;uniform vec3 uLipC;
 uniform float uBelt;uniform float uGlove;uniform float uElbow;uniform float uMetal;uniform float uBoot=0.335;uniform float uShine;uniform float uNoPad;uniform vec2 uSk;
 uniform int uFit;uniform int uMe;uniform float uSweat=0.3;uniform float uRed;uniform float uFem;uniform float uShave;uniform float uStub;uniform float uLines;uniform float uFreck;
-uniform float uJaw;uniform float uBlink;uniform float uStrain;uniform float uHasHair;uniform vec4 uArm;uniform mat3 uHead;uniform float uHeadScale=0.92;uniform vec4 uOcc[24];
+uniform float uJaw;uniform float uBlink;uniform float uStrain;uniform float uHasHair;uniform vec4 uArm;uniform mat3 uHead;uniform vec4 uFace=vec4(1.0,1.0,1.0,0.0);uniform float uHeadScale=0.92;uniform vec4 uOcc[24];
 varying vec3 v_rest;varying vec3 v_pos;varying vec3 v_nrm;varying float v_mat;
 varying vec3 v_tan;varying vec3 v_surf; // tangent for hair; (skin, hair, shine*cloth) for the light pass
 void vertex(){
@@ -43,7 +43,7 @@ tail='''
  else{if(met>0.01){vec3 rf=reflect(-v,n);float env=0.25+1.5*smoothstep(0.1,0.95,rf.y)+0.5*smoothstep(0.55,0.9,abs(rf.x))+0.35*smoothstep(-0.1,0.1,sin(rf.y*9.0+rf.x*5.0));col=mix(col,al*env*0.85*ao,met*0.85);}
   col+=min(ggx(max(dot(n,hf),0.0),ro*ro),30.0)*mix(mix(0.012,0.05,cloth*uShine),0.03,eyeS)*ao;}
  vec3 L1=normalize(vec3(-0.9,0.35,-0.6));vec3 L2=normalize(vec3(0.9,0.3,-0.5));float fr=pow(clamp(1.0-dot(n,v),0.0,1.0),3.0);
- col+=(vec3(0.55,0.45,1.0)*max(dot(n,L1),0.0)+vec3(0.9,0.4,0.8)*max(dot(n,L2),0.0))*(al*0.30+fr*0.22)*ao*(1.0-eyeS)+halo(n,v)*(al*0.9+0.16+0.25*cloth*uShine)*ao*(1.0-eyeS);
+ col+=(vec3(0.55,0.45,1.0)*max(dot(n,L1),0.0)+vec3(0.9,0.4,0.8)*max(dot(n,L2),0.0))*(al*0.30+fr*0.22)*ao*(1.0-eyeS)+halo(n,v)*(al*0.9+(cloth>1.5?0.035:0.16+0.25*cloth*uShine))*ao*(1.0-eyeS);
  v_surf=vec3(sk,cloth>1.5?1.0:0.0,cloth>1.5?0.0:cloth*uShine);
  ALBEDO=al*(1.0-met*0.75);ROUGHNESS=ro;METALLIC=0.0;SPECULAR=0.5;EMISSION=col;NORMAL=normalize((VIEW_MATRIX*vec4(n,0.0)).xyz);
 }
