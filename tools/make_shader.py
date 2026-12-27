@@ -20,7 +20,7 @@ render_mode cull_disabled, ambient_light_disabled, specular_schlick_ggx;
 uniform vec3 uSkin;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform vec3 uHair;uniform vec3 uEyeC;uniform vec3 uSha;uniform vec3 uLipC;
 uniform float uBelt;uniform float uGlove;uniform float uElbow;uniform float uMetal;uniform float uBoot=0.335;uniform float uShine;uniform float uNoPad;uniform vec2 uSk;
 uniform int uFit;uniform int uMe;uniform float uSweat=0.3;uniform float uRed;uniform float uFem;uniform float uShave;uniform float uStub;uniform float uLines;uniform float uFreck;
-uniform float uJaw;uniform float uBlink;uniform float uStrain;uniform float uHasHair;uniform vec4 uArm;uniform mat3 uHead;uniform vec4 uFace=vec4(1.0,1.0,1.0,0.0);uniform float uHeadScale=0.92;uniform vec4 uOcc[24];
+uniform float uJaw;uniform float uBlink;uniform float uStrain;uniform float uHasHair;uniform vec4 uArm;uniform mat3 uHead;uniform vec4 uFace=vec4(1.0,1.0,1.0,0.0);uniform vec4 uMake=vec4(0.0,0.0,0.0,1.0);uniform float uHeadScale=0.92;uniform vec4 uOcc[24];
 varying vec3 v_rest;varying vec3 v_pos;varying vec3 v_nrm;varying float v_mat;
 varying vec3 v_tan;varying vec3 v_surf; // tangent for hair; (skin, hair, shine*cloth) for the light pass
 void vertex(){

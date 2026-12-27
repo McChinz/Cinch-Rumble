@@ -125,15 +125,15 @@ function headPrims(o){const F=o.fem,b=o.bulk,f={jw:1,ch:1,nw:1,nl:0,br:1,lp:1,ck
  rc([0,1.5,-.022],[0,1.63,-.02],F?.0385:.055*(.85+.15*b),F?.0365:.051*(.85+.15*b),.03)]}
 // ---- Women's heads. Smooth volumes for the bone structure, then fine relief for lids and lips that follows the painted outlines in render.js.
 const GS=(x,c,w)=>{const t=(x-c)/w;return t*t>12?0:Math.exp(-t*t)};
-const faceOf=o=>({jw:1,ch:1,nw:1,nt:0,ck:1,fw:1,es:1,tilt:1,lp:1,brow:0,...o.face});
-function femHead(o,body){const f=faceOf(o),n=f.nw,j=f.jw,tp=f.nt;
+const faceOf=o=>({jw:1,ch:1,nw:1,nt:0,ck:1,fw:1,es:1,tilt:1,lp:1,brow:0,np:1,nl:0,ln:0,bl:0,...o.face});
+function femHead(o,body){const f=faceOf(o),n=f.nw,j=f.jw,tp=f.nt+f.nl,sz=.4+.6*f.np,Z=z=>.0745+(z-.0745)*f.np;
  const P=[ell([0,1.722,-.018],[.0725*f.fw,.086,.094],.03),ell([0,1.735,.0285],[.0555*f.fw,.045,.0455],.03),ell([0,1.672,.028],[.0500*f.fw,.056,.0475],.034),
   rc([.0390*j,1.652,.004],[.0070*j*f.ch,1.6085,.0590],.0140,.0086,.026),ell([0,1.6062,.0695],[.0098*f.ch,.0108,.0118],.020),ell([0,1.6350,.0600],[.0245,.0225,.0205],.028),ell([.0200,1.6225,.0420],[.0160,.0165,.0200],.028),
   rc([.0385,1.6770,.0510],[.0565*f.fw,1.6850,.0220],.0078*f.ck,.0070,.042),ell([.0300,1.6620,.0500],[.0170,.0200,.0150*(.75+.25*f.ck)],.034),
   rc([.0140,1.7090,.0745],[.0440,1.7120,.0600],.0050,.0050,.020),
   cutp(ell([.0320,1.6945,.1010],[.0205,.0115,.0170],.016)),ell([.0315,1.6915,.0672],[.0182*f.es,.0138*f.es,.0130],.0055),
-  rc([0,1.7030,.0775],[0,1.6720,.0975],.0052*n,.0058*n,.0140),ell([0,1.6655+tp,.1010],[.0074*n,.0066,.0085],.0085),ell([.0088*n,1.6618+tp*.6,.0905],[.0042*n,.0044,.0072],.0075),ell([.0120,1.6760,.0740],[.0080,.0130,.0075],.018),
-  cutp(ell([.0048*n,1.6572+tp,.0975],[.0027*n,.0024,.0046],.0025)),
+  rc([0,1.7030,Z(.0775)],[0,1.6720+f.nl,Z(.0975)],.0052*n,.0058*n,.0140),ell([0,1.6655+tp,Z(.1010)],[.0074*n,.0066*sz,.0085*sz],.0085),ell([.0088*n,1.6618+f.nt*.6+f.nl,Z(.0905)],[.0042*n,.0044*sz,.0072*sz],.0075),ell([.0120,1.6760,.0740],[.0080,.0130,.0075],.018),
+  cutp(ell([.0048*n,1.6572+tp+(1-sz)*.006,Z(.0975)],[.0027*n*(f.np<1?.8:1),.0024*sz*(f.np<1?.8:1),.0046*sz],.0025)),
   rc([0,1.50,-.030],[0,1.665,-.034],.0340,.0370,.03),
   ell([.0745*f.fw,1.683,-.012],[.0062,.0235,.0150],.005),ell([.0715*f.fw,1.661,-.004],[.0040,.0070,.0062],.006),cutp(ell([.0825*f.fw,1.685,-.008],[.0064,.0130,.0080],.004))];
  return(x,y,z)=>{x=Math.abs(x);let d=sdf(P,x,y,z);if(y<1.62)d=smin(d,body(x,y,z)+.03*smooth((y-1.56)/.05),.024);
@@ -183,7 +183,7 @@ function hairLocks(o,out,J,hf,bf){let sd=11+o.name0;const R=()=>(sd=(sd*16807)%2
     P.push(y>1.67?V.lerp(snap(p,.0030+L*.0024+.0075*Math.sin(v*3.0)*lerp(.25,1,Math.min(1,u*3))),clear(p,.007+L*.004),smooth((1.70-y)/.03)):clear(p,.0065+L*.0045))}lock(P,rr(.0048,.0074),.0028)}}
  if(o.fringe>1)for(const s of[1,-1]){const side=o.fringe===3,big=side&&s>0,N=big?64:side?30:50;for(let i=0;i<N;i++){const u=(i+rr(.1,.9))/N,A0=part-s*rr(.0,.05),A1=part+s*lerp(.06,big?1.0:.80,u),A2=s*lerp(1.02,1.22,Math.pow(u,.8)),y1=lerp(1.758,1.800,u),y2=lerp(1.664,1.752,u)+rr(-.008,.006),P=[],n=14;
   for(let k=0;k<n;k++){const t=k/(n-1),a=(1-t)*(1-t)*A0+2*t*(1-t)*A1+t*t*A2,y=(1-t)*(1-t)*1.812+2*t*(1-t)*y1+t*t*y2;P.push(snap([Math.sin(a)*.078,y,-.012+Math.cos(a)*lerp(.050,.1,Math.min(1,t*2.6))],.0040*(1-t*t)-.001+((big?.012:.0110)*lerp(1,.30,u))*Math.sin(t*3.05)+.0014*(i%4)*(1-t*t*t)))}lock(P,rr(.0040,.0064),.0024,1)}}
- if(o.fringe<=1)for(const s of[1,-1])for(let i=0;i<(o.frame||0)*5;i++){const N=(o.frame||0)*5,u=i/(N-1),P=[],a0=lerp(.66,1.20,u),ph=rr(0,6),ye=lerp(1.60,1.655,Math.abs(u-.35)/.65)+rr(-.014,.010);for(let k=0;k<12;k++){const t=k/11,y=lerp(1.792,ye,t),a=a0-.10+(.34-.14*u)*Math.sin(t*2.0)+.12*smooth((t-.5)*2)*(1-u);let p=[Math.sin(a)*.076*s,y,-.012+Math.cos(a)*.092];p=wave(p,k,ph,.0015+.004*wv);P.push(y>1.68?snap(p,.0015+.006*Math.sin(Math.min(1,t*1.8)*2.6)+.0012*(i%3)):clear(p,.004+.0012*(i%3)))}lock(P,rr(.0030,.0050),.0024,1)}
+ if(o.fringe<=1)for(const s of[1,-1])for(let i=0;i<(o.frame||0)*10;i++){const N=(o.frame||0)*10,u=i/(N-1),P=[],a0=lerp(.50,1.20,u),ph=rr(0,6),ye=lerp(1.60,1.655,Math.abs(u-.35)/.65)+rr(-.014,.010);for(let k=0;k<12;k++){const t=k/11,y=lerp(1.792,ye,t),a=a0-.10+(.34-.14*u)*Math.sin(t*2.0)+.12*smooth((t-.5)*2)*(1-u);let p=[Math.sin(a)*.076*s,y,-.012+Math.cos(a)*.092];p=wave(p,k,ph,.0015+.004*wv);P.push(y>1.68?snap(p,.0015+.006*Math.sin(Math.min(1,t*1.8)*2.6)+.0012*(i%3)):clear(p,.004+.0012*(i%3)))}lock(P,rr(.0030,.0050),.0024,1)}
  // soft full fringe with uneven, feathered tips, longer at the sides
  if(o.fringe===1)for(let i=0;i<80;i++){const u=(i+rr(.2,.8))/80,v=u*2-1,P=[],a0=v*.30,a1=v*1.0+rr(-.05,.05),ye=1.7225-.046*Math.pow(Math.abs(v),2.8)+rr(-.004,.010)+(R()<.16?.010:0);for(let k=0;k<11;k++){const t=k/10,a=lerp(a0,a1,Math.pow(t,.85)),y=lerp(1.804,ye,Math.pow(t,1.2));P.push(snap([Math.sin(a)*.078,y,-.012+Math.cos(a)*lerp(.05,.1,Math.min(1,t*2))],.0025+.0085*Math.sin(Math.min(1,t*1.35)*2.0)+.0014*(i%4)))}lock(P,rr(.0034,.0056),.0022,1)}}
 function skirt(o,out,J,bf){const N=240,M=12,y0=o.sk0||1.045,y1=o.sk1||.80,base=out.p.length/3,hit=(a,y)=>{let r=.34;const s=Math.sin(a),c=Math.cos(a);for(let i=0;i<48;i++){const d=bf(r*s,y,r*c);if(d<.0015)break;r-=Math.max(d*.7,.001);if(r<.03)break}return r};

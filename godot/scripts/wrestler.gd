@@ -43,6 +43,9 @@ func _init(def: Dictionary, index: int) -> void:
 	if l.fem: # eye size, eye tilt, lip fullness, brow height
 		var f: Dictionary = l.get("face", {})
 		material.set_shader_parameter("uFace", Vector4(f.get("es", 1), f.get("tilt", 1), f.get("lp", 1), f.get("brow", 0)))
+		# heavy eyeliner, black lipstick, and where a smaller nose puts the nostrils
+		var np: float = f.get("np", 1)
+		material.set_shader_parameter("uMake", Vector4(f.get("ln", 0), f.get("bl", 0), f.get("nl", 0) + (1 - np) * .0036, f.get("nw", 1) if np < 1 else 1.0))
 	material.set_shader_parameter("uHeadScale", actor.rig.s * actor.rig.head_scale)
 
 func sync(occ: Array) -> void:
