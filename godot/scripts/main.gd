@@ -61,20 +61,20 @@ func _build_arena() -> void:
 	key.light_color = Color(1, .95, .94)
 	key.light_energy = 1.13
 	key.shadow_enabled = true
-	key.shadow_bias = .02
-	key.shadow_normal_bias = .6
+	key.shadow_bias = .035
+	key.shadow_normal_bias = 1.2
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.directional_shadow_max_distance = 9
 	add_child(key)
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(.008, .006, .014)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = .8
 	env.tonemap_white = 6.0
 	env.glow_enabled = true
-	env.glow_intensity = .55
-	env.glow_bloom = .06
-	env.glow_hdr_threshold = 1.1
+	env.glow_intensity = .14
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.5
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.05
@@ -211,7 +211,20 @@ func _build_ui() -> void:
 		root.add_theme_constant_override("margin_" + m, 34)
 	for m in ["top", "bottom"]:
 		root.add_theme_constant_override("margin_" + m, 22)
+	# screen finish: vignette, a violet tint in the shadows, and a dark edge behind the text
+	for code: String in [
+			"shader_type canvas_item;render_mode blend_mul,unshaded;void fragment(){vec2 q=UV-0.5;float t=smoothstep(0.42,0.0,UV.x)*smoothstep(0.3,0.05,UV.y);COLOR=vec4(vec3(pow(1.0-dot(q,q)*0.9,0.4545)*(1.0-0.6*t)),1.0);}",
+			"shader_type canvas_item;render_mode blend_add,unshaded;void fragment(){COLOR=vec4(0.022,0.004,0.040,1.0);}"]:
+		var c := ColorRect.new()
+		c.set_anchors_preset(Control.PRESET_FULL_RECT)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = Shader.new()
+		m.shader.code = code
+		c.material = m
+		layer.add_child(c)
 	layer.add_child(root)
+	ui.root = root
 	var col := VBoxContainer.new()
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(col)

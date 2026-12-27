@@ -73,9 +73,6 @@ func grab(file: String) -> void:
 	get_viewport().get_texture().get_image().save_jpg(OUT + file + ".jpg", .9)
 
 func shots() -> void:
-	if FileAccess.file_exists("res://variants.txt"):
-		await variants()
-		return
 	for h in Holds.LIST.size():
 		main.pick = [[5, 7], [2, 0], [5, 2], [3, 6], [7, 4], [1, 5]][h % 6]
 		main._spawn()
@@ -84,6 +81,7 @@ func shots() -> void:
 			main.advance(1 / 40.0)
 		main.snap_camera()
 		await grab("hold_%02d" % h)
+	main.ui.root.hide()
 	for i in 8:
 		main.pick = [i, (i + 1) % 8]
 		main._spawn()
@@ -104,25 +102,3 @@ func shots() -> void:
 		main.camera.look_at_from_position(hd + Vector3(.45, .03, 1.0), hd)
 		await grab("face_%d" % i)
 		main.camera.fov = rad_to_deg(.66)
-
-## Lighting experiments: same picture under different settings, only when variants.txt exists.
-func variants() -> void:
-	main.pick = [5, 7]
-	main._spawn()
-	main.start(12)
-	for i in 200:
-		main.advance(1 / 40.0)
-	main.snap_camera()
-	var e: Environment = main.env
-	await grab("v0_now")
-	e.glow_enabled = false
-	await grab("v1_noglow")
-	e.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-	e.adjustment_enabled = false
-	await grab("v2_linear")
-	main.key.visible = false
-	await grab("v3_nokey")
-	main.key.visible = true
-	e.tonemap_mode = Environment.TONE_MAPPER_ACES
-	e.tonemap_exposure = .6
-	await grab("v4_aces06")
