@@ -19,6 +19,8 @@ var camera := Camera3D.new()
 var arena_mat := ShaderMaterial.new()
 var crowd_mat := ShaderMaterial.new()
 var ui := {}
+var env := Environment.new()
+var key := DirectionalLight3D.new()
 var _drag := false
 
 func _ready() -> void:
@@ -55,7 +57,6 @@ func _build_arena() -> void:
 	b.material_override = bm
 	b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(b)
-	var key := DirectionalLight3D.new()
 	key.look_at_from_position(Vector3(.28, 1, .34), Vector3.ZERO)
 	key.light_color = Color(1, .95, .94)
 	key.light_energy = 1.13
@@ -65,7 +66,6 @@ func _build_arena() -> void:
 	key.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	key.directional_shadow_max_distance = 9
 	add_child(key)
-	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(.008, .006, .014)
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
