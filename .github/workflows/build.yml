@@ -1,0 +1,37 @@
+name: Build APK
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Works with the project files in the repo, or with just the project zip uploaded.
+      - name: Unpack project zip if there is one
+        run: |
+          Z=$(ls -t *.zip 2>/dev/null | head -1 || true)
+          if [ -n "$Z" ]; then
+            mkdir -p "$RUNNER_TEMP/src" && unzip -q -o "$Z" -d "$RUNNER_TEMP/src"
+            S=$(find "$RUNNER_TEMP/src" -name settings.gradle | head -1)
+            echo "DIR=$(dirname "$S")" >> "$GITHUB_ENV"
+          else
+            echo "DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          fi
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.11.1' }
+      - name: Build
+        run: |
+          cd "$DIR"
+          gradle --no-daemon :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/Cinch.apk"
+      - uses: actions/upload-artifact@v4
+        with: { name: Cinch-APK, path: Cinch.apk }
+      - name: Publish to Releases
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "build-${{ github.run_number }}" Cinch.apk --title "Cinch build ${{ github.run_number }}" --notes "Open this page on the Android device and tap Cinch.apk." --target "$GITHUB_SHA"

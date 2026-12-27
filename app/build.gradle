@@ -1,0 +1,19 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.mcchinz.cinch'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.mcchinz.cinch'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "0.1.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    }
+    // One fixed key, so each new APK installs over the last and saves are kept.
+    signingConfigs {
+        game { storeFile file('cinch.keystore'); storePassword 'cinchgame'; keyAlias 'cinch'; keyPassword 'cinchgame' }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.game } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false; abortOnError false }
+}

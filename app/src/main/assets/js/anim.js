@@ -1,0 +1,31 @@
+'use strict';
+// Pair animator: crossfades world-space pose targets, then solves both rigs.
+class Actor{
+ constructor(R,def){this.def=def;this.look=def.look;this.body=getBody(def);this.mesh=def._mesh&&def._mesh.R===R?def._mesh.m:(def._mesh={R,m:R.fighter(this.body)}).m;this.rig=new Rig(this.body,def.h/1.8);
+  this.sweat=.25;this.red=0;this.cur=null;this.from=null;this.t=1;this.dur=1;this.shake=0;this.key='';this.o=[0,0,0];this.yaw=0;this.walk=0;this.v=[0,0,0]}
+ set(pose,slot,dur){const k=pose+slot;if(k===this.key)return;this.key=k;this.pose=POSES[pose][slot];this.poseName=pose;this.slot=slot;this.from=this.cur&&JSON.parse(JSON.stringify(this.cur));this.t=0;this.dur=dur||.35}
+}
+function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return X(t);let n=t[0],r=O.rig;if(n.startsWith('me:')){r=A.rig;n=n.slice(3);if(n==='che'||n[0]==='t')return V.add(r.w[B[n]],Q.rot(n==='che'?r.q[2]:A.qy,V.mul(t.slice(1),r.s)))}
+ return V.add(r.w[B[n]],Xd(t.slice(1)))}
+function animatePair(A,D,dt,time){
+ for(const f of[A,D]){f.t=Math.min(1,f.t+dt/f.dur)}
+ for(let it=0;it<2;it++){for(const[f,o]of[[A,D],[D,A]]){const P=f.pose,s=f.rig.s,qy=f.qy=Q.axis([0,1,0],f.yaw),Xd=v=>Q.rot(qy,v),k=clamp(s,.92,1.08),X=v=>V.add(f.o,Xd([v[0]*k,v[1]*k,v[2]*k]));
+   const e=smooth(f.t),F=f.from,sk=f.shake,N=(a,b)=>Math.sin(time*a+b)*sk,br=Math.sin(time*(2.2+f.sweat*2)+(f===A?0:2));
+   let S={p:X(P.p),q:Q.mul(qy,Q.look(P.u,P.f)),s:[...P.s],h:[...P.h]};if(P.p[1]>.6)S.p[1]+=f.body.heel*s*.85*((P.ll[2]||0)+(P.rl[2]||0))/2;S.p=V.add(S.p,[N(17,1)*.012,Math.abs(N(13,2))*.012,N(15,3)*.012]);S.s=[S.s[0]+br*1.3+N(11,0)*5,S.s[1]+N(9,1)*5,S.s[2]+N(12,2)*5];S.h=[S.h[0]+N(10,4)*8,S.h[1]+N(8,1)*6,S.h[2]+N(9,5)*9];
+   if(SOLO.has(f.poseName)&&f.poseName!=='down')S.p[1]+=br*.006-Math.abs(Math.sin(f.walk))*.018*Math.min(1,V.len(f.v));
+   const hv=P.pull?Math.sin(time*2.6)*.5+.5*Math.max(0,Math.sin(time*2.6)):0;if(P.pull){if(f===A||f.slot==='a')S.s[0]-=7*hv;else S.s[2]-=4*hv}
+   if(F){S.p=V.lerp(F.p,S.p,e);S.q=Q.slerp(F.q,S.q,e);S.s=V.lerp(F.s,S.s,e);S.h=V.lerp(F.h,S.h,e)}
+   S.p[1]=Math.max(S.p[1],.115);f.rig.torso(S);
+   // pin: keep this fighter's neck against a point on the opponent's limb, whatever their sizes and however hard they strain
+   if(P.pin){const[a,b,u,n,gap]=P.pin,w=f.rig.w,g=V.sub(V.sub(V.lerp(o.rig.w[B[a]],o.rig.w[B[b]],u),[0,gap*s,0]),V.lerp(w[3],w[4],n)),l=V.len(g);S.p=V.mad(S.p,g,e*Math.min(1,.3/(l||1)));S.p[1]=Math.max(S.p[1],.115);f.rig.torso(S)}
+const C={p:S.p,q:S.q,s:S.s,h:S.h};
+   for(const L of['ll','rl','la','ra']){const T=P[L];let t=resolveTarget(T,f,o,X,Xd),pl=Xd(T[1]),fl=T[2]||0;
+    if(typeof T[0][0]==='number'&&!fl&&!(P.calm&&P.calm.includes(L))){const i=L.charCodeAt(0)+L.charCodeAt(1)*3;t=V.add(t,[N(14,i)*.03,Math.abs(N(12,i*2))*.035,N(16,i*3)*.03])}
+    if(fl)t=[t[0],t[1]+f.body.heel*fl*s,t[2]];
+    if(fl&&V.len(f.v)>.05){const ph=f.walk+(L==='ll'?0:Math.PI),sp=Math.min(1,V.len(f.v)/1.2);t=V.add(t,V.mul(V.norm(f.v),Math.sin(ph)*.2*sp));t[1]+=Math.max(0,Math.cos(ph))*.09*sp}
+    if(P.pull&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([.03*hv,.05*hv,.05*hv]));
+    if(F){t=V.lerp(F[L][0],t,e);pl=V.lerp(F[L][1],pl,e);fl=lerp(F[L][2],fl,e)}
+    t[1]=Math.max(t[1],L[1]==='l'?.07:.035);C[L]=[t,pl,fl];f.rig.limb(L,t,pl,fl);
+    if(P.sway===L){const j=LIMB[L][2],w=time*2.1;f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([1,0,0],(-10+15*Math.sin(w))*D2R*e),Q.axis([0,0,1],11*Math.sin(w*.5+.8)*D2R*e)))}}
+   f.cur=C}}
+ for(const f of[A,D]){f.rig.tail(dt);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}

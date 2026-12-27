@@ -1,0 +1,120 @@
+'use strict';
+const SUBS={guillotine:{n:'Guillotine choke',part:'neck',back:'clinch',cam:1.2},triangle:{n:'Triangle choke',part:'neck',back:'guard',swapBack:true,cam:-1.0},armbar:{n:'Cross armbar',part:'arms',back:'side',cam:-.75},americana:{n:'Americana',part:'arms',back:'side',cam:-1.15},
+ rnc:{n:'Rear naked choke',part:'neck',back:'ride',cam:.75},crab:{n:'Boston crab',part:'back',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'back',back:'ride',cam:.75}};
+SUBS.scissor={n:'Straight headscissor',part:'neck',back:'guard',swapBack:true,cam:-1.0}; // reached only from a deep triangle
+SUBS.octopus={n:'Octopus bar',part:'arms',back:'guard',swapBack:true,cam:-1.75};
+SUBS.sidescissor={n:'Side headscissor',part:'neck',back:'guard',swapBack:true,cam:-.95};
+const POSN={clinch:'Collar tie-up',rear:'Waistlock',guard:'Guard',side:'Side control',mount:'Full mount',ride:'Back control',turtle:'Front headlock'};
+const CAMY={clinch:1.57,rear:1.1,guard:1.15,side:-1.1,mount:.95,ride:.95,turtle:1.75};
+const S=(n,sub)=>({n,k:'sub',sub}),P=(n,to,o={})=>({n,k:'pos',to,...o});
+const GR={n:'Grind',k:'grind'};
+// What each button does, by position and role. top = whoever has control.
+const ACT={
+ clinch:{top:{A:{n:'Suplex',k:'seq',seq:'sup',c:.0},X:{n:'Double leg',k:'seq',seq:'dl',c:.05},Y:P('Take the back','rear',{c:.05}),B:{n:'Break off',k:'free',c:-.3},R:S('Guillotine','guillotine'),L:P('Snap down','turtle',{c:.05})}},
+ rear:{top:{A:{n:'Mat return',k:'seq',seq:'mat',c:-.08},B:{n:'Let go',k:'free',c:-1},R:S('Rear choke','rnc')},bot:{A:P('Face up','clinch',{c:-.05}),Y:P('Switch','rear',{swap:1,c:.12}),B:{n:'Break grip',k:'free',c:.05}}},
+ guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6},L:S('Ankle lock','ankle'),R:S('Boston crab','crab')},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05},R:S('Triangle','triangle'),L:S('Side scissor','sidescissor'),Y:S('Octopus bar','octopus')}},
+ side:{top:{A:P('Mount','mount',{c:0}),Y:P('Turn over','ride',{c:.05}),X:GR,L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Re-guard','guard',{c:-.05}),Y:P('Reverse','side',{swap:1,c:.18}),B:{n:'Get up',k:'free',c:.12}}},
+ mount:{top:{A:P('Take the back','ride',{c:-.05}),X:GR,L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Bridge and roll','guard',{swap:1,c:.12}),B:P('Shrimp out','guard',{c:.02})}},
+ ride:{top:{A:P('Roll to mount','mount',{c:-.05}),X:GR,L:S('Camel clutch','camel'),R:S('Rear choke','rnc')},bot:{A:P('Stand up','rear',{c:0}),Y:P('Roll to guard','guard',{c:.06}),B:{n:'Slip out',k:'free',c:.2}}},
+ turtle:{top:{A:P('Spin behind','ride',{c:-.05}),X:GR,R:S('Guillotine','guillotine')},bot:{A:P('Stand up','clinch',{c:-.05}),Y:{n:'Finish the shot',k:'seq',seq:'dl',swap:1,c:.15},B:{n:'Get away',k:'free',c:.08}}}};
+ACT.clinch.bot=ACT.clinch.top;
+const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand',.2,1]],hold:.55,to:'side',shift:[-.3,0,-1.75],dmg:{back:13,neck:7},pts:3,n:'SUPLEX'},
+ dl:{keys:[['dlShoot',.3],['dlLift',.45],['guard',.3,.8]],hold:.3,to:'guard',dmg:{back:7},pts:2,n:'DOUBLE LEG'},mat:{keys:[['rearLift',.42],['ride',.3,.9]],hold:.3,to:'ride',dmg:{back:6,legs:4},pts:2,n:'MAT RETURN'}};
+const PARTS=['neck','arms','back','legs'];
+class Fighter{constructor(def,cpu,lvl,st){this.def=def;this.cpu=cpu;this.lvl=lvl||3;this.st={...(st||def.st)};this.dmg={neck:0,arms:0,back:0,legs:0};this.sta=100;this.breaks=3;this.falls=0;this.pts=0;this.lock=0;this.think=1.2;this.block=false;this.q=.5}
+ use(n){this.sta=clamp(this.sta-n*(1.25-this.st.sta*.05),0,100)}}
+class Match{
+ constructor(R,o){this.R=R;this.o=o;this.f=[new Fighter(o.a,o.watch,o.lvl,o.stA),new Fighter(o.b,true,o.lvl,o.stB)];this.f[0].a=o.actA;this.f[1].a=o.actB;this.need=o.falls||1;this.state='intro';this.t=0;this.clock=0;this.top=0;this.pos=null;this.po=[0,0,0];this.yaw=0;this.hype=.35;this.shake=0;this.cool=0;this.slow=1;this.log=[];this.camY=.5;this.camOff=0;this.camR=6.2;this.camP=.34;this.camT=[0,.9,0];this.time=0;this.setFree(1.7);this.say(o.title||'FIGHT NIGHT',1.6)}
+ say(m,d=1.2,c=''){this.msg={m,t:d,c}}
+ cheer(h){this.hype=clamp(this.hype+h,0,1)}
+ tF(){return this.f[this.top]} bF(){return this.f[1-this.top]}
+ setFree(gap){this.pos=null;for(let i=0;i<2;i++){const a=this.f[i].a;let x,z;if(gap){x=(i?1:-1)*gap*.5;z=0}else{const w=a.rig.w[0];x=w[0];z=w[2]}a.o=[x,0,z];a.v=[0,0,0];a.set('stand','a',.5)}
+  if(!gap){const A=this.f[0].a,D=this.f[1].a;let d=V.sub(D.o,A.o);d[1]=0;const l=V.len(d);if(l<1.5){d=l<.05?[Math.sin(this.yaw),0,Math.cos(this.yaw)]:V.norm(d);const m=V.lerp(A.o,D.o,.5);A.o=V.mad(m,d,-.75);D.o=V.mad(m,d,.75)}}this.keep();this.faceUp(1)}
+ keep(){for(const f of this.f){const o=f.a.o;o[0]=clamp(o[0],-2.6,2.6);o[2]=clamp(o[2],-2.6,2.6)}}
+ faceUp(k){const[A,D]=[this.f[0].a,this.f[1].a],y=Math.atan2(D.o[0]-A.o[0],D.o[2]-A.o[2]);for(const[a,t]of[[A,y],[D,y+Math.PI]]){let d=(t-a.yaw)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;a.yaw+=d*k}}
+ setPair(pose,dur){const T=this.tF().a,Bt=this.bF().a;for(const a of[T,Bt]){a.o=this.po;a.yaw=this.yaw;a.v=[0,0,0]}T.set(pose,'a',dur);Bt.set(pose,'d',dur)}
+ lockUp(top,pose,dur){const T=this.f[top].a,D=this.f[1-top].a;this.top=top;this.yaw=Math.atan2(D.o[0]-T.o[0],D.o[2]-T.o[2]);this.po=V.lerp(T.o,D.o,.5);this.clampPo();this.setPair(pose,dur)}
+ clampPo(){const m=1.95;this.po=[clamp(this.po[0],-m,m),0,clamp(this.po[2],-m,m)]}
+ goPos(p,dur=.55){this.pos=p;this.state='hold';this.cool=.45;this.setPair(p,dur);for(const f of this.f){f.think=rnd(.9,1.8)-f.lvl*.07;f.lock=0}}
+ actions(i){if(this.state!=='hold')return{};const a=ACT[this.pos];return i===this.top?a.top:a.bot}
+ // ---- attempts and counters
+ attempt(i,act){const f=this.f[i],g=this.f[1-i];if(act.k==='grind'){this.grind(i);return}f.use(act.k==='sub'?9:7);Snd.grab();
+  const edge=(f.st.tec-g.st.tec)*.02+(f.sta-g.sta)*.002+(f.a.mom||0);const cost=(act.c||0);
+  const win=clamp(1.02+edge*-.9+cost*.7-this.o.lvl*.055,.5,1.35);this.state='att';this.att={i,act,t:0,win,btn:pick(['A','B','X','Y']),done:false,
+   cpuAt:g.cpu?(Math.random()<clamp(.26+g.lvl*.055+cost-edge*1.2-(g.sta<25?.15:0),.05,.85)?win*rnd(.45,.9):99):99};
+  const T=act.k==='sub'?act.sub:act.k==='seq'?SEQ[act.seq].keys[0][0]:null;this.tF().a.shake=this.bF().a.shake=1.2;this.say(act.n.toUpperCase()+(f.cpu&&!g.cpu?'!':''),.7,i?'r':'b')}
+ resolve(ok,perfect){const{i,act}=this.att,f=this.f[i],g=this.f[1-i];this.att=null;this.f[0].a.shake=this.f[1].a.shake=.3;
+  if(!ok){Snd.good();f.use(6);f.lock=perfect?1.5:.9;g.lock=0;g.think=rnd(.25,.7);this.cool=.15;this.state='hold';this.cheer(.06);this.say(perfect?'PERFECT COUNTER':'COUNTERED',.8,i?'b':'r');
+   if(act.shot){this.top=1-i;this.yaw+=Math.PI;this.goPos('turtle',.45);this.f[i].lock=.8;g.pts++;this.say('SPRAWL',.9)}return}
+  this.cheer(.07);
+  if(act.k==='free'){this.state='free';this.setFree();this.cool=.7;return}
+  if(act.k==='pos'){const from=this.pos;if(act.swap){this.top=1-this.top}else if(from==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}if(i===this.top)f.pts++;Snd.grab();this.goPos(act.to,.65);return}
+  if(act.k==='sub'){const s=SUBS[act.sub];if(act.sub==='triangle'||act.sub==='sidescissor'||act.sub==='octopus')this.top=i;else if(this.pos==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}this.startSub(i,act.sub);return}
+  if(act.k==='seq'){if(this.top!==i){this.top=i;this.yaw+=Math.PI}const s=SEQ[act.seq];f.use(6);this.seq={s,k:-1,t:0,i};this.state='seq';
+   if(s.shift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),s.shift));if(Math.max(Math.abs(e[0]),Math.abs(e[2]))>1.9)this.yawT=Math.atan2(this.po[0],this.po[2])}this.nextKey()}}
+ nextKey(){const q=this.seq,s=q.s;q.k++;if(q.k>=s.keys.length){this.seq=null;if(s.shift){this.po=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),s.shift));this.clampPo()}this.goPos(s.to,s.shift?.95:.4);return}
+  const[p,d]=s.keys[q.k];q.t=d+(q.k===s.keys.length-1?s.hold:0);q.hit=s.keys[q.k][2]?d:0;q.el=0;this.setPair(p,d)}
+ impact(k,s,i){const g=this.f[1-i];this.shake=k;Snd.slam(k);for(const p in s.dmg)g.dmg[p]=clamp(g.dmg[p]+s.dmg[p]*(.7+this.f[i].st.pow*.06),0,100);g.use(8*k);this.f[i].pts+=s.pts;this.cheer(.35*k);Snd.cheer();this.say(s.n,1,i?'r':'b');this.buzz(60)}
+ buzz(ms){if(this.o.watch)return;try{window.Native?Native.buzz(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+ grind(i){const f=this.f[i],g=this.f[1-i];f.use(4);const p={guard:'back',side:'neck',mount:'neck',ride:'back',turtle:'neck'}[this.pos]||'back';g.dmg[p]=clamp(g.dmg[p]+3+f.st.pow*.3,0,100);g.use(6);f.lock=1.1;this.cool=.35;g.a.shake=1.6;f.a.shake=1;Snd.noise(300,.7,.35,.12,'lowpass');this.shake=Math.max(this.shake,.12)}
+ // ---- submission battle
+ startSub(i,k){const s=SUBS[k],g=this.f[1-i];this.state='sub';this.pos=null;this.setPair(k,.6);this.sub={i,k,s,p:clamp(.3+g.dmg[s.part]*.0026,.3,.6),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.next=k}this.cheer(.2);this.say(s.n.toUpperCase(),1.3,i?'r':'b');Snd.grab()}
+ subTick(dt,h){const b=this.sub,s=b.s,A=this.f[b.i],D=this.f[1-b.i];b.t+=dt;if(b.ent>0){b.ent-=dt;if(b.next&&b.ent<.62){this.setPair(b.next,.55);b.next=null;Snd.grab();this.shake=.25;this.buzz(40)}return}
+  const T=b.t,hot=.75+b.p*.7;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
+  const q=[0,0],sq=[0,0];let crawl=false;
+  for(const j of[0,1]){const f=this.f[j],atk=j===b.i;if(!f.cpu){b.m=clamp(b.m+h.x*dt*2.7,-1,1);sq[j]=h.held.A&&f.sta>4?1:0;b.w=.2+f.st.tec*.009-(sq[j]?.045:0);const e=Math.abs(b.m-b.z);q[j]=e<b.w?1:clamp(1-(e-b.w)*3.2,0,1);b.on=e<b.w;if(!atk&&h.held.X){crawl=true}}
+   else{f.qt=(f.qt||0)-dt;if(f.qt<=0){f.qt=rnd(.4,1.1);f.qg=clamp(.30+f.lvl*.065+rnd(-.28,.28),0,1);f.sq=f.sta>22&&Math.random()<.32+f.lvl*.05;const far=2.0-Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]));f.cr=!atk&&f.breaks>0&&b.p>.5&&far<.9&&Math.random()<.75}f.q=lerp(f.q,f.qg,dt*4);q[j]=f.q;sq[j]=f.sq?1:0;if(!atk&&f.cr)crawl=true}}
+  const pw=(f,j,a)=>(.45+.75*q[j])*(1+.42*sq[j])*(a?.72+(f.st.pow+f.st.tec)*.02:.76+(f.st.flex+f.st.pow)*.018)*(.6+.4*f.sta/100);
+  let ap=pw(A,b.i,1)*(1+D.dmg[s.part]*.006)*(A.def.fav===b.k?1.1:1),dp=pw(D,1-b.i,0)*(crawl?.7:1);if(b.hot){b.hot+=dt;ap*=1+b.hot*.05;dp*=(.95+.22*q[1-b.i])*(D.cpu?1.12+.035*D.lvl:1)}else if(b.t>18)ap*=Math.max(.5,1-(b.t-18)*.05);
+  b.p+=(ap-dp)*.24*dt;A.use((2.4+sq[b.i]*9)*dt);D.use((2.8+sq[1-b.i]*9)*dt);D.dmg[s.part]=clamp(D.dmg[s.part]+(1.1+b.p*1.6)*dt,0,100);
+  A.a.shake=.5+sq[b.i]*.9;D.a.shake=.8+sq[1-b.i]*1.1+b.p*.8;A.a.red=lerp(A.a.red,.15+sq[b.i]*.3,dt);D.a.red=lerp(D.a.red,s.part==='neck'?b.p*1.1:b.p*.6,dt*1.5);this.hype=lerp(this.hype,.35+b.p*.65,dt*.8);b.crawl=crawl;
+  if(b.p>.8&&!b.near){b.near=true;A.pts+=2;Snd.cheer()}
+  if(crawl){const ax=Math.abs(this.po[0])>Math.abs(this.po[2])?0:2,sg=this.po[ax]>=0?1:-1;this.po[ax]+=sg*.17*dt;for(const f of this.f)f.a.o=this.po;D.use(3*dt)}
+  if(Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]))>=2.0&&crawl){if(D.breaks>0){D.breaks--;Snd.bell();this.say('ROPE BREAK',1.4);this.cheer(.2);this.endSub();this.state='free';this.po=V.mul(this.po,.8);this.setFree();this.cool=1;return}}
+  // a triangle that gets deep enough becomes the straight headscissor: pressure climbs until they escape or tap
+  if(b.k==='triangle'&&b.p>=.74){b.k='scissor';b.s=SUBS.scissor;b.p=.5;b.hot=.001;b.t=0;b.ent=.8;b.near=false;A.sta=Math.min(100,A.sta+12);this.setPair('scissor',.6);this.say('STRAIGHT HEADSCISSOR',1.5,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.25);return}
+  if(b.p>=1){this.tapOut(b.i);return}
+  if(b.p<=(b.hot?.28:0)||(b.t>32&&!b.hot)){Snd.good();this.say('ESCAPED',1.1,b.i?'b':'r');A.use(10);D.pts++;this.cheer(.15);const sw=Math.random()<.4,bk=s.back;this.endSub();if((b.hot||b.p<=0)&&Math.random()<.3){this.state='free';this.setFree();this.cool=.8;return}
+   if(bk==='clinch'){this.goPos('clinch',.6)}else{if(s.swapBack){this.top=1-b.i}else if(sw&&bk==='guard')this.top=1-this.top;this.goPos(bk,.7)}A.lock=1.1}}
+ endSub(){this.sub=null;for(const f of this.f)f.a.shake=.2}
+ tapOut(i){const s=this.sub;this.last=s.s.n;this.f[i].falls++;this.state='tap';this.t=0;this.win=i;this.say('TAP OUT',2.6,i?'r':'b');Snd.tap();setTimeout(()=>Snd.bell(3),450);Snd.cheer();this.hype=1;this.buzz(200);this.R.flash=.5;this.slow=.45}
+ decide(){const[a,b]=this.f;this.win=a.pts===b.pts?(a.sta>=b.sta?0:1):a.pts>b.pts?0:1;this.last='points decision';this.f[this.win].falls++;Snd.bell(3);this.finish()}
+ finish(){this.state='end';this.t=0;this.sub=null;this.att=null;this.setFree();this.f[this.win].a.set('win','a',1);this.f[1-this.win].a.set('kneel','a',1);this.hype=1}
+ // ---- CPU
+ ai(i,dt){const f=this.f[i],g=this.f[1-i];f.think-=dt;if(f.think>0||f.lock>0||this.cool>0)return;f.think=rnd(.9,2.3)-f.lvl*.13;
+  if(this.state==='hold'){const A=this.actions(i),top=i===this.top,K=Object.keys(A);if(this.o.tut&&Math.random()<.6)return;if(f.sta<14&&Math.random()<.7)return;let best=null,bw=-1;const all=PARTS.reduce((s,p)=>s+g.dmg[p],0);
+   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+g.dmg[SUBS[a.sub].part]*.03+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
+   if(best)this.attempt(i,best)}
+  else if(this.state==='free'){f.block=Math.random()<.18+(f.sta<35?.35:0);f.mv=Math.random()<.35?pick([-1,1]):0;f.think=rnd(.35,.9)}}
+ freeTick(dt,h){const d=V.dist(this.f[0].a.o,this.f[1].a.o);
+  for(let i=0;i<2;i++){const f=this.f[i],a=f.a,o=this.f[1-i].a.o;let v=[0,0,0];const to=V.norm(V.sub(o,a.o)),sd=[-to[2],0,to[0]];f.lock-=dt;
+   if(!f.cpu){const y=this.camA,R=[Math.cos(y),0,-Math.sin(y)],F=[-Math.sin(y),0,-Math.cos(y)];v=V.add(V.mul(R,h.x),V.mul(F,-h.y));const l=V.len(v);if(l>1)v=V.mul(v,1/l);f.block=!!h.held.B;v=V.mul(v,f.block?.7:1.7);
+    if(this.cool<=0&&f.lock<=0){if(h.hit.A)this.tryLock(i,d);else if(h.hit.X)this.tryShoot(i,d);else if(h.hit.Y&&d>1.1){a.set('taunt','a',.3);f.lock=1.1;f.taunt=1;this.cheer(.15);Snd.cheer();f.sta=clamp(f.sta+8,0,100)}}}
+   else{this.ai(i,dt);v=V.add(V.mul(to,f.block?-.4:d>1.15?1.15:.1),V.mul(sd,(f.mv||0)*.6));if(this.cool<=0&&f.lock<=0&&!f.block&&!this.o.tut0){const r=Math.random();if(d<1.25&&r<dt*(1.1+f.lvl*.2))this.tryLock(i,d);else if(d<1.75&&r<dt*(.35+f.lvl*.08))this.tryShoot(i,d)}}
+   if(this.state!=='free')return;if(f.lock>0&&f.taunt)v=[0,0,0];else f.taunt=0;const step=V.mad(a.o,v,dt);if(V.dist(step,o)>.95)a.o=step;else a.o=V.mad(a.o,V.mul(sd,V.dot(v,sd)),dt);a.v=V.lerp(a.v,v,clamp(dt*8,0,1));const w0=a.walk;a.walk+=V.len(a.v)*dt*5.2;if(Math.floor(w0/Math.PI)!==Math.floor(a.walk/Math.PI))Snd.step();
+   if(!f.taunt)a.set(f.block?'block':'stand','a',.25);f.sta=clamp(f.sta+(f.block?9:5)*dt*(.6+f.st.sta*.07),0,100)}this.keep();this.faceUp(clamp(dt*7,0,1))}
+ tryLock(i,d){const f=this.f[i],g=this.f[1-i];if(d>1.35){f.lock=.35;return}if(g.block&&Math.random()<.6){f.lock=.9;f.use(5);this.say('SLIPPED',.7);Snd.grab();return}this.lockUp(i,'clinch',.35);Snd.grab();this.goPos('clinch',.35);this.bF().lock=.25}
+ tryShoot(i,d){const f=this.f[i],g=this.f[1-i];if(d>1.9){f.lock=.4;return}this.lockUp(i,'dlShoot',.32);this.pos='clinch';this.attempt(i,{n:'Double leg',k:'seq',seq:'dl',shot:1,c:g.block?.35:.04})}
+ // ---- main tick
+ update(rdt,h){this.time+=rdt;const dt=rdt*this.slow;this.t+=rdt;this.cool-=dt;this.shake=Math.max(0,this.shake-rdt*2.4);this.R.flash=Math.max(0,this.R.flash-rdt*1.6);if(this.msg&&(this.msg.t-=rdt)<=0)this.msg=null;
+  for(const f of this.f){f.a.sweat=lerp(f.a.sweat,.25+(100-f.sta)*.004+Math.min(.4,this.clock*.003),dt*.3);if(this.state!=='sub'){f.a.red=lerp(f.a.red,(100-f.sta)*.003,dt*.6);f.a.shake=lerp(f.a.shake,this.state==='hold'?.35:.0,dt*3)}}
+  if(this.yawT!==undefined){let d=(this.yawT-this.yaw)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;this.yaw+=d*clamp(dt*7,0,1);if(Math.abs(d)<.02)this.yawT=undefined;if(this.state==='seq')for(const f of this.f)f.a.yaw=this.yaw}
+  const live=['free','hold','att','seq','sub'].includes(this.state);if(live){this.clock+=dt;if(!this.sub)this.hype=lerp(this.hype,.22,dt*.12);if(this.clock>480&&this.state!=='seq'&&this.state!=='sub')return this.decide()}
+  if(this.state==='intro'){if(this.t>1.7){this.state='free';Snd.bell();this.say('WRESTLE',.9);this.cool=.4}}
+  else if(this.state==='free')this.freeTick(dt,h);
+  else if(this.state==='hold'){for(let i=0;i<2;i++){const f=this.f[i];f.lock-=dt;f.sta=clamp(f.sta+(i===this.top?3.6:3)*dt*(.6+f.st.sta*.07),0,100);if(f.cpu){if(!(this.o.tut0))this.ai(i,dt)}else if(this.cool<=0&&f.lock<=0){const A=this.actions(i);for(const k in A)if(h.hit[k]&&f.sta>5){this.attempt(i,A[k]);break}else if(h.hit[k]){this.say('TOO TIRED',.6);Snd.bad();f.lock=.5;break}}if(this.state!=='hold')break}
+   if(this.state==='hold'&&!this.f[this.top].cpu&&(h.x||h.y)){const y=this.camA;this.po=V.add(this.po,V.mul([Math.cos(y)*h.x+Math.sin(y)*h.y,0,-Math.sin(y)*h.x+Math.cos(y)*h.y],.22*dt));this.clampPo();for(const f of this.f)f.a.o=this.po}}
+  else if(this.state==='att'){const a=this.att,g=this.f[1-a.i];a.t+=dt;if(!g.cpu){for(const k of['A','B','X','Y'])if(h.hit[k]){if(k===a.btn)this.resolve(false,a.t<a.win*.45);else{Snd.bad();this.resolve(true)}return}}else if(a.t>a.cpuAt){this.resolve(false);return}if(a.t>=a.win)this.resolve(true)}
+  else if(this.state==='seq'){const q=this.seq;q.el+=dt;if(q.hit&&q.el>=q.hit*.8){this.impact(q.s.keys[q.k][2],q.s,q.i);q.hit=0}if(q.el>=q.t)this.nextKey()}
+  else if(this.state==='sub')this.subTick(dt,h);
+  else if(this.state==='tap'){if(this.sub){this.f[1-this.win].a.shake=1.2}if(this.t>1.2)this.slow=1;if(this.t>2.7){if(this.f[this.win].falls>=this.need)this.finish();else{this.sub=null;for(const f of this.f){f.sta=Math.max(f.sta,75);f.breaks=Math.max(f.breaks,1);f.lock=0}this.setFree(1.9);this.state='intro';this.t=.3;this.say('FALL '+(this.f[0].falls+this.f[1].falls+1),1.3)}}}
+  Snd.crowd(this.hype);this.camera(rdt,h)}
+ camera(dt,h){const[A,D]=this.f.map(f=>f.a),m=V.lerp(V.lerp(A.rig.w[0],A.rig.w[2],.5),V.lerp(D.rig.w[0],D.rig.w[2],.5),.5),k=clamp(dt*3,0,1);let y,r,p,f;const st=this.state;
+  if(st==='end'){const w=this.f[this.win].a;y=w.yaw+Math.sin(this.time*.25)*.7+.2;r=3.1;p=.1;m[0]=w.rig.w[2][0];m[1]=1.25;m[2]=w.rig.w[2][2]}
+  else if(st==='free'||st==='intro'){const b=Math.atan2(D.o[0]-A.o[0],D.o[2]-A.o[2]);y=b-Math.PI/2;r=4.5+V.dist(A.o,D.o)*.5;p=.2;m[1]=.95}
+  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=['clinch','rear','guillotine'].includes(n);if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.6;p=.34;m[1]=.42}if(n==='scissor'){r=2.85;p=.3;m[1]=.52}if(n==='octopus'){r=2.75;p=.5;m[1]=.38}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
+  if(st!=='sub'&&st!=='end'&&st!=='seq'){let d0=Math.abs(wrap(y-this.camY)),d1=Math.abs(wrap(y+Math.PI-this.camY));if(['free','clinch'].includes(st==='free'?'free':this.pos)&&d1<d0)y+=Math.PI}
+  this.camOff=clamp(this.camOff+(h.cx||0)*dt*2.2,-2.6,2.6);if(!h.cx)this.camOff*=1-clamp(dt*.5,0,1);this.camY+=wrap(y-this.camY)*clamp(dt*1.9,0,1);const asp=this.R.W/this.R.H,z=asp<1.2?lerp(1.55,1,clamp((asp-.45)/.75,0,1)):1;this.camR=lerp(this.camR,r*z,k);this.camP=lerp(this.camP,p,k);this.camT=V.lerp(this.camT,m,clamp(dt*4,0,1));
+  this.camA=this.camY+this.camOff;const s=this.shake*.05,t=V.add(this.camT,[Math.sin(this.time*71)*s,Math.sin(this.time*83)*s,Math.sin(this.time*67)*s]),c=Math.cos(this.camP);this.cam={e:[t[0]+Math.sin(this.camA)*c*this.camR,t[1]+Math.sin(this.camP)*this.camR,t[2]+Math.cos(this.camA)*c*this.camR],t,fov:.66}}
+}
+const wrap=d=>{d%=2*Math.PI;return d>Math.PI?d-2*Math.PI:d<-Math.PI?d+2*Math.PI:d};
