@@ -11,15 +11,18 @@ func _ready() -> void:
 	var worst := parity()
 	if worst > .004:
 		push_error("skeleton differs from the original by %.4f m" % worst)
+	await shots()
+	if worst > .004:
 		get_tree().quit(1)
 		return
-	await shots()
 	print("SELF TEST OK")
 	get_tree().quit(0)
 
+## Compares all joints with positions recorded from the original game, mid-blend and settled.
+## A blend between two nearly opposite facings has no single shortest way round, so those
+## mid-blend frames are listed but not judged; the settled hold always is.
 func parity() -> float:
 	var worst := 0.0
-	var where := ""
 	var cases: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/parity.json"))
 	for c: Dictionary in cases:
 		var A := Actor.new(main.roster[c.a])
@@ -37,6 +40,11 @@ func parity() -> float:
 		if c.pose != "guard":
 			A.play(c.pose, "a", .4)
 			D.play(c.pose, "d", .4)
+		var turn := 1.0
+		for f: Actor in [A, D]:
+			turn = minf(turn, absf(f.from.q.dot(Quaternion(Vector3.UP, f.yaw) * Rig.look(Actor.v3(f.pose.u), Actor.v3(f.pose.f)))))
+		var err := [0.0, 0.0]
+		var at := ["", ""]
 		var n := 0
 		for i in 24:
 			t += 1 / 30.0
@@ -46,11 +54,15 @@ func parity() -> float:
 					var r: Rig = [A, D][k].rig
 					for j in 17:
 						var e := r.w[j].distance_to(Actor.v3(c.frames[n][k], j * 3))
-						if e > worst:
-							worst = e
-							where = "%s side %d joint %d frame %d" % [c.pose, k, j, i]
+						if e > err[n]:
+							err[n] = e
+							at[n] = "side %d joint %d" % [k, j]
 				n += 1
-	print("PARITY %d cases, worst joint error %.5f m (%s)" % [cases.size(), worst, where])
+		var judged := turn > .05
+		worst = maxf(worst, maxf(err[1], err[0] if judged else 0.0))
+		if err[0] > .002 or err[1] > .002:
+			print("  %s %d/%d: blend %.4f (%s) settled %.4f (%s) turn %.3f" % [c.pose, c.a, c.d, err[0], at[0], err[1], at[1], turn])
+	print("PARITY %d cases, worst judged joint error %.5f m" % [cases.size(), worst])
 	return worst
 
 func grab(file: String) -> void:

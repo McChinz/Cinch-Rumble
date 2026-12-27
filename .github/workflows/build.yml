@@ -1,7 +1,7 @@
 name: Build APK
 on:
   push:
-    branches: ['**']
+    branches: ['**', '!godot-previews']
     paths-ignore: ['godot/**', 'tools/**', '.github/workflows/godot.yml', '**.md']
   workflow_dispatch:
 permissions:
