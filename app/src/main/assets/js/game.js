@@ -2,7 +2,7 @@
 const SUBS={guillotine:{n:'Guillotine choke',part:'head',back:'clinch',cam:1.2},triangle:{n:'Figure four choke',part:'head',back:'guard',swapBack:true,cam:-.6},armbar:{n:'Cross armbar',part:'arms',back:'side',cam:-.75},americana:{n:'Americana',part:'arms',back:'side',cam:-1.15},
  rnc:{n:'Rear naked choke',part:'head',back:'ride',cam:.75},crab:{n:'Boston crab',part:'body',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'body',back:'ride',cam:.75}};
 SUBS.scissor={n:'Straight headscissor',part:'head',back:'guard',swapBack:true,cam:-1.0}; // reached only from a deep triangle
-SUBS.octopus={n:'Octopus bar',part:'arms',back:'guard',swapBack:true,cam:-1.75};
+SUBS.octopus={n:'Octopus bar',part:'arms',part2:'head',back:'clinch',cam:2.55}; // standing: a kick to the gut folds them, then the attacker hangs off the neck by the legs and stretches the arm
 SUBS.sidescissor={n:'Side headscissor',part:'head',part2:'body',back:'guard',swapBack:true,cam:-.95};
 SUBS.smother={n:'Mounted smother',part:'head',back:'mount',cam:.95,drain:2.1}; // cutting off the air costs far more stamina than any other hold
 SUBS.revscissor={n:'Reverse headscissor',part:'head',back:'mount',cam:1.45}; // rough first version
@@ -12,9 +12,9 @@ const S=(n,sub)=>({n,k:'sub',sub}),P=(n,to,o={})=>({n,k:'pos',to,...o});
 const GR={n:'Grind',k:'grind'};
 // What each button does, by position and role. top = whoever has control.
 const ACT={
- clinch:{top:{A:{n:'Suplex',k:'seq',seq:'sup',c:.0},X:{n:'Double leg',k:'seq',seq:'dl',c:.05},Y:P('Take the back','rear',{c:.05}),B:{n:'Break off',k:'free',c:-.3},R:S('Guillotine','guillotine'),L:P('Snap down','turtle',{c:.05})}},
+ clinch:{top:{A:{n:'Suplex',k:'seq',seq:'sup',c:.0},X:S('Octopus bar','octopus'),Y:P('Take the back','rear',{c:.05}),B:{n:'Break off',k:'free',c:-.3},R:S('Guillotine','guillotine'),L:P('Snap down','turtle',{c:.05})}},
  rear:{top:{A:{n:'Mat return',k:'seq',seq:'mat',c:-.08},B:{n:'Let go',k:'free',c:-1},R:S('Rear choke','rnc')},bot:{A:P('Face up','clinch',{c:-.05}),Y:P('Switch','rear',{swap:1,c:.12}),B:{n:'Break grip',k:'free',c:.05}}},
- guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6},L:S('Ankle lock','ankle'),R:S('Boston crab','crab')},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05},R:S('Figure four','triangle'),L:S('Side scissor','sidescissor'),Y:S('Octopus bar','octopus')}},
+ guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6},L:S('Ankle lock','ankle'),R:S('Boston crab','crab')},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05},R:S('Figure four','triangle'),L:S('Side scissor','sidescissor')}},
  side:{top:{A:P('Mount','mount',{c:0}),Y:P('Turn over','ride',{c:.05}),X:GR,L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Re-guard','guard',{c:-.05}),Y:P('Reverse','side',{swap:1,c:.18}),B:{n:'Get up',k:'free',c:.12}}},
  mount:{top:{A:P('Take the back','ride',{c:-.05}),X:GR,B:S('Reverse scissor','revscissor'),Y:S('Smother','smother'),L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Bridge and roll','guard',{swap:1,c:.12}),B:P('Shrimp out','guard',{c:.02})}},
  ride:{top:{A:P('Roll to mount','mount',{c:-.05}),X:GR,L:S('Camel clutch','camel'),R:S('Rear choke','rnc')},bot:{A:P('Stand up','rear',{c:0}),Y:P('Roll to guard','guard',{c:.06}),B:{n:'Slip out',k:'free',c:.2}}},
@@ -26,7 +26,8 @@ const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:
 /* Every hold tightens through stages: fill the bar and it steps up, let it empty and it slips back.
    A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
 const hurt=(f,s)=>s.part2?Math.max(f.dmg[s.part],f.dmg[s.part2]):f.dmg[s.part]; // a hold on two body parts taps on whichever is worse
-const STAGES={sidescissor:[{pose:'sidescissor',m:'HEAD AND ARM TRAPPED'},{pose:'sideX',dur:1,m:'STRETCHED OUT'},{pose:'sideX',m:'ANKLES LOCKED'}],
+const STAGES={octopus:[{pose:'octHang',m:'HANGING OFF THE NECK'},{pose:'octStretch',dur:.75,m:'ARM STRETCHED OUT'},{pose:'octStretch',m:'NO LETTING GO'}],
+ sidescissor:[{pose:'sidescissor',m:'HEAD AND ARM TRAPPED'},{pose:'sideX',dur:1,m:'STRETCHED OUT'},{pose:'sideX',m:'ANKLES LOCKED'}],
  revscissor:[{pose:'revscissor',m:'HEAD TRAPPED'},{pose:'revTight',dur:.9,m:'ARMS HOOKED, LEGS LOCKED'},{pose:'revTight',m:'NO WAY OUT'}],
  guillotine:[{pose:'guillotine',m:'HEAD TRAPPED'},{pose:'guiHang',via:[['guiDip',.24],['guiJump',.3]],dur:.42,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'guiSeat',via:[['guiStepA',.2],['guiStepB',.18],['guiStepC',.22],['guiFall',.32]],dur:.24,land:1,drift:1.32,esc:1,back:'guard',m:'DOWN THEY GO'}],
  smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smLift',m:'HAULED UP TIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
@@ -61,7 +62,7 @@ class Match{
   this.cheer(.07);
   if(act.k==='free'){this.state='free';this.setFree();this.cool=.7;return}
   if(act.k==='pos'){const from=this.pos;if(act.swap){this.top=1-this.top}else if(from==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}if(i===this.top)f.pts++;Snd.grab();this.goPos(act.to,.65);return}
-  if(act.k==='sub'){const s=SUBS[act.sub];if(act.sub==='triangle'||act.sub==='sidescissor'||act.sub==='octopus')this.top=i;else if(this.pos==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}this.startSub(i,act.sub);return}
+  if(act.k==='sub'){const s=SUBS[act.sub];if(act.sub==='triangle'||act.sub==='sidescissor')this.top=i;else if(this.pos==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}this.startSub(i,act.sub);return}
   if(act.k==='seq'){if(this.top!==i){this.top=i;this.yaw+=Math.PI}const s=SEQ[act.seq];f.use(6);this.seq={s,k:-1,t:0,i};this.state='seq';
    if(s.shift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),s.shift));if(Math.max(Math.abs(e[0]),Math.abs(e[2]))>1.9)this.yawT=Math.atan2(this.po[0],this.po[2])}this.nextKey()}}
  nextKey(){const q=this.seq,s=q.s;q.k++;if(q.k>=s.keys.length){this.seq=null;if(s.shift){this.po=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),s.shift));this.clampPo()}this.goPos(s.to,s.shift?.95:.4);return}
@@ -71,7 +72,7 @@ class Match{
  grind(i){const f=this.f[i],g=this.f[1-i];f.use(4);const p=GRIND[this.pos]||'body';g.dmg[p]=clamp(g.dmg[p]+3.5+f.st.pow*.35,0,100);g.use(6);f.lock=1.1;this.cool=.35;g.a.shake=1.6;f.a.shake=1;Snd.noise(300,.7,.35,.12,'lowpass');this.shake=Math.max(this.shake,.12)}
  // ---- submission battle
  startSub(i,k){const s=SUBS[k],g=this.f[1-i],G=stagesOf(k);this.state='sub';this.pos=null;for(const f of this.f)f.a.grip=0;this.setPair(G[0].pose,.6);this.sub={i,k,k0:k,s,G,n:G.length,at:0,st:0,p:clamp(.34+hurt(g,s)*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};
-  if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.chain=[['sidescissor',.55]];this.sub.ct=.55}if(k==='revscissor'){this.setPair('revTurn',.5);this.sub.ent=1.2;this.sub.chain=[['revscissor',.6]];this.sub.ct=.5}this.cheer(.2);this.say((G[0].m||s.n).toUpperCase(),1.3,i?'r':'b');Snd.grab()}
+  if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.chain=[['sidescissor',.55]];this.sub.ct=.55}if(k==='octopus'){this.setPair('octLoad',.26);this.sub.ent=2.0;this.sub.chain=[['octKick',.22],['octFold',.5],['octLeap',.34],['octHang',.36]];this.sub.ct=.26}if(k==='revscissor'){this.setPair('revTurn',.5);this.sub.ent=1.2;this.sub.chain=[['revscissor',.6]];this.sub.ct=.5}this.cheer(.2);this.say((G[0].m||s.n).toUpperCase(),1.3,i?'r':'b');Snd.grab()}
  tapAt(){const b=this.sub;return tapStage(hurt(this.f[1-b.i],b.s),b.n)}
  // step the hold up (d = 1) or let it slip back (d = -1)
  step(d){const b=this.sub,D=this.f[1-b.i];b.at+=d;const g=b.G[b.at];b.st=0;b.near=false;b.p=d>0?.42:.62;if(g.k){b.k=g.k;b.s=SUBS[g.k]}
@@ -82,7 +83,7 @@ class Match{
   const gt=b.k0==='triangle'?(G.pose==='scissor'?.3+b.p*.7:.4+b.p*.6):clamp((b.at+b.p*.9)/(b.n-.1),0,1);for(const f of this.f)f.a.grip=lerp(f.a.grip===undefined?1:f.a.grip,gt,k);
   if(b.po){this.po=V.lerp(this.po,b.po,clamp(dt*3,0,1));for(const f of this.f)f.a.o=this.po;if(V.dist(this.po,b.po)<.01)b.po=null} // falling backwards near the ropes: carry both back inside
   if(b.land>0&&(b.land-=dt)<=0){Snd.slam(.8);this.shake=.8;this.buzz(120);D.dmg.body=clamp(D.dmg.body+4,0,100)}
-  if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[1];if(!b.chain.length){if(G.land)b.land=c[1]*.85;Snd.grab();this.shake=.25;this.buzz(40)}}return}
+  if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[1];if(c[0]==='octFold'){Snd.slam(.55);this.shake=.55;this.buzz(70);D.dmg.body=clamp(D.dmg.body+4,0,100);D.a.shake=1.4;this.say('RIGHT IN THE GUT',.8,b.i?'r':'b')}if(!b.chain.length){if(G.land)b.land=c[1]*.85;Snd.grab();this.shake=.25;this.buzz(40)}}return}
   b.st+=dt;const hot=.75+b.p*.5+b.at*.12;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
   const q=[0,0],sq=[0,0];let crawl=false;
   for(const j of[0,1]){const f=this.f[j],atk=j===b.i;if(!f.cpu){b.m=clamp(b.m+h.x*dt*2.7,-1,1);sq[j]=h.held.A&&f.sta>4?1:0;b.w=.2+f.st.tec*.009-(sq[j]?.045:0);const e=Math.abs(b.m-b.z);q[j]=e<b.w?1:clamp(1-(e-b.w)*3.2,0,1);b.on=e<b.w;if(!atk&&h.held.X){crawl=true}}
@@ -134,7 +135,7 @@ class Match{
  camera(dt,h){const[A,D]=this.f.map(f=>f.a),m=V.lerp(V.lerp(A.rig.w[0],A.rig.w[2],.5),V.lerp(D.rig.w[0],D.rig.w[2],.5),.5),k=clamp(dt*3,0,1);let y,r,p,f;const st=this.state;
   if(st==='end'){const w=this.f[this.win].a;y=w.yaw+Math.sin(this.time*.25)*.7+.2;r=3.1;p=.1;m[0]=w.rig.w[2][0];m[1]=1.25;m[2]=w.rig.w[2][2]}
   else if(st==='free'||st==='intro'){const b=Math.atan2(D.o[0]-A.o[0],D.o[2]-A.o[2]);y=b-Math.PI/2;r=4.5+V.dist(A.o,D.o)*.5;p=.2;m[1]=.95}
-  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=(['clinch','rear','guillotine'].includes(n)&&!(this.sub&&this.sub.G[this.sub.at].land));if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.75;p=.48;m[1]=.16}if(n==='scissor'){const fl=this.sub.G[this.sub.at].flat;r=fl?3:2.85;p=fl?.4:.3;m[1]=fl?.2:.42}if(n==='octopus'){r=2.75;p=.5;m[1]=.38}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='guillotine'&&!g){r=3.1;p=.28;m[1]=.45}if(n==='revscissor'){r=2.9;p=.34;m[1]=.26}if(n==='smother'){const up=this.sub.G[this.sub.at].flat;r=2.7;p=up?.36:.44;m[1]=up?.32:.16}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
+  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=(['clinch','rear','guillotine','octopus'].includes(n)&&!(this.sub&&this.sub.G[this.sub.at].land));if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.75;p=.48;m[1]=.16}if(n==='scissor'){const fl=this.sub.G[this.sub.at].flat;r=fl?3:2.85;p=fl?.4:.3;m[1]=fl?.2:.42}if(n==='octopus'){r=3.9;p=.14;m[1]=.86}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='guillotine'&&!g){r=3.1;p=.28;m[1]=.45}if(n==='revscissor'){r=2.9;p=.34;m[1]=.26}if(n==='smother'){const up=this.sub.G[this.sub.at].flat;r=2.7;p=up?.36:.44;m[1]=up?.32:.16}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
   if(st!=='sub'&&st!=='end'&&st!=='seq'){let d0=Math.abs(wrap(y-this.camY)),d1=Math.abs(wrap(y+Math.PI-this.camY));if(['free','clinch'].includes(st==='free'?'free':this.pos)&&d1<d0)y+=Math.PI}
   this.camOff=clamp(this.camOff+(h.cx||0)*dt*2.2,-2.6,2.6);if(!h.cx)this.camOff*=1-clamp(dt*.5,0,1);this.camY+=wrap(y-this.camY)*clamp(dt*1.9,0,1);const asp=this.R.W/this.R.H,z=asp<1.2?lerp(1.55,1,clamp((asp-.45)/.75,0,1)):1;this.camR=lerp(this.camR,r*z,k);this.camP=lerp(this.camP,p,k);this.camT=V.lerp(this.camT,m,clamp(dt*4,0,1));
   this.camA=this.camY+this.camOff;const s=this.shake*.05,t=V.add(this.camT,[Math.sin(this.time*71)*s,Math.sin(this.time*83)*s,Math.sin(this.time*67)*s]),c=Math.cos(this.camP);this.cam={e:[t[0]+Math.sin(this.camA)*c*this.camR,t[1]+Math.sin(this.camP)*this.camR,t[2]+Math.cos(this.camA)*c*this.camR],t,fov:.66}}
