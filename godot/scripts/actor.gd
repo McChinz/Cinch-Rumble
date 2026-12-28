@@ -77,6 +77,7 @@ static func animate(A: Actor, D: Actor, dt: float, time: float) -> void:
 	for f: Actor in [A, D]:
 		f.rig.tail(dt)
 		if f.cloth:
+			f.cloth.drape = f.pose.get("drape", 0.0)
 			f.cloth.update(dt, (D if f == A else A).rig)
 		f._face(dt, time, f == A)
 
@@ -150,6 +151,16 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			sp.x -= 7 * hv
 		else:
 			sp.z -= 4 * hv
+	if P.has("buck"): # bridging and squirming underneath, with the top fighter riding it
+		var bw := maxf(0, sin(time * 2.3))
+		var bk: float = P.buck * bw * bw
+		p.y += .035 * bk
+		if slot == "d":
+			sp.x -= 8 * bk
+			sp.y += 6 * P.buck * sin(time * 1.7)
+			hd.z += 9 * P.buck * sin(time * 2.9)
+	if P.has("press"): # heavy, slow pressure
+		sp.x += P.press * (1.5 + 2.5 * sin(time * 2.3 + 2))
 	if F:
 		p = F.p.lerp(p, e)
 		rot = F.q.slerp(rot, e)

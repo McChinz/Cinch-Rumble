@@ -13,6 +13,8 @@ var th := 0.0
 var p := PackedVector3Array()
 var q := PackedVector3Array()
 var texture: ImageTexture
+var drape := 0.0 # a light pull towards the feet, so the skirt stays down when its wearer is face down on top of someone
+var _pull_down := Vector3.ZERO
 var cost := 0.0 # milliseconds the last update took
 var _img := PackedFloat32Array()
 var _ka: Array[PackedInt32Array] = []
@@ -115,6 +117,7 @@ func _solids(o: Rig) -> Array:
 
 func update(dt: float, other: Rig) -> void:
 	finish()
+	_pull_down = rig.q[0] * Vector3(0, -.0022 * drape, 0)
 	if _cold or p[0].distance_to(_at(0)) > .45:
 		_settle(other)
 		return
@@ -196,6 +199,7 @@ func _step(S: Array, top: PackedVector3Array) -> void:
 		var v := ((a - q[k]) * .975).limit_length(.07)
 		q[k] = a
 		v.y -= .0027
+		v += _pull_down
 		p[k] = a + v
 	for it in PASSES:
 		for t in 5:

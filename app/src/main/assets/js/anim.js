@@ -22,6 +22,8 @@ function animatePair(A,D,dt,time){
    if(SOLO.has(f.poseName)&&f.poseName!=='down')S.p[1]+=br*.006-Math.abs(Math.sin(f.walk))*.018*Math.min(1,V.len(f.v));
    const hv=P.pull?(Math.sin(time*2.6)*.5+.5*Math.max(0,Math.sin(time*2.6)))*(.45+.55*gr):0;if(P.pull){if(f===A||f.slot==='a')S.s[0]-=7*hv;else S.s[2]-=4*hv}
    const qv=P.sq?Math.pow(Math.max(0,Math.sin(time*3.1)),.7)*P.sq*(.35+.65*gr):0;if(P.sq){if(f.slot==='a'){S.s[0]+=6*qv;S.p[1]+=.012*qv}else{S.h[0]-=7*qv;S.s[1]+=5*Math.sin(time*2.3)*(.4+.6*qv);S.p[1]-=.02*qv}} // scissor squeeze
+   if(P.buck){const w=Math.max(0,Math.sin(time*2.3)),b=P.buck*w*w;S.p[1]+=.035*b;if(f.slot==='d'){S.s[0]-=8*b;S.s[1]+=6*P.buck*Math.sin(time*1.7);S.h[2]+=9*P.buck*Math.sin(time*2.9)}} // bridging and squirming underneath, with the top fighter riding it
+   if(P.press)S.s[0]+=P.press*(1.5+2.5*Math.sin(time*2.3+2)); // heavy, slow pressure
    if(F){S.p=V.lerp(F.p,S.p,e);S.q=Q.slerp(F.q,S.q,e);S.s=V.lerp(F.s,S.s,e);S.h=V.lerp(F.h,S.h,e)}
    S.p[1]=Math.max(S.p[1],.115);f.rig.torso(S);
    // pin: keep this fighter's neck against a point on the opponent's limb, whatever their sizes and however hard they strain
@@ -43,4 +45,4 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
      qs[j-2]=Q.mul(qs[j-2],Q.axis([0,1,0],to[1]*.5*D2R));qs[j-1]=Q.mul(qs[j-1],Q.axis([0,1,0],to[1]*D2R));f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
     if(P.sway===L){const j=LIMB[L][2],w=time*2.1;f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([1,0,0],(-10+15*Math.sin(w))*D2R*e),Q.axis([0,0,1],11*Math.sin(w*.5+.8)*D2R*e)))}}
    f.cur=C}}
- for(const f of[A,D]){f.rig.tail(dt);if(f.cloth)f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}
+ for(const f of[A,D]){f.rig.tail(dt);if(f.cloth)f.cloth.drape=f.pose.drape||0,f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}

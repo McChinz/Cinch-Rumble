@@ -23,6 +23,7 @@ const LIST := [
 	{name = "Boston crab", kind = "Submission", steps = [["ride", .3, .4], ["crab", .6, 2.6, 0], ["crab", .5, 2.6, .5], ["crab", .5, 0, 1]], cam = [1.95, 4.1, .26, .72]},
 	{name = "Ankle lock", kind = "Submission", steps = [["guard", .3, .4], ["ankle", .6, 2.6, 0], ["ankle", .5, 2.6, .5], ["ankle", .5, 0, 1]], cam = [.8, 3.2, .36, .42]},
 	{name = "Camel clutch", kind = "Submission", steps = [["ride", .3, .4], ["camel", .6, 2.6, 0], ["camel", .5, 2.6, .5], ["camel", .5, 0, 1]], cam = [.75, 3.2, .36, .42]},
+	{name = "Mounted smother", kind = "Submission", steps = [["mount", .3, .5], ["smPin", .6, 3.4, 0], ["smWrap", .8, 3.6, .5], ["smFlat", .8, 0, 1]], cam = [.95, 2.8, .44, .2]},
 ]
 ## In these the bottom wrestler is the one attacking; the poses already put the attacker in slot "a".
 const FROM_BOTTOM := ["triangle", "scFlat", "triOpen", "triKick", "scissor", "triRoll", "sidescissor", "octopus"]

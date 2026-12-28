@@ -64,9 +64,10 @@ class Cloth{
    const T=S.map(e=>{const a=g0(e[6]);return{e,a,own:!!a||'wrpqb'.includes(e[6][0])}});for(let k=1;k<=70;k++){const f=smooth(k/50),h=smooth((k-1)/50);this.step(T.map(({e,a,own})=>a?[V.lerp(a[0],e[0],f),V.lerp(a[1],e[1],f),e[2],e[3],V.lerp(a[0],e[0],h),V.lerp(a[1],e[1],h)]:[e[0],e[1],own?e[2]:e[2]*f,own?e[3]:e[3]*f,e[0],e[1]]),null,1)}this.acc=0;return}
   this.acc=Math.min(this.acc+dt,.05);const N=Math.floor(this.acc*60+1e-4);if(!N)return;this.acc-=N/60;const from=[];for(let i=0;i<32;i++)from.push([p[i*3],p[i*3+1],p[i*3+2]]);const S=this.solids(o);
   for(let k=1;k<=N;k++){const f=k/N,g=(k-1)/N;this.step(S.map(e=>[V.lerp(e[4],e[0],f),V.lerp(e[5],e[1],f),e[2],e[3],V.lerp(e[4],e[0],g),V.lerp(e[5],e[1],g)]),from,f)}}
- step(S,from,f){const{p,q,n,K,rest,reach}=this;
+ // drape: a light pull towards the feet, so the skirt stays down when its wearer is face down on top of someone
+ step(S,from,f){const{p,q,n,K,rest,reach}=this,g=this.drape?Q.rot(this.rig.q[0],[0,-.0022*this.drape,0]):[0,0,0];
   for(let i=0;i<32;i++){const a=this.at(i),b=from?V.lerp(from[i],a,f):a;p.set(b,i*3);q.set(b,i*3)}
-  for(let k=32;k<n;k++){const x=k*3;let vx=(p[x]-q[x])*.975,vy=(p[x+1]-q[x+1])*.975,vz=(p[x+2]-q[x+2])*.975;const l=Math.hypot(vx,vy,vz);if(l>.07){const m=.07/l;vx*=m;vy*=m;vz*=m}q[x]=p[x];q[x+1]=p[x+1];q[x+2]=p[x+2];p[x]+=vx;p[x+1]+=vy-.0027;p[x+2]+=vz}
+  for(let k=32;k<n;k++){const x=k*3;let vx=(p[x]-q[x])*.975,vy=(p[x+1]-q[x+1])*.975,vz=(p[x+2]-q[x+2])*.975;const l=Math.hypot(vx,vy,vz);if(l>.07){const m=.07/l;vx*=m;vy*=m;vz*=m}q[x]=p[x];q[x+1]=p[x+1];q[x+2]=p[x+2];p[x]+=vx+g[0];p[x+1]+=vy-.0027+g[1];p[x+2]+=vz+g[2]}
   for(let it=0;it<6;it++){
    for(const[a,b,r,t]of K){const x=a*3,y=b*3;let dx=p[y]-p[x],dy=p[y+1]-p[x+1],dz=p[y+2]-p[x+2];const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let e;
     if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;
