@@ -37,7 +37,7 @@ void main(){vec3 r=vR,n=normalize(vN),v=normalize(uEye-vP);float ax=abs(r.x),px=
  if(vMs<.5){
   float d=-1.;vec3 c=uC1;float pip=.011;
   if(uFit==0)d=min(1.062-r.y,r.y-.80);
-  float cut=.842+max(ax-.02,0.)*.5; // leg line of the brief that is built into the skirts
+  float cut=.842+max(ax-.02,0.)*(uFit==8?mix(.66,.86,smoothstep(-.05,.05,r.z)):.5); // leg line of the brief that is built into the skirts
   if(uFit==1||uFit==4||uFit==7){float lo=uFit==1?.72:uFit==7?cut:.13,t=ax/.064,front=smoothstep(-.03,.0,r.z);float yn=mix(1.405,mix(1.352,1.392,uFem),front)+t*t*t*t*mix(.10,.12,front);
    float xa=.124+.105*(1.-smoothstep(1.275,1.40,r.y));float dn=(yn-r.y)/sqrt(1.+pow(4.*t*t*t*.12/.064,2.));d=arm?-1.:min(min(dn,(xa-ax)*.8),r.y-lo);}
   if(uFit==6){float t=ax/.064,front=smoothstep(-.03,.0,r.z);float yn=mix(1.415,1.398,front)+t*t*t*t*.11;float xa=.124+.105*(1.-smoothstep(1.275,1.40,r.y));
@@ -169,7 +169,7 @@ void main(){vec3 r=vR,n=normalize(vN),v=normalize(uEye-vP);float ax=abs(r.x),px=
   float e=min(min(dn,da),dh);if(e<0.)discard;al=vec3(.026,.026,.029)*(.85+.3*ns(r*70.));cloth=.51;ro=.66;shn=.10;
   h=(ns(vec3(r.x*24.,r.y*9.,r.z*24.))-.5)*.0040*smoothstep(1.36,1.24,r.y)+(ns(vec3(r.x*16.+r.y*22.,r.y*30.,r.z*16.))-.5)*.0016;h-=.0006*g(e,.0085,.0010);h+=.0005*smoothstep(.0085,.0070,e);if(inside)al*=.5;}
  else if(vMs>5.5){ // patent Mary Janes
-  float bx=ax-uArm.w;al=vec3(.011,.010,.012);cloth=1.;ro=.15;float so=smoothstep(-.069,-.079,r.y);al=mix(al,vec3(.024),so);ro=mix(ro,.55,so);
+  float bx=ax-uArm.w;al=vec3(.011,.010,.012);cloth=1.;ro=.15;float so=smoothstep(-.069,-.079,r.y);al=mix(al,vec3(.024),so);ro=mix(ro,.55,so);ro=mix(ro,.5,smoothstep(.015,-.015,r.y)*smoothstep(.0,-.015,r.z));
   h-=.0011*g(r.y,-.0545,.0012)*smoothstep(.02,.04,r.z);h-=.0006*g(r.y,-.0735,.0008)*step(.02,r.z);
   float ys=r.y-.101-r.z*.10;float m=max(abs(ys),abs(r.z+.004));if(bx>.012&&m<.0092&&r.y>.08){float fr=step(.0050,m);al=mix(al,mix(vec3(.74,.76,.80),vec3(.78,.58,.22),uMetal),fr);met=fr;ro=mix(ro,.24,fr);}}
  else if(vMs>4.5){if(!gl_FrontFacing)n=-n;float e=r.y-uSk.x;al=uC1*(.88+.2*ns(r*60.));if((e<.024&&e>.010)||(r.y>uSk.y-.025&&uBelt<.5))al=uC2;h=(ns(r*vec3(30.,12.,30.))-.5)*.0016;ro=.68;cloth=1.;shn=uShine*.12;if(!gl_FrontFacing)al*=.55;}
