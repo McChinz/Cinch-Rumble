@@ -158,6 +158,9 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		rig.limb(L, tg, pl, fl)
 		if to != Vector3.ZERO:
 			var ft: int = Rig.LIMB[L][2]
+			# turning a foot out starts at the hip: share the twist along the leg so the ankle doesn't wring
+			rig.q[ft - 2] = rig.q[ft - 2] * Quaternion(Vector3.UP, deg_to_rad(to.y * .3))
+			rig.q[ft - 1] = rig.q[ft - 1] * Quaternion(Vector3.UP, deg_to_rad(to.y * .7))
 			rig.q[ft] = rig.q[ft] * Quaternion(Vector3.UP, deg_to_rad(to.y)) * Quaternion(Vector3.BACK, deg_to_rad(to.z)) * Quaternion(Vector3.RIGHT, deg_to_rad(to.x))
 		if P.get("sway", "") == L: # relaxed foot swing
 			var j: int = Rig.LIMB[L][2]
