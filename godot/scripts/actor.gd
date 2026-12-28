@@ -25,6 +25,7 @@ var strain := 0.0
 var blink := 0.0
 var jaw := 0.0
 var cloth: Cloth
+var grip := 1.0 # 0 = just caught, 1 = fully cinched up
 var _bl := 1.0
 var _qy := Quaternion.IDENTITY
 
@@ -94,9 +95,18 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 	var hd := v3(P.h) + Vector3(n.call(10, 4) * 8, n.call(8, 1) * 6, n.call(9, 5) * 9)
 	if pose_name in SOLO and pose_name != "down":
 		p.y += br * .006 - absf(sin(walk)) * .018 * minf(1, v.length())
+	var slack := 1.0 - grip
+	var lo: Dictionary = P.get("lo", {})
+	if slack > .001: # a hold that isn't cinched up yet sits looser than its finished pose
+		if lo.has("p"):
+			p += _qy * (v3(lo.p) * slack * k)
+		if lo.has("s"):
+			sp += v3(lo.s) * slack
+		if lo.has("h"):
+			hd += v3(lo.h) * slack
 	var qv := 0.0
 	if P.has("sq"): # scissor squeeze
-		qv = pow(maxf(0, sin(time * 3.1)), .7)
+		qv = pow(maxf(0, sin(time * 3.1)), .7) * float(P.sq) * (.35 + .65 * grip)
 		if slot == "a":
 			sp.x += 6 * qv
 			p.y += .012 * qv
@@ -105,8 +115,9 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			sp.y += 5 * sin(time * 2.3) * (.4 + .6 * qv)
 			p.y -= .02 * qv
 	var hv := 0.0
+	if P.has("pull") or P.has("tug"):
+		hv = (sin(time * 2.6) * .5 + .5 * maxf(0, sin(time * 2.6))) * (.45 + .55 * grip)
 	if P.has("pull"): # slow, steady heave on the trapped arm
-		hv = sin(time * 2.6) * .5 + .5 * maxf(0, sin(time * 2.6))
 		if first or slot == "a":
 			sp.x -= 7 * hv
 		else:
@@ -132,6 +143,10 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		var tg := _target(T, other, k)
 		var pl := _qy * v3(T[1])
 		var fl: float = T[2] if T.size() > 2 else 0.0
+		if lo.has(L) and slack > .001:
+			tg += _qy * (v3(lo[L]) * slack)
+		if P.get("tug", "") == L: # hauling the foot back
+			tg += _qy * Vector3(.01, .025, .055) * hv
 		if not T[0][0] is String and fl == 0 and not (P.has("calm") and L in P.calm):
 			var i := L.unicode_at(0) + L.unicode_at(1) * 3
 			tg += Vector3(n.call(14, i) * .03, absf(n.call(12, i * 2)) * .035, n.call(16, i * 3) * .03)

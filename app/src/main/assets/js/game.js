@@ -1,9 +1,9 @@
 'use strict';
-const SUBS={guillotine:{n:'Guillotine choke',part:'neck',back:'clinch',cam:1.2},triangle:{n:'Triangle choke',part:'neck',back:'guard',swapBack:true,cam:-.6},armbar:{n:'Cross armbar',part:'arms',back:'side',cam:-.75},americana:{n:'Americana',part:'arms',back:'side',cam:-1.15},
- rnc:{n:'Rear naked choke',part:'neck',back:'ride',cam:.75},crab:{n:'Boston crab',part:'back',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'back',back:'ride',cam:.75}};
-SUBS.scissor={n:'Straight headscissor',part:'neck',back:'guard',swapBack:true,cam:-1.0}; // reached only from a deep triangle
+const SUBS={guillotine:{n:'Guillotine choke',part:'head',back:'clinch',cam:1.2},triangle:{n:'Figure four choke',part:'head',back:'guard',swapBack:true,cam:-.6},armbar:{n:'Cross armbar',part:'arms',back:'side',cam:-.75},americana:{n:'Americana',part:'arms',back:'side',cam:-1.15},
+ rnc:{n:'Rear naked choke',part:'head',back:'ride',cam:.75},crab:{n:'Boston crab',part:'body',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'body',back:'ride',cam:.75}};
+SUBS.scissor={n:'Straight headscissor',part:'head',back:'guard',swapBack:true,cam:-1.0}; // reached only from a deep triangle
 SUBS.octopus={n:'Octopus bar',part:'arms',back:'guard',swapBack:true,cam:-1.75};
-SUBS.sidescissor={n:'Side headscissor',part:'neck',back:'guard',swapBack:true,cam:-.95};
+SUBS.sidescissor={n:'Side headscissor',part:'head',back:'guard',swapBack:true,cam:-.95};
 const POSN={clinch:'Collar tie-up',rear:'Waistlock',guard:'Guard',side:'Side control',mount:'Full mount',ride:'Back control',turtle:'Front headlock'};
 const CAMY={clinch:1.57,rear:1.1,guard:1.15,side:-1.1,mount:.95,ride:.95,turtle:1.75};
 const S=(n,sub)=>({n,k:'sub',sub}),P=(n,to,o={})=>({n,k:'pos',to,...o});
@@ -12,16 +12,22 @@ const GR={n:'Grind',k:'grind'};
 const ACT={
  clinch:{top:{A:{n:'Suplex',k:'seq',seq:'sup',c:.0},X:{n:'Double leg',k:'seq',seq:'dl',c:.05},Y:P('Take the back','rear',{c:.05}),B:{n:'Break off',k:'free',c:-.3},R:S('Guillotine','guillotine'),L:P('Snap down','turtle',{c:.05})}},
  rear:{top:{A:{n:'Mat return',k:'seq',seq:'mat',c:-.08},B:{n:'Let go',k:'free',c:-1},R:S('Rear choke','rnc')},bot:{A:P('Face up','clinch',{c:-.05}),Y:P('Switch','rear',{swap:1,c:.12}),B:{n:'Break grip',k:'free',c:.05}}},
- guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6},L:S('Ankle lock','ankle'),R:S('Boston crab','crab')},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05},R:S('Triangle','triangle'),L:S('Side scissor','sidescissor'),Y:S('Octopus bar','octopus')}},
+ guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6},L:S('Ankle lock','ankle'),R:S('Boston crab','crab')},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05},R:S('Figure four','triangle'),L:S('Side scissor','sidescissor'),Y:S('Octopus bar','octopus')}},
  side:{top:{A:P('Mount','mount',{c:0}),Y:P('Turn over','ride',{c:.05}),X:GR,L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Re-guard','guard',{c:-.05}),Y:P('Reverse','side',{swap:1,c:.18}),B:{n:'Get up',k:'free',c:.12}}},
  mount:{top:{A:P('Take the back','ride',{c:-.05}),X:GR,L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Bridge and roll','guard',{swap:1,c:.12}),B:P('Shrimp out','guard',{c:.02})}},
  ride:{top:{A:P('Roll to mount','mount',{c:-.05}),X:GR,L:S('Camel clutch','camel'),R:S('Rear choke','rnc')},bot:{A:P('Stand up','rear',{c:0}),Y:P('Roll to guard','guard',{c:.06}),B:{n:'Slip out',k:'free',c:.2}}},
  turtle:{top:{A:P('Spin behind','ride',{c:-.05}),X:GR,R:S('Guillotine','guillotine')},bot:{A:P('Stand up','clinch',{c:-.05}),Y:{n:'Finish the shot',k:'seq',seq:'dl',swap:1,c:.15},B:{n:'Get away',k:'free',c:.08}}}};
 ACT.clinch.bot=ACT.clinch.top;
-const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand',.2,1]],hold:.55,to:'side',shift:[-.3,0,-1.75],dmg:{back:13,neck:7},pts:3,n:'SUPLEX'},
- dl:{keys:[['dlShoot',.3],['dlLift',.45],['guard',.3,.8]],hold:.3,to:'guard',dmg:{back:7},pts:2,n:'DOUBLE LEG'},mat:{keys:[['rearLift',.42],['ride',.3,.9]],hold:.3,to:'ride',dmg:{back:6,legs:4},pts:2,n:'MAT RETURN'}};
-const PARTS=['neck','arms','back','legs'];
-class Fighter{constructor(def,cpu,lvl,st){this.def=def;this.cpu=cpu;this.lvl=lvl||3;this.st={...(st||def.st)};this.dmg={neck:0,arms:0,back:0,legs:0};this.sta=100;this.breaks=3;this.falls=0;this.pts=0;this.lock=0;this.think=1.2;this.block=false;this.q=.5}
+const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand',.2,1]],hold:.55,to:'side',shift:[-.3,0,-1.75],dmg:{body:13,head:7},pts:3,n:'SUPLEX'},
+ dl:{keys:[['dlShoot',.3],['dlLift',.45],['guard',.3,.8]],hold:.3,to:'guard',dmg:{body:7},pts:2,n:'DOUBLE LEG'},mat:{keys:[['rearLift',.42],['ride',.3,.9]],hold:.3,to:'ride',dmg:{body:5,legs:6},pts:2,n:'MAT RETURN'}};
+const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:'head',ride:'body',turtle:'head'};
+/* Every hold tightens through stages: fill the bar and it steps up, let it empty and it slips back.
+   A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
+const STAGES={triangle:[{pose:'tri1',m:'FIGURE FOUR'},{pose:'triangle',m:'BOTH HANDS ON THE HEAD'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
+const stagesOf=k=>STAGES[k]||[{pose:k},{pose:k,m:'TIGHTER'},{pose:k,m:'LOCKED IN'}];
+const tapStage=(dmg,n)=>Math.max(1,n-Math.floor(dmg*n/100+1e-6)); // 1 = taps in the very first stage
+const HOLD_MIN=4; // seconds a stage lasts at the very least
+class Fighter{constructor(def,cpu,lvl,st){this.def=def;this.cpu=cpu;this.lvl=lvl||3;this.st={...(st||def.st)};this.dmg={head:0,arms:0,body:0,legs:0};this.sta=100;this.breaks=3;this.falls=0;this.pts=0;this.lock=0;this.think=1.2;this.block=false;this.q=.5}
  use(n){this.sta=clamp(this.sta-n*(1.25-this.st.sta*.05),0,100)}}
 class Match{
  constructor(R,o){this.R=R;this.o=o;this.f=[new Fighter(o.a,o.watch,o.lvl,o.stA),new Fighter(o.b,true,o.lvl,o.stB)];this.f[0].a=o.actA;this.f[1].a=o.actB;this.need=o.falls||1;this.state='intro';this.t=0;this.clock=0;this.top=0;this.pos=null;this.po=[0,0,0];this.yaw=0;this.hype=.35;this.shake=0;this.cool=0;this.slow=1;this.log=[];this.camY=.5;this.camOff=0;this.camR=6.2;this.camP=.34;this.camT=[0,.9,0];this.time=0;this.setFree(1.7);this.say(o.title||'FIGHT NIGHT',1.6)}
@@ -56,34 +62,42 @@ class Match{
   const[p,d]=s.keys[q.k];q.t=d+(q.k===s.keys.length-1?s.hold:0);q.hit=s.keys[q.k][2]?d:0;q.el=0;this.setPair(p,d)}
  impact(k,s,i){const g=this.f[1-i];this.shake=k;Snd.slam(k);for(const p in s.dmg)g.dmg[p]=clamp(g.dmg[p]+s.dmg[p]*(.7+this.f[i].st.pow*.06),0,100);g.use(8*k);this.f[i].pts+=s.pts;this.cheer(.35*k);Snd.cheer();this.say(s.n,1,i?'r':'b');this.buzz(60)}
  buzz(ms){if(this.o.watch)return;try{window.Native?Native.buzz(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
- grind(i){const f=this.f[i],g=this.f[1-i];f.use(4);const p={guard:'back',side:'neck',mount:'neck',ride:'back',turtle:'neck'}[this.pos]||'back';g.dmg[p]=clamp(g.dmg[p]+3+f.st.pow*.3,0,100);g.use(6);f.lock=1.1;this.cool=.35;g.a.shake=1.6;f.a.shake=1;Snd.noise(300,.7,.35,.12,'lowpass');this.shake=Math.max(this.shake,.12)}
+ grind(i){const f=this.f[i],g=this.f[1-i];f.use(4);const p=GRIND[this.pos]||'body';g.dmg[p]=clamp(g.dmg[p]+3.5+f.st.pow*.35,0,100);g.use(6);f.lock=1.1;this.cool=.35;g.a.shake=1.6;f.a.shake=1;Snd.noise(300,.7,.35,.12,'lowpass');this.shake=Math.max(this.shake,.12)}
  // ---- submission battle
- startSub(i,k){const s=SUBS[k],g=this.f[1-i];this.state='sub';this.pos=null;this.setPair(k,.6);this.sub={i,k,s,p:clamp(.3+g.dmg[s.part]*.0026,.3,.6),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.next=k}this.cheer(.2);this.say(s.n.toUpperCase(),1.3,i?'r':'b');Snd.grab()}
- subTick(dt,h){const b=this.sub,s=b.s,A=this.f[b.i],D=this.f[1-b.i];b.t+=dt;if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[2];if(!b.chain.length){Snd.grab();this.shake=.25;this.buzz(40)}}if(b.next&&b.ent<.62){this.setPair(b.next,.55);b.next=null;Snd.grab();this.shake=.25;this.buzz(40)}return}
-  const T=b.t,hot=.75+b.p*.7;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
+ startSub(i,k){const s=SUBS[k],g=this.f[1-i],G=stagesOf(k);this.state='sub';this.pos=null;for(const f of this.f)f.a.grip=0;this.setPair(G[0].pose,.6);this.sub={i,k,k0:k,s,G,n:G.length,at:0,st:0,p:clamp(.34+g.dmg[s.part]*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};
+  if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.chain=[['sidescissor',.55]];this.sub.ct=.55}this.cheer(.2);this.say((G[0].m||s.n).toUpperCase(),1.3,i?'r':'b');Snd.grab()}
+ tapAt(){const b=this.sub;return tapStage(this.f[1-b.i].dmg[b.s.part],b.n)}
+ // step the hold up (d = 1) or let it slip back (d = -1)
+ step(d){const b=this.sub,D=this.f[1-b.i];b.at+=d;const g=b.G[b.at];b.st=0;b.near=false;b.p=d>0?.42:.62;if(g.k){b.k=g.k;b.s=SUBS[g.k]}
+  if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0])}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.flat?.8:.6);b.ent=g.flat?.85:.5}
+  if(d>0){this.say(g.m||'TIGHTER',1.4,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.16);this.shake=.3;this.buzz(50);D.use(5);D.a.shake=2;if(g.flat){Snd.slam(.6);this.shake=.6;this.buzz(120)}}else{this.say('SLIPPING',1,b.i?'b':'r');Snd.good()}}
+ subTick(dt,h){const b=this.sub,A=this.f[b.i],D=this.f[1-b.i],G=b.G[b.at],k=clamp(dt*2.2,0,1);let s=b.s;b.t+=dt;
+  // the grip tightens with the stage and with the pressure inside it
+  const gt=b.k0==='triangle'?(G.pose==='scissor'?b.p*.8:.4+b.p*.6):clamp((b.at+b.p*.9)/(b.n-.1),0,1);for(const f of this.f)f.a.grip=lerp(f.a.grip===undefined?1:f.a.grip,gt,k);
+  if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[1];if(!b.chain.length){Snd.grab();this.shake=.25;this.buzz(40)}}return}
+  b.st+=dt;const hot=.75+b.p*.5+b.at*.12;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
   const q=[0,0],sq=[0,0];let crawl=false;
   for(const j of[0,1]){const f=this.f[j],atk=j===b.i;if(!f.cpu){b.m=clamp(b.m+h.x*dt*2.7,-1,1);sq[j]=h.held.A&&f.sta>4?1:0;b.w=.2+f.st.tec*.009-(sq[j]?.045:0);const e=Math.abs(b.m-b.z);q[j]=e<b.w?1:clamp(1-(e-b.w)*3.2,0,1);b.on=e<b.w;if(!atk&&h.held.X){crawl=true}}
-   else{f.qt=(f.qt||0)-dt;if(f.qt<=0){f.qt=rnd(.4,1.1);f.qg=clamp(.30+f.lvl*.065+rnd(-.28,.28),0,1);f.sq=f.sta>22&&Math.random()<.32+f.lvl*.05;const far=2.0-Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]));f.cr=!atk&&f.breaks>0&&b.p>.5&&far<.9&&Math.random()<.75}f.q=lerp(f.q,f.qg,dt*4);q[j]=f.q;sq[j]=f.sq?1:0;if(!atk&&f.cr)crawl=true}}
+   else{f.qt=(f.qt||0)-dt;if(f.qt<=0){f.qt=rnd(.4,1.1);f.qg=clamp(.30+f.lvl*.065+rnd(-.28,.28),0,1);f.sq=f.sta>22&&Math.random()<.32+f.lvl*.05;const far=2.0-Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]));f.cr=!atk&&f.breaks>0&&(b.p>.5||b.at>1)&&far<.9&&Math.random()<.75}f.q=lerp(f.q,f.qg,dt*4);q[j]=f.q;sq[j]=f.sq?1:0;if(!atk&&f.cr)crawl=true}}
   const pw=(f,j,a)=>(.45+.75*q[j])*(1+.42*sq[j])*(a?.72+(f.st.pow+f.st.tec)*.02:.76+(f.st.flex+f.st.pow)*.018)*(.6+.4*f.sta/100);
-  let ap=pw(A,b.i,1)*(1+D.dmg[s.part]*.006)*(A.def.fav===b.k?1.1:1),dp=pw(D,1-b.i,0)*(crawl?.7:1);if(b.hot){b.hot+=dt;ap*=1+b.hot*.05;dp*=(.95+.22*q[1-b.i])*(D.cpu?1.12+.035*D.lvl:1)}else if(b.t>18)ap*=Math.max(.5,1-(b.t-18)*.05);
-  b.p+=(ap-dp)*.24*dt;A.use((2.4+sq[b.i]*9)*dt);D.use((2.8+sq[1-b.i]*9)*dt);D.dmg[s.part]=clamp(D.dmg[s.part]+(1.1+b.p*1.6)*dt,0,100);
-  A.a.shake=.5+sq[b.i]*.9;D.a.shake=.8+sq[1-b.i]*1.1+b.p*.8;A.a.red=lerp(A.a.red,.15+sq[b.i]*.3,dt);D.a.red=lerp(D.a.red,s.part==='neck'?b.p*1.1:b.p*.6,dt*1.5);this.hype=lerp(this.hype,.35+b.p*.65,dt*.8);b.crawl=crawl;
-  if(b.p>.8&&!b.near){b.near=true;A.pts+=2;Snd.cheer()}
-  if(crawl){const ax=Math.abs(this.po[0])>Math.abs(this.po[2])?0:2,sg=this.po[ax]>=0?1:-1;this.po[ax]+=sg*.17*dt;for(const f of this.f)f.a.o=this.po;D.use(3*dt)}
+  let ap=pw(A,b.i,1)*(.93+D.dmg[s.part]*.006)*(A.def.fav===b.k0?1.1:1)*(1.13+b.at*.03),dp=pw(D,1-b.i,0)*(crawl?.7:1)*(1+(1-D.dmg[s.part]/100)*(b.at?.10:0));if(b.st>14)ap*=Math.max(.4,1-(b.st-14)*.06); // a stage that goes nowhere burns the attacker out
+  b.p+=(ap-dp)*.36*dt;if(b.st<HOLD_MIN)b.p=clamp(b.p,.02,.99);A.use((1.6+sq[b.i]*6)*dt);D.use((2+sq[1-b.i]*6.5)*dt);D.dmg[s.part]=clamp(D.dmg[s.part]+(.32+b.p*.55)*(1+b.at*.2)*dt,0,100);
+  A.a.shake=.5+sq[b.i]*.9;D.a.shake=.8+sq[1-b.i]*1.1+b.p*.8+b.at*.15;A.a.red=lerp(A.a.red,.15+sq[b.i]*.3,dt);D.a.red=lerp(D.a.red,clamp((s.part==='head'?.75:.4)*(b.at+b.p)/b.n*1.5,0,1.1),dt*1.5);this.hype=lerp(this.hype,.35+(b.at+b.p)/b.n*.65,dt*.8);b.crawl=crawl;
+  if(b.p>.8&&!b.near&&b.at+1>=this.tapAt()){b.near=true;A.pts+=2;Snd.cheer()}
+  if(crawl){const ax=Math.abs(this.po[0])>Math.abs(this.po[2])?0:2,sg=this.po[ax]>=0?1:-1;this.po[ax]+=sg*(G.flat?.07:.17)*dt;for(const f of this.f)f.a.o=this.po;D.use(3*dt)}
   if(Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]))>=2.0&&crawl){if(D.breaks>0){D.breaks--;Snd.bell();this.say('ROPE BREAK',1.4);this.cheer(.2);this.endSub();this.state='free';this.po=V.mul(this.po,.8);this.setFree();this.cool=1;return}}
-  // a triangle that gets deep enough becomes the straight headscissor: pressure climbs until they escape or tap
-  if(b.k==='triangle'&&b.p>=.74){b.k='scissor';b.s=SUBS.scissor;b.p=.5;b.hot=.001;b.t=0;b.ent=1.5;b.near=false;b.chain=[['triKick',.38,.44],['scissor',.5,9]];b.ct=.42;A.sta=Math.min(100,A.sta+12);this.setPair('triOpen',.42);this.say('STRAIGHT HEADSCISSOR',1.5,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.25);return}
-  if(b.p>=1){this.tapOut(b.i);return}
-  if(b.p<=(b.hot?.28:0)||(b.t>32&&!b.hot)){Snd.good();this.say('ESCAPED',1.1,b.i?'b':'r');A.use(10);D.pts++;this.cheer(.15);const sw=Math.random()<.4,bk=s.back;this.endSub();if((b.hot||b.p<=0)&&Math.random()<.3){this.state='free';this.setFree();this.cool=.8;return}
+  if(b.p>=1){if(b.at+1>=this.tapAt()||b.at===b.n-1){this.tapOut(b.i);return}this.step(1);return}
+  if(b.p<=0&&b.at>0&&!G.esc){this.step(-1);return}
+  if(b.p<=0){Snd.good();this.say('ESCAPED',1.1,b.i?'b':'r');A.use(10);D.pts++;this.cheer(.15);const sw=Math.random()<.4,bk=s.back;this.endSub();if(Math.random()<.3){this.state='free';this.setFree();this.cool=.8;return}
    if(bk==='clinch'){this.goPos('clinch',.6)}else{if(s.swapBack){this.top=1-b.i}else if(sw&&bk==='guard')this.top=1-this.top;this.goPos(bk,.7)}A.lock=1.1}}
- endSub(){this.sub=null;for(const f of this.f)f.a.shake=.2}
+ endSub(){this.sub=null;for(const f of this.f){f.a.shake=.2;f.a.grip=1}}
  tapOut(i){const s=this.sub;this.last=s.s.n;this.f[i].falls++;this.state='tap';this.t=0;this.win=i;this.say('TAP OUT',2.6,i?'r':'b');Snd.tap();setTimeout(()=>Snd.bell(3),450);Snd.cheer();this.hype=1;this.buzz(200);this.R.flash=.5;this.slow=.45}
  decide(){const[a,b]=this.f;this.win=a.pts===b.pts?(a.sta>=b.sta?0:1):a.pts>b.pts?0:1;this.last='points decision';this.f[this.win].falls++;Snd.bell(3);this.finish()}
- finish(){this.state='end';this.t=0;this.sub=null;this.att=null;this.setFree();this.f[this.win].a.set('win','a',1);this.f[1-this.win].a.set('kneel','a',1);this.hype=1}
+ finish(){this.state='end';this.t=0;this.endSub();this.att=null;this.setFree();this.f[this.win].a.set('win','a',1);this.f[1-this.win].a.set('kneel','a',1);this.hype=1}
  // ---- CPU
  ai(i,dt){const f=this.f[i],g=this.f[1-i];f.think-=dt;if(f.think>0||f.lock>0||this.cool>0)return;f.think=rnd(.9,2.3)-f.lvl*.13;
   if(this.state==='hold'){const A=this.actions(i),top=i===this.top,K=Object.keys(A);if(this.o.tut&&Math.random()<.6)return;if(f.sta<14&&Math.random()<.7)return;let best=null,bw=-1;const all=PARTS.reduce((s,p)=>s+g.dmg[p],0);
-   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+g.dmg[SUBS[a.sub].part]*.03+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
+   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+g.dmg[SUBS[a.sub].part]*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
    if(best)this.attempt(i,best)}
   else if(this.state==='free'){f.block=Math.random()<.18+(f.sta<35?.35:0);f.mv=Math.random()<.35?pick([-1,1]):0;f.think=rnd(.35,.9)}}
  freeTick(dt,h){const d=V.dist(this.f[0].a.o,this.f[1].a.o);
@@ -107,12 +121,12 @@ class Match{
   else if(this.state==='att'){const a=this.att,g=this.f[1-a.i];a.t+=dt;if(!g.cpu){for(const k of['A','B','X','Y'])if(h.hit[k]){if(k===a.btn)this.resolve(false,a.t<a.win*.45);else{Snd.bad();this.resolve(true)}return}}else if(a.t>a.cpuAt){this.resolve(false);return}if(a.t>=a.win)this.resolve(true)}
   else if(this.state==='seq'){const q=this.seq;q.el+=dt;if(q.hit&&q.el>=q.hit*.8){this.impact(q.s.keys[q.k][2],q.s,q.i);q.hit=0}if(q.el>=q.t)this.nextKey()}
   else if(this.state==='sub')this.subTick(dt,h);
-  else if(this.state==='tap'){if(this.sub){this.f[1-this.win].a.shake=1.2}if(this.t>1.2)this.slow=1;if(this.t>2.7){if(this.f[this.win].falls>=this.need)this.finish();else{this.sub=null;for(const f of this.f){f.sta=Math.max(f.sta,75);f.breaks=Math.max(f.breaks,1);f.lock=0}this.setFree(1.9);this.state='intro';this.t=.3;this.say('FALL '+(this.f[0].falls+this.f[1].falls+1),1.3)}}}
+  else if(this.state==='tap'){if(this.sub){this.f[1-this.win].a.shake=1.2}if(this.t>1.2)this.slow=1;if(this.t>2.7){if(this.f[this.win].falls>=this.need)this.finish();else{this.endSub();for(const f of this.f){f.sta=Math.max(f.sta,75);f.breaks=Math.max(f.breaks,1);f.lock=0}this.setFree(1.9);this.state='intro';this.t=.3;this.say('FALL '+(this.f[0].falls+this.f[1].falls+1),1.3)}}}
   Snd.crowd(this.hype);this.camera(rdt,h)}
  camera(dt,h){const[A,D]=this.f.map(f=>f.a),m=V.lerp(V.lerp(A.rig.w[0],A.rig.w[2],.5),V.lerp(D.rig.w[0],D.rig.w[2],.5),.5),k=clamp(dt*3,0,1);let y,r,p,f;const st=this.state;
   if(st==='end'){const w=this.f[this.win].a;y=w.yaw+Math.sin(this.time*.25)*.7+.2;r=3.1;p=.1;m[0]=w.rig.w[2][0];m[1]=1.25;m[2]=w.rig.w[2][2]}
   else if(st==='free'||st==='intro'){const b=Math.atan2(D.o[0]-A.o[0],D.o[2]-A.o[2]);y=b-Math.PI/2;r=4.5+V.dist(A.o,D.o)*.5;p=.2;m[1]=.95}
-  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=['clinch','rear','guillotine'].includes(n);if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.5;p=.5;m[1]=.36}if(n==='scissor'){r=2.85;p=.3;m[1]=.52}if(n==='octopus'){r=2.75;p=.5;m[1]=.38}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
+  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=['clinch','rear','guillotine'].includes(n);if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.75;p=.48;m[1]=.16}if(n==='scissor'){const fl=this.sub.G[this.sub.at].flat;r=fl?3:2.85;p=fl?.4:.3;m[1]=fl?.2:.42}if(n==='octopus'){r=2.75;p=.5;m[1]=.38}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
   if(st!=='sub'&&st!=='end'&&st!=='seq'){let d0=Math.abs(wrap(y-this.camY)),d1=Math.abs(wrap(y+Math.PI-this.camY));if(['free','clinch'].includes(st==='free'?'free':this.pos)&&d1<d0)y+=Math.PI}
   this.camOff=clamp(this.camOff+(h.cx||0)*dt*2.2,-2.6,2.6);if(!h.cx)this.camOff*=1-clamp(dt*.5,0,1);this.camY+=wrap(y-this.camY)*clamp(dt*1.9,0,1);const asp=this.R.W/this.R.H,z=asp<1.2?lerp(1.55,1,clamp((asp-.45)/.75,0,1)):1;this.camR=lerp(this.camR,r*z,k);this.camP=lerp(this.camP,p,k);this.camT=V.lerp(this.camT,m,clamp(dt*4,0,1));
   this.camA=this.camY+this.camOff;const s=this.shake*.05,t=V.add(this.camT,[Math.sin(this.time*71)*s,Math.sin(this.time*83)*s,Math.sin(this.time*67)*s]),c=Math.cos(this.camP);this.cam={e:[t[0]+Math.sin(this.camA)*c*this.camR,t[1]+Math.sin(this.camP)*this.camR,t[2]+Math.cos(this.camA)*c*this.camR],t,fov:.66}}

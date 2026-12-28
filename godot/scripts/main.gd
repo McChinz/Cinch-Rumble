@@ -106,6 +106,7 @@ func start(i: int) -> void:
 	for w in ring:
 		w.actor.cur = {}
 		w.actor.pose_name = ""
+		w.actor.grip = 0.0
 		w.actor.o = Vector3.ZERO
 		w.actor.rig.tail_p = []
 	_enter()
@@ -139,6 +140,7 @@ func advance(dt: float) -> void:
 		var a := ring[i].actor
 		var want := (strain if H.kind == "Submission" and last else .35) * (1.0 if i else .8)
 		a.shake = lerpf(a.shake, want, clampf(dt * 3, 0, 1))
+		a.grip = lerpf(a.grip, float(s[3]) if s.size() > 3 else (1.0 if last else 0.0), clampf(dt * 2.2, 0, 1))
 		a.red = lerpf(a.red, .7 if i == 1 and H.kind == "Submission" and last else .1, clampf(dt, 0, 1))
 	Actor.animate(ring[0].actor, ring[1].actor, dt, time)
 

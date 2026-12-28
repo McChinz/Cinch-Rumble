@@ -33,6 +33,7 @@ func parity() -> float:
 			f.o = Vector3(.2, 0, -.1)
 			f.yaw = .7
 			f.shake = .8
+			f.grip = c.get("g", 1.0)
 		A.play("guard", "a", .3)
 		D.play("guard", "d", .3)
 		var t := 0.0
@@ -108,7 +109,10 @@ func shots() -> void:
 		main.pick = [[5, 7], [2, 0], [5, 2], [3, 6], [7, 4], [1, 5]][h % 6]
 		main._spawn()
 		main.start(h)
-		for i in 200:
+		var secs := 3.0
+		for s: Array in Holds.LIST[h].steps:
+			secs += s[1] + s[2]
+		for i in int(secs * 40):
 			main.advance(1 / 40.0)
 		main.snap_camera()
 		await grab("hold_%02d" % h)
