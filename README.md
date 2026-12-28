@@ -38,7 +38,8 @@ When a big button appears, press the same button to counter. If A and B feel bac
 | Guillotine choke | Partially finished |
 | Mounted smother | Partially finished |
 | Reverse headscissor | Partially finished |
-| Cross armbar, americana, rear naked choke, Boston crab, ankle lock, camel clutch, octopus bar, side headscissor | Unfinished |
+| Side headscissor | Partially finished |
+| Cross armbar, americana, rear naked choke, Boston crab, ankle lock, camel clutch, octopus bar | Unfinished |
 
 ## Holds and body damage
 

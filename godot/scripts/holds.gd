@@ -28,6 +28,6 @@ const LIST := [
 	{name = "Reverse headscissor", kind = "Submission", steps = [["mount", .3, .5], ["revTurn", .5, 0.05, 0], ["revscissor", .6, 5.0, 0], ["revTight", .9, 2.6, .5], ["revTight", .5, 0, 1]], cam = [1.45, 2.9, .34, .26]},
 ]
 const FINISHED: Array[String] = []
-const PARTIAL: Array[String] = ["Reverse headscissor", "Figure four choke", "Straight headscissor", "Mounted smother", "Guillotine choke"]
+const PARTIAL: Array[String] = ["Reverse headscissor", "Side headscissor", "Figure four choke", "Straight headscissor", "Mounted smother", "Guillotine choke"]
 ## In these the bottom wrestler is the one attacking; the poses already put the attacker in slot "a".
 const FROM_BOTTOM := ["triangle", "scFlat", "triOpen", "triKick", "scissor", "triRoll", "sidescissor", "sideX", "octopus"]
