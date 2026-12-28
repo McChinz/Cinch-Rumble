@@ -164,7 +164,7 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 	var wr: float = sin(time * 1.6) * P.get("wrench", 0.0) # slow side-to-side wrench: hips and legs swing together and drag the trapped head along
 	if P.has("wrench"):
 		if slot == "a":
-			p += _qy * Vector3(.05 * wr * s, 0, 0)
+			p += _qy * Vector3(.065 * wr * s, 0, 0)
 		else:
 			sp.z += 9 * wr
 			hd.z += 10 * wr
@@ -198,7 +198,7 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			var i := L.unicode_at(0) + L.unicode_at(1) * 3
 			tg += Vector3(n.call(14, i) * .03, absf(n.call(12, i * 2)) * .035, n.call(16, i * 3) * .03)
 		if wr != 0 and slot == "a" and L == "ll":
-			tg += _qy * Vector3(.17 * wr * s, 0, 0)
+			tg += _qy * Vector3(.23 * wr * s, 0, 0)
 		if P.has("shuf") and L[1] == "l":
 			var sd := 1.0 if L == "ll" else -1.0
 			var kv: float = maxf(0, sd * sin(time * 2.6)) * P.shuf
