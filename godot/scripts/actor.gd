@@ -25,6 +25,9 @@ var strain := 0.0
 var blink := 0.0
 var jaw := 0.0
 var cloth: Cloth
+var fold := NAN # degrees the free calf is folded under the thigh
+var fold_v := 0.0
+var hold := 0.0 # how far the left hand has closed around the heel
 var grip := 1.0 # 0 = just caught, 1 = fully cinched up
 var _bl := 1.0
 var _qy := Quaternion.IDENTITY
@@ -58,6 +61,8 @@ func _target(T: Array, other: Actor, k: float) -> Vector3:
 	if n.begins_with("me:"):
 		r = rig
 		n = n.substr(3)
+		if n == "heL":
+			return heel_grip()[1] + _qy * (v3(a, 1) * r.s)
 		if n == "che" or n[0] == "t":
 			return r.w[Rig.BONE[n]] + (r.q[2] if n == "che" else _qy) * (v3(a, 1) * r.s)
 	return r.w[Rig.BONE[n]] + _qy * v3(a, 1)
@@ -68,6 +73,7 @@ static func _wave(time: float, a: float, b: float, k: float) -> float:
 static func animate(A: Actor, D: Actor, dt: float, time: float) -> void:
 	for f: Actor in [A, D]:
 		f.t = minf(1, f.t + dt / f.dur)
+		f._swing(dt, time)
 	for it in 2:
 		A._solve(D, time, true)
 		D._solve(A, time, false)
@@ -76,6 +82,48 @@ static func animate(A: Actor, D: Actor, dt: float, time: float) -> void:
 		if f.cloth:
 			f.cloth.update(dt, (D if f == A else A).rig)
 		f._face(dt, time, f == A)
+
+## The free calf: held folded by the hand, and once let go it swings back like a pendulum and settles into a light sway.
+func _swing(dt: float, time: float) -> void:
+	var held := pose.has("fold")
+	var sways: bool = pose.get("sway", "") == "ll"
+	var hv := (sin(time * 2.6) * .5 + .5 * maxf(0, sin(time * 2.6))) * (.45 + .55 * grip)
+	var to: float = pose.fold + 3 * hv if held else (4 * sin(time * 1.9) if sways else 0.0)
+	var k := 70.0 if held else (24.0 if sways else 90.0)
+	var c := 15.0 if held else (1.9 if sways else 19.0)
+	var fresh := cur.is_empty() or is_nan(fold)
+	var h := 1.0 if held else 0.0
+	hold = h if fresh else hold + clampf(h - hold, -dt * 4, dt * 4)
+	if fresh:
+		fold = to
+		fold_v = 0.0
+		return
+	var n := maxi(1, ceili(dt / .0125))
+	for i in n:
+		fold_v += ((to - fold) * k - fold_v * c) * dt / n
+		fold += fold_v * dt / n
+
+## Folds the left calf without moving the thigh: the new ankle target and pole.
+func _fold_leg(tg: Vector3, pl: Vector3, fl: float) -> Array[Vector3]:
+	rig.limb("ll", tg, pl, fl)
+	var h := rig.w[11]
+	var k := rig.w[12]
+	var sh := rig.w[13] - k
+	var e := k + Quaternion((k - h).cross(sh).normalized(), deg_to_rad(fold)) * sh
+	return [e, k - h.lerp(e, .5)]
+
+## Closing a fist around the heel of the left shoe: [hand rotation, wrist position].
+func heel_grip() -> Array:
+	var s := rig.s
+	var high := rig.heel > 0
+	var pv := Vector3(0, 0, .020 * s)
+	var h := rig.w[13] + rig.q[12] * pv - rig.q[13] * pv + rig.q[13] * ((Vector3(0, -.112, -.049) if high else Vector3(0, -.030, -.050)) * s)
+	var a := rig.q[13] * (Vector3(0, 1, 0) if high else Vector3(0, .5, .866))
+	var u := (h - rig.w[6]).normalized()
+	if a.dot(rig.q[6] * Vector3(0, 0, 1)) < 0:
+		a = -a
+	var x := (u - a * u.dot(a)).normalized()
+	return [Rig.dn(x, a) * Rig.dn(Rig.ARMD.normalized(), Vector3(0, 0, 1)).inverse(), h - x * .066 * s + x.cross(a) * .012 * s]
 
 func _solve(other: Actor, time: float, first: bool) -> void:
 	var P := pose
@@ -115,7 +163,7 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			sp.y += 5 * sin(time * 2.3) * (.4 + .6 * qv)
 			p.y -= .02 * qv
 	var hv := 0.0
-	if P.has("pull") or P.has("tug"):
+	if P.has("pull"):
 		hv = (sin(time * 2.6) * .5 + .5 * maxf(0, sin(time * 2.6))) * (.45 + .55 * grip)
 	if P.has("pull"): # slow, steady heave on the trapped arm
 		if first or slot == "a":
@@ -145,8 +193,6 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		var fl: float = T[2] if T.size() > 2 else 0.0
 		if lo.has(L) and slack > .001:
 			tg += _qy * (v3(lo[L]) * slack)
-		if P.get("tug", "") == L: # hauling the foot back
-			tg += _qy * Vector3(.004, .012, .024) * hv
 		if not T[0][0] is String and fl == 0 and not (P.has("lock") and L[1] == "l") and not (P.has("calm") and L in P.calm):
 			var i := L.unicode_at(0) + L.unicode_at(1) * 3
 			tg += Vector3(n.call(14, i) * .03, absf(n.call(12, i * 2)) * .035, n.call(16, i * 3) * .03)
@@ -179,7 +225,13 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		if F:
 			to = F[L][3].lerp(to, e)
 		C[L] = [tg, pl, fl, to]
+		if L == "ll" and absf(fold) > .05:
+			var u := _fold_leg(tg, pl, fl)
+			tg = u[0]
+			pl = u[1]
 		rig.limb(L, tg, pl, fl)
+		if L == "la" and hold > .01:
+			rig.q[7] = rig.q[7].slerp(heel_grip()[0], smoothstep(0, 1, hold))
 		if to != Vector3.ZERO:
 			var ft: int = Rig.LIMB[L][2]
 			# turning a foot out starts at the hip: share the twist along the leg so the ankle doesn't wring
