@@ -1,6 +1,6 @@
 'use strict';
 // Builds a wrestler mesh from a signed distance field, then skins it to a 17 bone rig.
-const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,ftL:13,thR:14,shR:15,ftR:16,tail:17,tail2:18,knL:19,knR:20,elL:21,elR:22,hiL:23,hiR:24,opL:25,opR:26};
+const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,ftL:13,thR:14,shR:15,ftR:16,tail:17,tail2:18,knL:19,knR:20,elL:21,elR:22,hiL:23,hiR:24,opL:25,opR:26,anL:27,anR:28};
 const ARMD=V.norm([.72,-.69,0]);
 function makeSkel(o){ // rest joints, left side is +x
  const sw=o.fem?.147:.185*(.94+.06*o.bulk), hw=o.fem?.1:.095, r={};
@@ -8,7 +8,7 @@ function makeSkel(o){ // rest joints, left side is +x
  r.uaL=[sw,1.435,-.02];r.faL=V.mad(r.uaL,ARMD,.285);r.haL=V.mad(r.faL,ARMD,.255);
  r.thL=[hw,.94,0];r.shL=[hw+.012,.505,.005];r.ftL=[hw+.012,.085,-.012];
  for(const k of['ua','fa','ha','th','sh','ft'])r[k+'R']=[-r[k+'L'][0],r[k+'L'][1],r[k+'L'][2]];
- r.tail=o.hair==='long'?[0,1.655,-.075]:[0,1.772,o.face&&o.face.real?-.098:-.125];r.tail2=[0,r.tail[1]-.155,r.tail[2]-.012];for(const s of['L','R']){r['kn'+s]=r['sh'+s];r['el'+s]=r['fa'+s];r['hi'+s]=r['th'+s];r['op'+s]=r['ha'+s]}const J=[];for(const k in B)J[B[k]]=r[k];return J}
+ r.tail=o.hair==='long'?[0,1.655,-.075]:[0,1.772,o.face&&o.face.real?-.098:-.125];r.tail2=[0,r.tail[1]-.155,r.tail[2]-.012];for(const s of['L','R']){r['kn'+s]=r['sh'+s];r['el'+s]=r['fa'+s];r['hi'+s]=r['th'+s];r['op'+s]=r['ha'+s];r['an'+s]=r['ft'+s]}const J=[];for(const k in B)J[B[k]]=r[k];return J}
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 // every primitive has the same fields in the same order, which keeps the hot loop in sdf() fast
 const Z3=[0,0,0],F0=new Float64Array(5),prim=o=>({t:o.t,cut:o.cut||0,k:+o.k,bc:o.bc,br:+o.br,c:o.c||Z3,r:o.r||Z3,m:o.m||0.5,a:o.a||Z3,d:o.d||Z3,l:o.l||0.5,ra:o.ra||0.5,rb:o.rb||0.5,F:o.F||F0,y0:o.y0||0.5,y1:o.y1||0.5,dy:o.dy||0.5,n:o.n||0,rm:o.rm||0.5});
@@ -260,7 +260,7 @@ function buildBody(o){const J=makeSkel(o),out={p:[],n:[],b:[],w:[],m:[],i:[]};
    // split a two-bone blend through a half-angle bone, which keeps the bend round
    const pair=(a,h,b,u,w)=>{if(u<.5){add(a,(1-2*u)*w);add(h,2*u*w)}else{add(h,(2-2*u)*w);add(b,(2*u-1)*w)}};
    const at=(ax-J[5][0])*ARMD[0]+(p[1]-J[5][1])*ARMD[1];
-   if(p[1]<.78&&ax<.3){const y=p[1];if(y>.3)pair(k('th'),k('kn'),k('sh'),smooth((.60-y)/.19),1);else{const u=smooth((.15-y)/.10);add(k('sh'),1-u);add(k('ft'),u)}}
+   if(p[1]<.78&&ax<.3){const y=p[1];if(y>.3)pair(k('th'),k('kn'),k('sh'),smooth((.60-y)/.19),1);else pair(k('sh'),k('an'),k('ft'),smooth((.185-y)/.145),1)}
    else if(at>.16&&ax>.235)pair(k('ua'),k('el'),k('fa'),smooth((at-.215)/.14),1);
    else{const a=(L?SL:SR).map(s=>[s[0],Math.pow(seg(s[1],s[2],p)/s[3]+.02,-6)]);const t=a.reduce((s,v)=>s+v[1],0);let hp=0,ht=0;for(const[b,v]of a){if(b===0)hp=v/t;else if(b===k('th'))ht=v/t;else add(b,v/t)}const s=hp+ht;if(s>1e-4)pair(0,k('hi'),k('th'),lerp(smooth(ht/s),1,ax<.3?smooth((.90-p[1])/.12):0),s)}
    const e=[...W].sort((x,y)=>y[1]-x[1]).slice(0,4),t=e.reduce((s,v)=>s+v[1],0);while(e.length<4)e.push([0,0]);return[e.map(v=>v[0]),e.map(v=>v[1]/t)]};

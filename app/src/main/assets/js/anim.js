@@ -30,7 +30,7 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
     t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];f.rig.limb(L,t,pl,fl);
     if(to[0]||to[1]||to[2]){const j=LIMB[L][2],qs=f.rig.q;
      // turning a foot out starts at the hip: share the twist along the leg so the ankle doesn't wring
-     qs[j-2]=Q.mul(qs[j-2],Q.axis([0,1,0],to[1]*.3*D2R));qs[j-1]=Q.mul(qs[j-1],Q.axis([0,1,0],to[1]*.7*D2R));f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
+     qs[j-2]=Q.mul(qs[j-2],Q.axis([0,1,0],to[1]*.5*D2R));qs[j-1]=Q.mul(qs[j-1],Q.axis([0,1,0],to[1]*D2R));f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
     if(P.sway===L){const j=LIMB[L][2],w=time*2.1;f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([1,0,0],(-10+15*Math.sin(w))*D2R*e),Q.axis([0,0,1],11*Math.sin(w*.5+.8)*D2R*e)))}}
    f.cur=C}}
  for(const f of[A,D]){f.rig.tail(dt);if(f.cloth)f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}

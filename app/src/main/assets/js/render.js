@@ -1,7 +1,7 @@
 'use strict';
 const HDR='#version 300 es\nprecision highp float;precision highp int;\n';
 const SKIN=`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aB;layout(location=3)in vec4 aW;layout(location=4)in float aM;
-uniform vec4 uB[81];uniform float uNk;
+uniform vec4 uB[87];uniform float uNk;
 uniform highp sampler2D uCl;uniform float uClS;
 vec3 cp(int i,int j){i=(i+64)&31;if(j<0)return 2.*texelFetch(uCl,ivec2(i,0),0).xyz-texelFetch(uCl,ivec2(i,1),0).xyz;if(j>6)return 2.*texelFetch(uCl,ivec2(i,6),0).xyz-texelFetch(uCl,ivec2(i,5),0).xyz;return texelFetch(uCl,ivec2(i,j),0).xyz;}
 vec4 cr(float t){return .5*vec4(((2.-t)*t-1.)*t,(3.*t-5.)*t*t+2.,((4.-3.*t)*t+1.)*t,(t-1.)*t*t);}

@@ -9,7 +9,7 @@ const HEA := 4
 const BONE := {pel = 0, spi = 1, che = 2, nec = 3, hea = 4, uaL = 5, faL = 6, haL = 7, uaR = 8, faR = 9, haR = 10, thL = 11, shL = 12, ftL = 13, thR = 14, shR = 15, ftR = 16}
 const LIMB := {la = [5, 6, 7], ra = [8, 9, 10], ll = [11, 12, 13], rl = [14, 15, 16]}
 const HALF := [[19, 11, 12, 12], [20, 14, 15, 15], [21, 5, 6, 6], [22, 8, 9, 9], [23, 0, 11, 11], [24, 0, 14, 14]]
-const COUNT := 27 # 25 and 26 carry the open hands, shown while a palm is planted on the mat
+const COUNT := 29 # 27 and 28 are half-way ankles; 25 and 26 carry the open hands, shown while a palm is planted on the mat
 const ARMD := Vector3(.72, -.69, 0)
 
 var J: Array[Vector3] = [] # rest joints
@@ -129,7 +129,7 @@ func limb(k: String, t: Vector3, pole: Vector3, flat: float) -> void:
 		q[25 + i] = q[c]
 		w[25 + i] = w[c]
 	else:
-		var r := q[b] * Quaternion(Vector3.RIGHT, deg_to_rad(35))
+		var r := q[b] * Quaternion(Vector3.RIGHT, deg_to_rad(12 if heel > 0 else 35)) # heels already hold the foot pointed
 		if flat > 0:
 			var f := q[b] * Vector3(0, 0, 1)
 			f.y = 0
@@ -186,13 +186,21 @@ func apply(sk: Skeleton3D) -> void:
 		var f := smoothstep(0.0, 1.0, (ang - .7) / 1.3)
 		fold[h[0]] = f
 		w[h[0]] += q[h[0]] * (Vector3(0, -.004, -.030) * f * s)
+	# ankle: the foot swings about the front of the joint, so the instep runs straight on from the shin
+	var shift := {}
+	for h in [[27, 12, 13], [28, 15, 16]]:
+		q[h[0]] = q[h[1]].slerp(q[h[2]], .5)
+		var pv := Vector3(0, 0, .020 * s)
+		var at := w[h[2]] + q[h[1]] * pv
+		shift[h[0]] = at - q[h[0]] * pv
+		shift[h[2]] = at - q[h[2]] * pv
 	for i in COUNT:
 		var k := s * head_scale if i in [4, 17, 18] else s
 		if i == 7 or i == 10: # swap the closed hand for the open one
 			k = s * maxf(.001, 1 - open_hand[0 if i == 7 else 1])
-		elif i > 24:
+		elif i == 25 or i == 26:
 			k = s * maxf(.001, open_hand[i - 25])
-		sk.set_bone_pose_position(i, w[i])
+		sk.set_bone_pose_position(i, shift.get(i, w[i]))
 		sk.set_bone_pose_rotation(i, q[i].normalized())
 		var fo: float = fold.get(i, 0.0)
 		sk.set_bone_pose_scale(i, Vector3(k * (1 + .10 * fo), k, k * (1 + .50 * fo)))
