@@ -193,7 +193,7 @@ func apply(sk: Skeleton3D) -> void:
 		var ang := 2 * acos(minf(1, absf(q[h[1]].dot(q[h[2]]))))
 		var f := smoothstep(0.0, 1.0, (ang - .7) / 1.3)
 		fold[h[0]] = f
-		w[h[0]] += q[h[0]] * (Vector3(0, -.004, -.030) * f * s)
+		w[h[0]] += q[h[0]] * (Vector3(0, -.004, -.021) * f * s)
 	# ankle: the foot swings about the front of the joint, so the instep runs straight on from the shin
 	var shift := {}
 	for h in [[27, 12, 13], [28, 15, 16]]:
@@ -211,7 +211,7 @@ func apply(sk: Skeleton3D) -> void:
 		sk.set_bone_pose_position(i, shift.get(i, w[i]))
 		sk.set_bone_pose_rotation(i, q[i].normalized())
 		var fo: float = fold.get(i, 0.0)
-		sk.set_bone_pose_scale(i, Vector3(k * (1 + .10 * fo), k, k * (1 + .50 * fo)))
+		sk.set_bone_pose_scale(i, Vector3(k * (1 + .10 * fo), k, k * (1 + .68 * fo)))
 
 ## Body volumes used for soft contact shadows.
 func spheres() -> Array[Vector4]:

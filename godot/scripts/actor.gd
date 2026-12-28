@@ -252,6 +252,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			fl = lerpf(F[L][2], fl, e)
 		tg.y = maxf(tg.y, .07 if L[1] == "l" else lerpf(.035, .024, fl))
 		var to := v3(P.toe[L]) if P.has("toe") and P.toe.has(L) else Vector3.ZERO # foot: point, turn, tilt
+		if P.has("flick") and P.flick.has(L): # the foot rolls along with the swinging leg
+			to += v3(P.flick[L]) * rk
 		if F:
 			to = F[L][3].lerp(to, e)
 		C[L] = [tg, pl, fl, to]

@@ -47,7 +47,7 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
     if(P.rock&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([-P.rock*(rk*2-1),-.2*P.rock*(rk*2-1),0]));
     if(P.pull&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([.03*hv,.05*hv,.05*hv]));
     if(F){t=V.lerp(F[L][0],t,e);pl=V.lerp(F[L][1],pl,e);fl=lerp(F[L][2],fl,e)}
-    t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];if(L==='ll'&&Math.abs(f.fold)>.05)[t,pl]=foldLeg(f.rig,t,pl,fl,f.fold);if(P.kick&&P.kick[L])[t,pl]=foldLeg(f.rig,t,pl,fl,-P.kick[L]*rk*e,L);f.rig.limb(L,t,pl,fl);
+    t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(P.flick&&P.flick[L])to=V.mad(to,P.flick[L],rk);if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];if(L==='ll'&&Math.abs(f.fold)>.05)[t,pl]=foldLeg(f.rig,t,pl,fl,f.fold);if(P.kick&&P.kick[L])[t,pl]=foldLeg(f.rig,t,pl,fl,-P.kick[L]*rk*e,L);f.rig.limb(L,t,pl,fl);
     if(to[0]||to[1]||to[2]){const j=LIMB[L][2],qs=f.rig.q;
      // turning a foot out starts at the hip: share the twist along the leg so the ankle doesn't wring
      qs[j-2]=Q.mul(qs[j-2],Q.axis([0,1,0],to[1]*.5*D2R));qs[j-1]=Q.mul(qs[j-1],Q.axis([0,1,0],to[1]*D2R));f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
