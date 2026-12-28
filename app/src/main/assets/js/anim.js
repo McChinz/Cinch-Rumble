@@ -30,8 +30,10 @@ function animatePair(A,D,dt,time){
    S.p[1]=Math.max(S.p[1],.115);f.rig.torso(S);
    // pin: keep this fighter's neck against a point on the opponent's limb, whatever their sizes and however hard they strain
    if(P.pin){const[a,b,u,n,gap,ox,oy,oz]=P.pin,w=f.rig.w,at=V.sub(V.lerp(o.rig.w[B[a]],o.rig.w[B[b]],u),[0,gap*s,0]),g=V.sub(oz===undefined?at:V.add(at,Xd(V.mul([ox+(P.wide&&!f.look.fem?P.wide:0),oy,oz],o.rig.s))),V.lerp(w[3],w[4],n)),l=V.len(g);S.p=V.mad(S.p,g,e*Math.min(1,.3/(l||1)));S.p[1]=Math.max(S.p[1],.115,P.sit?P.sit*s*e:0);f.rig.torso(S)}
+let cs=null;if(P.clear){const F=Xd([0,0,1]),k=P.clear*s-V.dot(V.sub(o.rig.w[4],S.p),F);if(k>0){cs=V.mul(F,-k*1.4);S.p=V.mad(S.p,F,-k*e);f.rig.torso(S)}} // clear: the hips never come closer to the other fighter's head than this, whatever the sizes
 const C={p:S.p,q:S.q,s:S.s,h:S.h};
    for(const L of['ll','rl','la','ra']){const T=P[L];let t=resolveTarget(T,f,o,X,Xd),pl=Xd(T[1]),fl=T[2]||0;
+    if(cs&&L[1]==='l')t=V.add(t,cs);
     if(lo[L]&&sl>.001)t=V.add(t,Xd(V.mul(lo[L],sl)));
     if(typeof T[0][0]==='number'&&!fl&&!(P.lock&&L[1]==='l')&&!(P.calm&&P.calm.includes(L))){const i=L.charCodeAt(0)+L.charCodeAt(1)*3;t=V.add(t,[N(14,i)*.03,Math.abs(N(12,i*2))*.035,N(16,i*3)*.03])}
     if(wr&&f.slot==='a'&&L==='ll')t=V.add(t,Xd([.23*wr*s,0,0]));

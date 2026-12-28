@@ -186,12 +186,22 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		p += g * e * minf(1, .3 / (l if l > 0 else 1.0))
 		p.y = maxf(p.y, maxf(.115, P.get("sit", 0.0) * s * e)) # sit: never sinks below the lap they are sitting on
 		rig.torso(p, rot, sp, hd)
+	var cs := Vector3.ZERO
+	if P.has("clear"): # the hips never come closer to the other fighter's head than this, whatever the sizes
+		var fw: Vector3 = _qy * Vector3(0, 0, 1)
+		var near: float = P.clear * s - (other.rig.w[4] - p).dot(fw)
+		if near > 0:
+			cs = fw * near * -1.4 # the feet move back with them
+			p -= fw * near * e
+			rig.torso(p, rot, sp, hd)
 	var C := {p = p, q = rot, s = sp, h = hd}
 	for L: String in ["ll", "rl", "la", "ra"]:
 		var T: Array = P[L]
 		var tg := _target(T, other, k)
 		var pl := _qy * v3(T[1])
 		var fl: float = T[2] if T.size() > 2 else 0.0
+		if L[1] == "l":
+			tg += cs
 		if lo.has(L) and slack > .001:
 			tg += _qy * (v3(lo[L]) * slack)
 		if not T[0][0] is String and fl == 0 and not (P.has("lock") and L[1] == "l") and not (P.has("calm") and L in P.calm):
