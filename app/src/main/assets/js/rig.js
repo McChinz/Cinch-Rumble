@@ -22,7 +22,7 @@ class Rig{
   w[b]=V.add(w[a],V.add(V.mul(d,l1*ca),V.mul(m,l1*sa)));w[c]=V.mad(w[a],d,L);
   const d1=V.norm(V.sub(w[b],w[a])),d2=V.norm(V.sub(w[c],w[b]));q[a]=Q.mul(colsQ(d1,n),R.q1);q[b]=Q.mul(colsQ(d2,n),R.q2);
   if(k[1]==='a'){q[c]=q[b];const i=k[0]==='l'?0:1,e=(this.op=this.op||[0,0])[i]=smooth((Math.abs(flat)-.35)/.4);
-   if(flat>0){const sx=i?-1:1,up=Q.rot(q[2],[0,1,0]),F=V.norm([up[0]+sx*.0+d2[0]*.35,0,up[2]+d2[2]*.35]);q[c]=Q.slerp(q[b],Q.mul(colsQ(F,[0,-1,0]),Q.conj(colsQ([ARMD[0]*sx,ARMD[1],0],[ARMD[1]*sx,-ARMD[0],0]))),flat)}
+   if(flat>0){const sx=i?-1:1,up=Q.rot(q[2],[0,1,0]),k=clamp(flat-1,0,1),F=V.norm([up[0]*(1-k)+d2[0]*(.35+k),0,up[2]*(1-k)+d2[2]*(.35+k)]);/* above 1: the forearm lies on the mat too, so the hand follows it */q[c]=Q.slerp(q[b],Q.mul(colsQ(F,[0,-1,0]),Q.conj(colsQ([ARMD[0]*sx,ARMD[1],0],[ARMD[1]*sx,-ARMD[0],0]))),Math.min(1,flat))}
    // negative: a relaxed open hand, palm up, straight on from the forearm
    else if(flat<0){const sx=i?-1:1,F=V.norm([d2[0],d2[1]*.5,d2[2]]),N=V.norm(V.mad([0,1,0],F,-F[1]));q[c]=Q.slerp(q[b],Q.mul(colsQ(F,N),Q.conj(colsQ([ARMD[0]*sx,ARMD[1],0],[ARMD[1]*sx,-ARMD[0],0]))),-flat)}
    q[25+i]=q[c];w[25+i]=w[c]}

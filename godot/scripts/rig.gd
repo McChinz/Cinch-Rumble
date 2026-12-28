@@ -123,9 +123,10 @@ func limb(k: String, t: Vector3, pole: Vector3, flat: float) -> void:
 			var sx := -1.0 if i else 1.0
 			var up := q[CHE] * Vector3.UP
 			var d2 := (w[c] - w[b]).normalized()
-			var F := Vector3(up.x + d2.x * .35, 0, up.z + d2.z * .35).normalized()
+			var lie := clampf(flat - 1, 0, 1) # above 1: the forearm lies on the mat too, so the hand follows it
+			var F := Vector3(up.x * (1 - lie) + d2.x * (.35 + lie), 0, up.z * (1 - lie) + d2.z * (.35 + lie)).normalized()
 			var ad := ARMD.normalized()
-			q[c] = q[b].slerp(dn(F, Vector3.DOWN) * dn(Vector3(ad.x * sx, ad.y, 0), Vector3(ad.y * sx, -ad.x, 0)).inverse(), flat)
+			q[c] = q[b].slerp(dn(F, Vector3.DOWN) * dn(Vector3(ad.x * sx, ad.y, 0), Vector3(ad.y * sx, -ad.x, 0)).inverse(), minf(flat, 1))
 		elif flat < 0: # a relaxed open hand, palm up, straight on from the forearm
 			var sx := -1.0 if i else 1.0
 			var d2 := (w[c] - w[b]).normalized()
