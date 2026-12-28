@@ -45,3 +45,18 @@ When a big button appears, press the same button to counter. If A and B feel bac
 ## Holds and body damage
 
 Every hold tightens through stages. Fill the bar and it steps up; let it empty and it slips back. Each hold attacks one body part (head, arms, body or legs), and throws, grinding and time spent in a hold all wear that part down. A fresh fighter only taps in the last stage. The more hurt the part is, the earlier they tap; the stage marked TAP is the one that finishes it.
+
+## Move maker
+
+Title menu, **Move maker**. Build moves for Mila by posing her and Dane; they appear in `Cinch.apk` matches (not the Godot viewer).
+
+1. **New move**: start from a position, or open one of the finished holds as key poses.
+2. **Move** mode: drag a dot (head, chest, hips, hands, feet, elbows, knees) and the limb follows. The coloured arrows move along one direction. **Turn** mode: tap a joint, drag a ring.
+3. **Plant here** keeps a hand or foot on its spot, **Hold on to him** makes it stick to the other wrestler, **Flat on mat** lays it down.
+4. **Add key**, change the pose, **Play**. The game fills in the frames between keys. Dragging a limb between two keys adds a key there. Drag a key on the timeline to change its time.
+5. Holds: mark **hold points**, loose first and tightest last. Strikes: mark **impact**.
+6. **Done**: choose the position, button, target and power, turn on **On Mila**, or **Try it**. Copy move code / Paste a move code backs moves up.
+
+Joints stop at human limits and limbs move out of a body they are pushed deep into (`Human` and `Solid` in `js/moves.js`). Poses that start past a limit, such as a wrenched arm, keep it but go no further.
+
+Controller: right stick looks around, left stick moves the chosen dot, L/R previous and next key, A play, X Move/Turn, Y Mila/Dane, B done.

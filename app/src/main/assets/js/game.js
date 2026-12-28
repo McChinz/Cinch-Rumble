@@ -42,15 +42,15 @@ class Match{
  say(m,d=1.2,c=''){this.msg={m,t:d,c}}
  cheer(h){this.hype=clamp(this.hype+h,0,1)}
  tF(){return this.f[this.top]} bF(){return this.f[1-this.top]}
- setFree(gap){this.pos=null;for(let i=0;i<2;i++){const a=this.f[i].a;let x,z;if(gap){x=(i?1:-1)*gap*.5;z=0}else{const w=a.rig.w[0];x=w[0];z=w[2]}a.o=[x,0,z];a.v=[0,0,0];a.set('stand','a',.5)}
+ setFree(gap){this.endCm();this.pos=null;for(let i=0;i<2;i++){const a=this.f[i].a;let x,z;if(gap){x=(i?1:-1)*gap*.5;z=0}else{const w=a.rig.w[0];x=w[0];z=w[2]}a.o=[x,0,z];a.v=[0,0,0];a.set('stand','a',.5)}
   if(!gap){const A=this.f[0].a,D=this.f[1].a;let d=V.sub(D.o,A.o);d[1]=0;const l=V.len(d);if(l<1.5){d=l<.05?[Math.sin(this.yaw),0,Math.cos(this.yaw)]:V.norm(d);const m=V.lerp(A.o,D.o,.5);A.o=V.mad(m,d,-.75);D.o=V.mad(m,d,.75)}}this.keep();this.faceUp(1)}
  keep(){for(const f of this.f){const o=f.a.o;o[0]=clamp(o[0],-2.6,2.6);o[2]=clamp(o[2],-2.6,2.6)}}
  faceUp(k){const[A,D]=[this.f[0].a,this.f[1].a],y=Math.atan2(D.o[0]-A.o[0],D.o[2]-A.o[2]);for(const[a,t]of[[A,y],[D,y+Math.PI]]){let d=(t-a.yaw)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;a.yaw+=d*k}}
- setPair(pose,dur){const T=this.tF().a,Bt=this.bF().a;for(const a of[T,Bt]){a.o=this.po;a.yaw=this.yaw;a.v=[0,0,0]}T.set(pose,'a',dur);Bt.set(pose,'d',dur)}
+ setPair(pose,dur){this.endCm();const T=this.tF().a,Bt=this.bF().a;for(const a of[T,Bt]){a.o=this.po;a.yaw=this.yaw;a.v=[0,0,0]}T.set(pose,'a',dur);Bt.set(pose,'d',dur)}
  lockUp(top,pose,dur){const T=this.f[top].a,D=this.f[1-top].a;this.top=top;this.yaw=Math.atan2(D.o[0]-T.o[0],D.o[2]-T.o[2]);this.po=V.lerp(T.o,D.o,.5);this.clampPo();this.setPair(pose,dur)}
  clampPo(){const m=1.95;this.po=[clamp(this.po[0],-m,m),0,clamp(this.po[2],-m,m)]}
  goPos(p,dur=.55){this.pos=p;this.state='hold';this.cool=.45;this.setPair(p,dur);for(const f of this.f){f.think=rnd(.9,1.8)-f.lvl*.07;f.lock=0}}
- actions(i){if(this.state!=='hold')return{};const a=ACT[this.pos];return i===this.top?a.top:a.bot}
+ actions(i){if(this.state!=='hold')return{};const a=ACT[this.pos],t=i===this.top;return Moves.acts(this.f[i],this.pos,t,t?a.top:a.bot)}
  // ---- attempts and counters
  attempt(i,act){const f=this.f[i],g=this.f[1-i];if(act.k==='grind'){this.grind(i);return}f.use(act.k==='sub'?9:7);Snd.grab();
   const edge=(f.st.tec-g.st.tec)*.02+(f.sta-g.sta)*.002+(f.a.mom||0);const cost=(act.c||0);
@@ -63,6 +63,7 @@ class Match{
   this.cheer(.07);
   if(act.k==='free'){this.state='free';this.setFree();this.cool=.7;return}
   if(act.k==='pos'){const from=this.pos;if(act.swap){this.top=1-this.top}else if(from==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}if(i===this.top)f.pts++;Snd.grab();this.goPos(act.to,.65);return}
+  if(act.k==='cm'){this.startCm(i,Moves.get(act.id));return}
   if(act.k==='sub'){const s=SUBS[act.sub];if(act.sub==='triangle'||act.sub==='sidescissor')this.top=i;else if(this.pos==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}this.startSub(i,act.sub);return}
   if(act.k==='seq'){if(this.top!==i){this.top=i;this.yaw+=Math.PI}const s=SEQ[act.seq];f.use(6);this.seq={s,k:-1,t:0,i};this.state='seq';
    if(s.shift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),s.shift));if(Math.max(Math.abs(e[0]),Math.abs(e[2]))>1.9)this.yawT=Math.atan2(this.po[0],this.po[2])}this.nextKey()}}
@@ -77,7 +78,7 @@ class Match{
  tapAt(){const b=this.sub;return tapStage(hurt(this.f[1-b.i],b.s),b.n)}
  // step the hold up (d = 1) or let it slip back (d = -1)
  step(d){const b=this.sub,D=this.f[1-b.i];b.at+=d;const g=b.G[b.at];b.st=0;b.near=false;b.p=d>0?.42:.62;if(g.k){b.k=g.k;b.s=SUBS[g.k]}
-  if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,g.dur||.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0]);if(g.drift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),[0,0,g.drift])),m=1.95;b.po=V.add(this.po,[clamp(e[0],-m,m)-e[0],0,clamp(e[2],-m,m)-e[2]])}}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.dur||(g.flat?.8:.6));b.ent=g.dur||(g.flat?.85:.5)}
+  if(this.cm)this.stepCm();else if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,g.dur||.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0]);if(g.drift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),[0,0,g.drift])),m=1.95;b.po=V.add(this.po,[clamp(e[0],-m,m)-e[0],0,clamp(e[2],-m,m)-e[2]])}}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.dur||(g.flat?.8:.6));b.ent=g.dur||(g.flat?.85:.5)}
   if(d>0){this.say((this.f[b.i].def.sex==='male'&&g.him)||g.m||'TIGHTER',1.4,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.16);this.shake=.3;this.buzz(50);D.use(5);D.a.shake=2;if(g.flat){Snd.slam(.6);this.shake=.6;this.buzz(120)}}else{this.say('SLIPPING',1,b.i?'b':'r');Snd.good()}}
  subTick(dt,h){const b=this.sub,A=this.f[b.i],D=this.f[1-b.i],G=b.G[b.at],k=clamp(dt*2.2,0,1);let s=b.s;b.t+=dt;
   // the grip tightens with the stage and with the pressure inside it
@@ -108,7 +109,7 @@ class Match{
  // ---- CPU
  ai(i,dt){const f=this.f[i],g=this.f[1-i];f.think-=dt;if(f.think>0||f.lock>0||this.cool>0)return;f.think=rnd(.9,2.3)-f.lvl*.13;
   if(this.state==='hold'){const A=this.actions(i),top=i===this.top,K=Object.keys(A);if(this.o.tut&&Math.random()<.6)return;if(f.sta<14&&Math.random()<.7)return;let best=null,bw=-1;const all=PARTS.reduce((s,p)=>s+g.dmg[p],0);
-   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+hurt(g,SUBS[a.sub])*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
+   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+hurt(g,SUBS[a.sub])*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='cm')w=1.4;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
    if(best)this.attempt(i,best)}
   else if(this.state==='free'){f.block=Math.random()<.18+(f.sta<35?.35:0);f.mv=Math.random()<.35?pick([-1,1]):0;f.think=rnd(.35,.9)}}
  freeTick(dt,h){const d=V.dist(this.f[0].a.o,this.f[1].a.o);
@@ -124,21 +125,22 @@ class Match{
  update(rdt,h){this.time+=rdt;const dt=rdt*this.slow;this.t+=rdt;this.cool-=dt;this.shake=Math.max(0,this.shake-rdt*2.4);this.R.flash=Math.max(0,this.R.flash-rdt*1.6);if(this.msg&&(this.msg.t-=rdt)<=0)this.msg=null;
   for(const f of this.f){f.a.sweat=lerp(f.a.sweat,.25+(100-f.sta)*.004+Math.min(.4,this.clock*.003),dt*.3);if(this.state!=='sub'){f.a.red=lerp(f.a.red,(100-f.sta)*.003,dt*.6);f.a.shake=lerp(f.a.shake,this.state==='hold'?.35:.0,dt*3)}}
   if(this.yawT!==undefined){let d=(this.yawT-this.yaw)%(2*Math.PI);if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;this.yaw+=d*clamp(dt*7,0,1);if(Math.abs(d)<.02)this.yawT=undefined;if(this.state==='seq')for(const f of this.f)f.a.yaw=this.yaw}
-  const live=['free','hold','att','seq','sub'].includes(this.state);if(live){this.clock+=dt;if(!this.sub)this.hype=lerp(this.hype,.22,dt*.12);if(this.clock>480&&this.state!=='seq'&&this.state!=='sub')return this.decide()}
+  const live=['free','hold','att','seq','sub','cm'].includes(this.state);if(live){this.clock+=dt;if(!this.sub)this.hype=lerp(this.hype,.22,dt*.12);if(this.clock>480&&this.state!=='seq'&&this.state!=='sub'&&this.state!=='cm')return this.decide()}
   if(this.state==='intro'){if(this.t>1.7){this.state='free';Snd.bell();this.say('WRESTLE',.9);this.cool=.4}}
   else if(this.state==='free')this.freeTick(dt,h);
   else if(this.state==='hold'){for(let i=0;i<2;i++){const f=this.f[i];f.lock-=dt;f.sta=clamp(f.sta+(i===this.top?3.6:3)*dt*(.6+f.st.sta*.07),0,100);if(f.cpu){if(!(this.o.tut0))this.ai(i,dt)}else if(this.cool<=0&&f.lock<=0){const A=this.actions(i);for(const k in A)if(h.hit[k]&&f.sta>5){this.attempt(i,A[k]);break}else if(h.hit[k]){this.say('TOO TIRED',.6);Snd.bad();f.lock=.5;break}}if(this.state!=='hold')break}
    if(this.state==='hold'&&!this.f[this.top].cpu&&(h.x||h.y)){const y=this.camA;this.po=V.add(this.po,V.mul([Math.cos(y)*h.x+Math.sin(y)*h.y,0,-Math.sin(y)*h.x+Math.cos(y)*h.y],.22*dt));this.clampPo();for(const f of this.f)f.a.o=this.po}}
   else if(this.state==='att'){const a=this.att,g=this.f[1-a.i];a.t+=dt;if(!g.cpu){for(const k of['A','B','X','Y'])if(h.hit[k]){if(k===a.btn)this.resolve(false,a.t<a.win*.45);else{Snd.bad();this.resolve(true)}return}}else if(a.t>a.cpuAt){this.resolve(false);return}if(a.t>=a.win)this.resolve(true)}
   else if(this.state==='seq'){const q=this.seq;q.el+=dt;if(q.hit&&q.el>=q.hit*.8){this.impact(q.s.keys[q.k][2],q.s,q.i);q.hit=0}if(q.el>=q.t)this.nextKey()}
+  else if(this.state==='cm')this.cmTick(dt);
   else if(this.state==='sub')this.subTick(dt,h);
   else if(this.state==='tap'){if(this.sub){this.f[1-this.win].a.shake=1.2}if(this.t>1.2)this.slow=1;if(this.t>2.7){if(this.f[this.win].falls>=this.need)this.finish();else{this.endSub();for(const f of this.f){f.sta=Math.max(f.sta,75);f.breaks=Math.max(f.breaks,1);f.lock=0}this.setFree(1.9);this.state='intro';this.t=.3;this.say('FALL '+(this.f[0].falls+this.f[1].falls+1),1.3)}}}
   Snd.crowd(this.hype);this.camera(rdt,h)}
  camera(dt,h){const[A,D]=this.f.map(f=>f.a),m=V.lerp(V.lerp(A.rig.w[0],A.rig.w[2],.5),V.lerp(D.rig.w[0],D.rig.w[2],.5),.5),k=clamp(dt*3,0,1);let y,r,p,f;const st=this.state;
   if(st==='end'){const w=this.f[this.win].a;y=w.yaw+Math.sin(this.time*.25)*.7+.2;r=3.1;p=.1;m[0]=w.rig.w[2][0];m[1]=1.25;m[2]=w.rig.w[2][2]}
   else if(st==='free'||st==='intro'){const b=Math.atan2(D.o[0]-A.o[0],D.o[2]-A.o[2]);y=b-Math.PI/2;r=4.5+V.dist(A.o,D.o)*.5;p=.2;m[1]=.95}
-  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=(['clinch','rear','guillotine','octopus'].includes(n)&&!(this.sub&&this.sub.G[this.sub.at].land));if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.75;p=.48;m[1]=.16}if(n==='scissor'){const fl=this.sub.G[this.sub.at].flat;r=fl?3:2.85;p=fl?.4:.3;m[1]=fl?.2:.42}if(n==='octopus'){r=4;p=.13;m[1]=.96}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='guillotine'&&!g){r=3.1;p=.28;m[1]=.45}if(n==='revscissor'){r=2.9;p=.34;m[1]=.26}if(n==='smother'){const up=this.sub.G[this.sub.at].flat;r=2.7;p=up?.36:.44;m[1]=up?.32:.16}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
-  if(st!=='sub'&&st!=='end'&&st!=='seq'){let d0=Math.abs(wrap(y-this.camY)),d1=Math.abs(wrap(y+Math.PI-this.camY));if(['free','clinch'].includes(st==='free'?'free':this.pos)&&d1<d0)y+=Math.PI}
+  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=(['clinch','rear','guillotine','octopus'].includes(n)&&!(this.sub&&this.sub.G[this.sub.at].land));if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(this.cm){const y1=clamp((A.rig.w[2][1]+D.rig.w[2][1])/2,.3,1.05);r=lerp(3.1,4,smooth((y1-.4)/.5));p=lerp(.38,.16,smooth((y1-.4)/.5));m[1]=y1*.95}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.75;p=.48;m[1]=.16}if(n==='scissor'){const fl=this.sub.G[this.sub.at].flat;r=fl?3:2.85;p=fl?.4:.3;m[1]=fl?.2:.42}if(n==='octopus'){r=4;p=.13;m[1]=.96}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='guillotine'&&!g){r=3.1;p=.28;m[1]=.45}if(n==='revscissor'){r=2.9;p=.34;m[1]=.26}if(n==='smother'){const up=this.sub.G[this.sub.at].flat;r=2.7;p=up?.36:.44;m[1]=up?.32:.16}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
+  if(st!=='sub'&&st!=='end'&&st!=='seq'&&st!=='cm'){let d0=Math.abs(wrap(y-this.camY)),d1=Math.abs(wrap(y+Math.PI-this.camY));if(['free','clinch'].includes(st==='free'?'free':this.pos)&&d1<d0)y+=Math.PI}
   this.camOff=clamp(this.camOff+(h.cx||0)*dt*2.2,-2.6,2.6);if(!h.cx)this.camOff*=1-clamp(dt*.5,0,1);this.camY+=wrap(y-this.camY)*clamp(dt*1.9,0,1);const asp=this.R.W/this.R.H,z=asp<1.2?lerp(1.55,1,clamp((asp-.45)/.75,0,1)):1;this.camR=lerp(this.camR,r*z,k);this.camP=lerp(this.camP,p,k);this.camT=V.lerp(this.camT,m,clamp(dt*4,0,1));
   this.camA=this.camY+this.camOff;const s=this.shake*.05,t=V.add(this.camT,[Math.sin(this.time*71)*s,Math.sin(this.time*83)*s,Math.sin(this.time*67)*s]),c=Math.cos(this.camP);this.cam={e:[t[0]+Math.sin(this.camA)*c*this.camR,t[1]+Math.sin(this.camP)*this.camR,t[2]+Math.cos(this.camA)*c*this.camR],t,fov:.66}}
 }

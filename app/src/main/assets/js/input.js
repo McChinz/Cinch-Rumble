@@ -16,5 +16,5 @@ window.NI=(code,down)=>{In.native=true;In.na=In.na||[0,0,0,0,0,0];if(!In.pad){In
  const s=In.swap,M={96:s?'B':'A',97:s?'A':'B',99:s?'Y':'X',100:s?'X':'Y',102:'L',104:'L',103:'R',105:'R',108:'Start',109:'Start',4:'B',19:'up',20:'down',21:'left',22:'right',23:'A',66:'A'},b=M[code];if(!b)return;if(['up','down','left','right'].includes(b))In.dk[b]=!!down;In.set(b,!!down,'k')};
 window.NA=(...a)=>{In.native=true;In.na=a;if(!In.pad&&a.some(v=>Math.abs(v)>.4)){In.pad=true;document.body.classList.add('pad')}};
 {const K={KeyL:'A',KeyK:'B',KeyI:'X',KeyJ:'Y',KeyU:'L',KeyO:'R',Enter:'A',Escape:'Start',Backspace:'B',ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right'};In.key={};
- const h=d=>e=>{const b=K[e.code];if(!b)return;e.preventDefault();if(e.repeat)return;Snd.init();In.key[b]=d;In.set(b,d,'k')};addEventListener('keydown',h(true));addEventListener('keyup',h(false));
+ const h=d=>e=>{const b=K[e.code];if(!b||/INPUT|TEXTAREA/.test(e.target.tagName))return;e.preventDefault();if(e.repeat)return;Snd.init();In.key[b]=d;In.set(b,d,'k')};addEventListener('keydown',h(true));addEventListener('keyup',h(false));
  addEventListener('blur',()=>{In.key={};In.src={};In.held={};In.ts=null})}
