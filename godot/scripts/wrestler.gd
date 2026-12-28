@@ -3,9 +3,11 @@ extends Node3D
 ## A wrestler in the scene: skinned mesh, skeleton and material, driven by an Actor.
 
 static var meshes := {}
+static var skirts := {}
 var actor: Actor
 var skeleton := Skeleton3D.new()
 var material := ShaderMaterial.new()
+var cloth_material: ShaderMaterial
 
 func _init(def: Dictionary, index: int) -> void:
 	actor = Actor.new(def)
@@ -47,9 +49,27 @@ func _init(def: Dictionary, index: int) -> void:
 		var np: float = f.get("np", 1)
 		material.set_shader_parameter("uMake", Vector4(f.get("ln", 0), f.get("bl", 0), f.get("nl", 0) + (1 - np) * .0036, f.get("nw", 1) if np < 1 else 1.0))
 	material.set_shader_parameter("uHeadScale", actor.rig.s * actor.rig.head_scale)
+	if def.get("skirt", false):
+		if not skirts.has(def.id):
+			skirts[def.id] = Bake.skirt(def.id)
+		actor.cloth = Cloth.new(skirts[def.id].rest, actor.rig, l.get("thigh", 1.0))
+		cloth_material = material.duplicate()
+		cloth_material.set_shader_parameter("uCloth", 1.0)
+		cloth_material.set_shader_parameter("uClS", actor.rig.s)
+		cloth_material.set_shader_parameter("uCl", actor.cloth.texture)
+		var sk := MeshInstance3D.new()
+		sk.mesh = skirts[def.id].mesh
+		sk.material_override = cloth_material
+		add_child(sk)
 
 func sync(occ: Array) -> void:
 	actor.rig.apply(skeleton)
+	if cloth_material:
+		actor.cloth.upload()
+		cloth_material.set_shader_parameter("uOcc", occ)
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			cloth_material.set_shader_parameter("uCam", cam.global_position)
 	material.set_shader_parameter("uOcc", occ)
 	material.set_shader_parameter("uHead", Basis(actor.rig.q[4].normalized()))
 	material.set_shader_parameter("uJaw", actor.jaw)

@@ -41,3 +41,40 @@ class Rig{
  spheres(){const W=this.w,s=this.s,mid=(a,b,t=.5)=>V.lerp(W[a],W[b],t);return[[...W[0],.15*s],[...mid(1,2),.14*s],[...mid(2,3,.45),.17*s],[...this.pt(4,[0,.11,0]),.11*s],
   [...mid(5,6),.07*s],[...mid(6,7,.6),.06*s],[...mid(8,9),.07*s],[...mid(9,10,.6),.06*s],[...mid(11,12,.6),.09*s],[...mid(12,13,.6),.07*s],[...mid(14,15,.6),.09*s],[...mid(15,16,.6),.07*s]]}
 }
+
+// Skirt cloth: a 32 x 7 sheet pinned at the waistband. Position-based: gravity, stretch limits, then pushed out of the bodies.
+class Cloth{
+ constructor(rest,rig,th=1){this.th=.004+(th-1.36)*.05;this.rest=rest;this.rig=rig;const s=rig.s,n=rest.length/3;this.n=n;this.p=new Float32Array(n*3);this.q=new Float32Array(n*3);this.img=new Float32Array(n*4);this.acc=0;this.cold=true;this.C=[];this.prev=new Map();
+  const id=(i,j)=>j*32+(i+32)%32,K=this.K=[],L=(a,b)=>Math.hypot(rest[a*3]-rest[b*3],rest[a*3+1]-rest[b*3+1],rest[a*3+2]-rest[b*3+2])*s,add=(a,b,t)=>K.push([a,b,L(a,b),t]);
+  for(let j=0;j<7;j++)for(let i=0;i<32;i++){const a=id(i,j);if(j<6)add(a,id(i,j+1),0);if(j){add(a,id(i+1,j),1);add(a,id(i+2,j),3)}if(j<6){add(a,id(i+1,j+1),2);add(a,id(i-1,j+1),2)}if(j<5)add(a,id(i,j+2),4)}
+  this.reach=new Float32Array(n);for(let j=1;j<7;j++)for(let i=0;i<32;i++)this.reach[id(i,j)]=this.reach[id(i,j-1)]+L(id(i,j),id(i,j-1))*1.03}
+ at(k,o){const r=this.rest;return V.add(this.rig.w[0],Q.rot(this.rig.q[0],V.mul([r[k*3],r[k*3+1]-.98,r[k*3+2]],this.rig.s)))}
+ // bodies as tapered capsules: [key, a, b, radius a, radius b]
+ solids(o){const R=this.rig,W=R.w,s=R.s,L=[],P=(b,x,y,z)=>R.pt(b,[x,y-R.J[b][1],z-R.J[b][2]]),add=(k,a,b,ra,rb,sc)=>L.push([k,a,b,ra*sc,rb*sc]);
+  for(const g of[1,-1]){const h=g>0?11:14,jx=R.J[h][0],T=(y,x,z)=>R.pt(h,[g*x-jx,y-.94,z]);add('t'+g,T(.93,.103,.004),T(.74,.105,.009),.107+this.th,.097+this.th,s);add('u'+g,T(.74,.105,.009),W[h+1],.097+this.th,.061+this.th*.5,s);add('v'+g,W[h+1],W[h+2],.052,.036,s);
+   add('w'+g,P(1,g*.036,1.02,0),P(2,g*.036,1.20,0),.066,.070,s);add('r'+g,P(2,g*.046,1.20,0),P(2,g*.046,1.38,-.01),.074,.078,s);const f=g>0?6:9;add('f'+g,W[f],W[f+1],.036,.030,s);add('h'+g,W[f+1],V.add(W[f+1],V.mul(V.norm(V.sub(W[f+1],W[f])),.08*s)),.036,.036,s)}
+  add('q',P(0,.054,1.012,0),P(0,-.054,1.012,0),.078,.078,s);add('p',P(0,.055,.965,0),P(0,-.055,.965,0),.088,.088,s);add('b',P(0,.066,.925,-.046),P(0,-.066,.925,-.046),.086,.086,s);
+  if(o){const w=o.w,z=o.s,hs=o.hs;add('H',o.pt(4,[0,.075,.0]),o.pt(4,[0,.115,.0]),.098*hs,.092*hs,z);add('N',w[3],w[4],.056,.056,z);add('S',w[5],w[8],.066,.066,z);
+   for(const g of[1,-1]){const X=(b,x,y)=>o.pt(b,[g*x,y,0]);add('T'+g,X(0,.05,0),X(2,.055,.06),.098,.112,z);const a=g>0?5:8,l=g>0?11:14;add('A'+g,w[a],w[a+1],.054,.044,z);add('F'+g,w[a+1],w[a+2],.044,.034,z);add('G'+g,w[a+2],V.add(w[a+2],V.mul(V.norm(V.sub(w[a+2],w[a+1])),.09*z)),.042,.042,z);add('Q'+g,w[l],w[l+1],.090,.062,z);add('R'+g,w[l+1],w[l+2],.060,.046,z)}}
+  const c=W[0],m=new Map(),out=[];for(const e of L){const o0=this.prev.get(e[0])||e,mx=(e[1][0]+e[2][0])/2-c[0],my=(e[1][1]+e[2][1])/2-c[1],mz=(e[1][2]+e[2][2])/2-c[2],hl=V.dist(e[1],e[2])/2;m.set(e[0],e);if(Math.hypot(mx,my,mz)<.42+hl+e[3])out.push([e[1],e[2],e[3]+.011,e[4]+.011,o0[1],o0[2],e[0]])}this.prev=m;return out}
+ update(dt,o){const n=this.n,p=this.p;const c=this.at(0),far=this.cold||Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])>.45;
+  if(far){this.cold=false;this.prev=new Map();for(let k=0;k<n;k++){const a=this.at(k);p.set(a,k*3);this.q.set(a,k*3)}const S=this.solids(o),R=this.rig,g0=k=>{const h=k[1]==='1'?1:-1,z=(y,x)=>V.add(R.w[0],Q.rot(R.q[0],V.mul([h*x,y-.98,.004],R.s)));return k[0]==='t'?[z(.93,.10),z(.74,.105)]:k[0]==='u'?[z(.74,.105),z(.505,.112)]:k[0]==='v'?[z(.505,.112),z(.085,.112)]:null};
+   const T=S.map(e=>{const a=g0(e[6]);return{e,a,own:!!a||'wrpqb'.includes(e[6][0])}});for(let k=1;k<=70;k++){const f=smooth(k/50),h=smooth((k-1)/50);this.step(T.map(({e,a,own})=>a?[V.lerp(a[0],e[0],f),V.lerp(a[1],e[1],f),e[2],e[3],V.lerp(a[0],e[0],h),V.lerp(a[1],e[1],h)]:[e[0],e[1],own?e[2]:e[2]*f,own?e[3]:e[3]*f,e[0],e[1]]),null,1)}this.acc=0;return}
+  this.acc=Math.min(this.acc+dt,.05);const N=Math.floor(this.acc*60+1e-4);if(!N)return;this.acc-=N/60;const from=[];for(let i=0;i<32;i++)from.push([p[i*3],p[i*3+1],p[i*3+2]]);const S=this.solids(o);
+  for(let k=1;k<=N;k++){const f=k/N,g=(k-1)/N;this.step(S.map(e=>[V.lerp(e[4],e[0],f),V.lerp(e[5],e[1],f),e[2],e[3],V.lerp(e[4],e[0],g),V.lerp(e[5],e[1],g)]),from,f)}}
+ step(S,from,f){const{p,q,n,K,rest,reach}=this;
+  for(let i=0;i<32;i++){const a=this.at(i),b=from?V.lerp(from[i],a,f):a;p.set(b,i*3);q.set(b,i*3)}
+  for(let k=32;k<n;k++){const x=k*3;let vx=(p[x]-q[x])*.975,vy=(p[x+1]-q[x+1])*.975,vz=(p[x+2]-q[x+2])*.975;const l=Math.hypot(vx,vy,vz);if(l>.07){const m=.07/l;vx*=m;vy*=m;vz*=m}q[x]=p[x];q[x+1]=p[x+1];q[x+2]=p[x+2];p[x]+=vx;p[x+1]+=vy-.0027;p[x+2]+=vz}
+  for(let it=0;it<6;it++){
+   for(const[a,b,r,t]of K){const x=a*3,y=b*3;let dx=p[y]-p[x],dy=p[y+1]-p[x+1],dz=p[y+2]-p[x+2];const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let e;
+    if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;
+    const wa=a<32?0:b<32?1:.5,wb=1-wa;e/=l;dx*=e;dy*=e;dz*=e;if(wa){p[x]+=dx*wa;p[x+1]+=dy*wa;p[x+2]+=dz*wa}if(wb&&b>=32){p[y]-=dx*wb;p[y+1]-=dy*wb;p[y+2]-=dz*wb}}
+   for(let k=32;k<n;k++){const x=k*3,y=(k&31)*3,dx=p[x]-p[y],dy=p[x+1]-p[y+1],dz=p[x+2]-p[y+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz);if(l>reach[k]){const m=reach[k]/l;p[x]=p[y]+dx*m;p[x+1]=p[y+1]+dy*m;p[x+2]=p[y+2]+dz*m}}
+   if(it===2||it===5)this.collide(S)}}
+ collide(S){const{p,q,n}=this;for(let z=S.length-1;z>=0;z--){const[a,b,ra,rb,a0,b0]=S[z],ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2],L=ex*ex+ey*ey+ez*ez||1e-9;
+   for(let k=32;k<n;k++){const x=k*3,px=p[x]-a[0],py=p[x+1]-a[1],pz=p[x+2]-a[2];let t=(px*ex+py*ey+pz*ez)/L;t=t<0?0:t>1?1:t;const dx=px-ex*t,dy=py-ey*t,dz=pz-ez*t,r=ra+(rb-ra)*t,d2=dx*dx+dy*dy+dz*dz;if(d2>=r*r)continue;const d=Math.sqrt(d2)||1e-6,m=(r-d)/d;
+    p[x]+=dx*m;p[x+1]+=dy*m;p[x+2]+=dz*m;
+    // friction: ride along with the surface it touches
+    for(let c=0;c<3;c++){const sv=(a[c]+(b[c]-a[c])*t)-(a0[c]+(b0[c]-a0[c])*t);q[x+c]+=(p[x+c]-sv-q[x+c])*.35}}}
+  for(let k=32;k<n;k++){const x=k*3;if(p[x+1]<.014){p[x+1]=.014;q[x]+=(p[x]-q[x])*.5;q[x+2]+=(p[x+2]-q[x+2])*.5}}}
+}

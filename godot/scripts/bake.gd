@@ -45,6 +45,23 @@ static func wrestler(name: String) -> ArrayMesh:
 	m.custom_aabb = AABB(Vector3(-6, -2, -6), Vector3(12, 6, 12))
 	return m
 
+## The skirt has no bones: CUSTOM2 says where on the cloth sheet each vertex sits, and its pleat.
+static func skirt(name: String) -> Dictionary:
+	var d := read(name + "_skirt")
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	var paint := floats(d, d.nv * 3)
+	a[Mesh.ARRAY_VERTEX] = vec3s(paint)
+	a[Mesh.ARRAY_NORMAL] = vec3s(floats(d, d.nv * 3))
+	a[Mesh.ARRAY_CUSTOM0] = paint
+	a[Mesh.ARRAY_CUSTOM1] = floats(d, d.nv)
+	a[Mesh.ARRAY_CUSTOM2] = floats(d, d.nv * 4)
+	a[Mesh.ARRAY_INDEX] = ints(d, d.ni)
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, RGB << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
+	m.custom_aabb = AABB(Vector3(-6, -2, -6), Vector3(12, 6, 12))
+	return {mesh = m, rest = vec3s(floats(d, Cloth.COUNT * 3))}
+
 static func arena() -> ArrayMesh:
 	var d := read("arena")
 	var a := []

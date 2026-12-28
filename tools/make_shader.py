@@ -21,12 +21,15 @@ uniform vec3 uSkin;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform ve
 uniform float uBelt;uniform float uGlove;uniform float uElbow;uniform float uMetal;uniform float uBoot=0.335;uniform float uShine;uniform float uNoPad;uniform vec2 uSk;
 uniform int uFit;uniform int uMe;uniform float uSweat=0.3;uniform float uRed;uniform float uFem;uniform float uShave;uniform float uStub;uniform float uLines;uniform float uFreck;
 uniform float uJaw;uniform float uBlink;uniform float uStrain;uniform float uHasHair;uniform vec4 uArm;uniform mat3 uHead;uniform vec4 uFace=vec4(1.0,1.0,1.0,0.0);uniform vec4 uMake=vec4(0.0,0.0,0.0,1.0);uniform float uHeadScale=0.92;uniform vec4 uOcc[24];
+uniform highp sampler2D uCl:filter_nearest,repeat_disable;uniform float uClS=1.0;uniform float uCloth=0.0;uniform vec3 uCam=vec3(0.0,1.0,4.0);
 varying vec3 v_rest;varying vec3 v_pos;varying vec3 v_nrm;varying float v_mat;
 varying vec3 v_tan;varying vec3 v_surf; // tangent for hair; (skin, hair, shine*cloth) for the light pass
-void vertex(){
+// the skirt follows a simulated sheet of cloth, 32 points round by 7 down
+@CLOTH@void vertex(){
  v_rest=CUSTOM0.xyz;v_mat=CUSTOM1.x;vec3 a=v_rest;
  if((abs(v_mat-1.0)<0.1||abs(v_mat-3.0)<0.1)&&a.z>-0.02&&a.y<1.64)VERTEX-=uHead[1]*uHeadScale*uJaw*0.0125*smoothstep(1.6345,1.6295,a.y)*smoothstep(-0.02,0.06,a.z)*smoothstep(1.55,1.585,a.y);
  v_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;v_nrm=mat3(MODEL_MATRIX)*NORMAL;
+ if(uCloth>0.5){vec3 cn;v_pos=clothAt(CUSTOM2,cn);v_nrm=cn;vec3 te=uCam-v_pos;VERTEX=v_pos+normalize(te)*0.012*step(0.0,dot(cn,te));NORMAL=cn;}
 }
 float occl(vec3 p,vec3 n,int a,int b){float o=1.0;for(int i=a;i<b;i++){vec3 d=uOcc[i].xyz-p;float l2=dot(d,d);float r=uOcc[i].w;if(l2>1.4)continue;float l=sqrt(l2);
  float c=dot(n,d)/l;o*=1.0-clamp(c*0.6+0.4,0.0,1.0)*clamp(r*r/l2,0.0,1.0)*0.8;}return o;}
@@ -57,4 +60,5 @@ void light(){
   SPECULAR_LIGHT+=(ggx(nh,a)*0.75+ggx(nh,a*2.2)*0.6)*f0*0.27*max(nl,0.0)*s*(1.0+uSweat*v_surf.x)*(1.0+v_surf.z*1.6)*k;}
 }
 '''
+c0=s.index('vec3 cp(int i');cl=s[c0:s.index('mat3x4 bone()')].replace('1e-9','0.000000001');head=head.replace('@CLOTH@',num(cl))
 open(R+'/godot/shaders/wrestler.gdshader','w').write(head+src+tail);print('shader written',len(head+src+tail))

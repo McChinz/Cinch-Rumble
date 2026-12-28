@@ -9,11 +9,14 @@ await p.evaluate(()=>{window.enc=a=>{const u=new Uint8Array(a.buffer,a.byteOffse
 // file layout: uint32 vertex count, uint32 index count, then the raw arrays in the order listed
 const save=(name,nv,ni,parts)=>{const h=Buffer.alloc(8);h.writeUInt32LE(nv,0);h.writeUInt32LE(ni,4);const raw=Buffer.concat([h,...parts.map(b64)]);const z=zlib.gzipSync(raw,{level:9});const s=Buffer.alloc(4);s.writeUInt32LE(raw.length,0);fs.writeFileSync(O+name+'.bin',Buffer.concat([s,z]));console.log(name,nv,ni/3,(z.length/1e6).toFixed(2)+' MB')};
 const n=await p.evaluate(()=>ROSTER.length),info=[];
-for(let i=0;i<n;i++){const r=await p.evaluate(i=>{const f=ROSTER[i],m=getBody(f),q=a=>Float32Array.from(a,v=>Math.round(v*65536)/65536),I=Int32Array.from(m.i);
+for(let i=0;i<n;i++){const r=await p.evaluate(i=>{const f=ROSTER[i],full=getBody(f),q=a=>Float32Array.from(a,v=>Math.round(v*65536)/65536);
+  // the skirt is cloth, not skin: it goes in a file of its own with its place on the cloth sheet
+  const flip=I=>{for(let k=0;k<I.length;k+=3){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t}return I},part=sk=>{const id=new Int32Array(full.m.length).fill(-1),o={...full,p:[],n:[],b:[],w:[],m:[],i:[]};let c=0;for(let v=0;v<id.length;v++)if((full.m[v]===5)===sk){id[v]=c++;for(const[k,z]of[['p',3],['n',3],['b',4],['w',4],['m',1]])for(let j=0;j<z;j++)o[k].push(full[k][v*z+j])}for(const v of full.i)if(id[v]>=0)o.i.push(id[v]);return o};
+  const m=part(false),S=full.skirt?part(true):null,I=Int32Array.from(m.i);
   for(let k=0;k<I.length;k+=3){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t} // Godot front faces are clockwise
   const w=[];for(let k=0;k<m.w.length;k+=4){const a=m.w.slice(k,k+4).map(v=>Math.round(v*255));a[0]+=255-a.reduce((s,v)=>s+v,0);w.push(...a.map(v=>v/255))}
-  const {_mesh,...def}=f;return{nv:m.p.length/3,ni:I.length,parts:[enc(q(m.p.map((v,k)=>k%3!==1?v:v-m.nk*(m.m[(k-1)/3]===3||m.m[(k-1)/3]===4?1:clamp((v-1.47)/.115,0,1))))),enc(q(m.p)),enc(Float32Array.from(m.n,v=>Math.round(v*4096)/4096)),enc(Int32Array.from(m.b)),enc(Float32Array.from(w)),enc(Float32Array.from(m.m)),enc(I)],def:{...def,joints:m.J,heel:m.heel,head_scale:m.hs}}},i);
- save(r.def.id,r.nv,r.ni,r.parts);info.push(r.def)}
+  const {_mesh,...def}=f;return{nv:m.p.length/3,ni:I.length,parts:[enc(q(m.p.map((v,k)=>k%3!==1?v:v-m.nk*(m.m[(k-1)/3]===3||m.m[(k-1)/3]===4?1:clamp((v-1.47)/.115,0,1))))),enc(q(m.p)),enc(Float32Array.from(m.n,v=>Math.round(v*4096)/4096)),enc(Int32Array.from(m.b)),enc(Float32Array.from(w)),enc(Float32Array.from(m.m)),enc(I)],sk:S&&{nv:S.m.length,ni:S.i.length,parts:[enc(q(S.p)),enc(Float32Array.from(S.n)),enc(Float32Array.from(S.m)),enc(q(S.w)),enc(flip(Int32Array.from(S.i))),enc(q(full.skirt))]},def:{...def,skirt:!!S,joints:m.J,heel:m.heel,head_scale:m.hs}}},i);
+ save(r.def.id,r.nv,r.ni,r.parts);if(r.sk)save(r.def.id+'_skirt',r.sk.nv,r.sk.ni,r.sk.parts);info.push(r.def)}
 fs.writeFileSync(O+'roster.json',JSON.stringify(info,null,1));
 fs.writeFileSync(O+'poses.json',JSON.stringify(await p.evaluate(()=>POSES),null,0).replace(/("[A-Za-z]+":\{"a":)/g,'\n$1'));
 // arena: capture the arrays and painted canvases as the web renderer makes them

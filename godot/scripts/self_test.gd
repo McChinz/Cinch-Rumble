@@ -3,6 +3,8 @@ extends Node
 
 const OUT := "user://shots/"
 var main: Node
+var bad := false
+var ms: Array[float] = []
 
 func _ready() -> void:
 	name = "SelfTest"
@@ -12,7 +14,7 @@ func _ready() -> void:
 	if worst > .004:
 		push_error("skeleton differs from the original by %.4f m" % worst)
 	await shots()
-	if worst > .004:
+	if worst > .004 or bad:
 		get_tree().quit(1)
 		return
 	print("SELF TEST OK")
@@ -110,6 +112,16 @@ func shots() -> void:
 			main.advance(1 / 40.0)
 		main.snap_camera()
 		await grab("hold_%02d" % h)
+		for w: Wrestler in main.ring:
+			if w.actor.cloth:
+				var far := w.actor.cloth.spread()
+				ms.append(w.actor.cloth.cost)
+				if far > .75:
+					push_error("skirt went astray in %s: %.2f m" % [Holds.LIST[h].name, far])
+					bad = true
+	ms.sort()
+	if ms:
+		print("CLOTH %.2f ms typical, %.2f ms worst" % [ms[ms.size() / 2], ms[-1]])
 	if "--films" in OS.get_cmdline_user_args():
 		for c: Array in [[12, 5, 7, 5.6], [14, 5, 2, 4.6], [7, 2, 0, 5.4]]: # short films of three sequences
 			main.pick = [c[1], c[2]]

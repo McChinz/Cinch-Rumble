@@ -1,7 +1,7 @@
 'use strict';
 // Pair animator: crossfades world-space pose targets, then solves both rigs.
 class Actor{
- constructor(R,def){this.def=def;this.look=def.look;this.body=getBody(def);this.mesh=def._mesh&&def._mesh.R===R?def._mesh.m:(def._mesh={R,m:R.fighter(this.body)}).m;this.rig=new Rig(this.body,def.h/1.8);
+ constructor(R,def){this.def=def;this.look=def.look;this.body=getBody(def);this.mesh=def._mesh&&def._mesh.R===R?def._mesh.m:(def._mesh={R,m:R.fighter(this.body)}).m;this.rig=new Rig(this.body,def.h/1.8);this.cloth=this.body.skirt?new Cloth(this.body.skirt,this.rig,this.look.thigh):null;
   this.sweat=.25;this.red=0;this.cur=null;this.from=null;this.t=1;this.dur=1;this.shake=0;this.key='';this.o=[0,0,0];this.yaw=0;this.walk=0;this.v=[0,0,0]}
  set(pose,slot,dur){const k=pose+slot;if(k===this.key)return;this.key=k;this.pose=POSES[pose][slot];this.poseName=pose;this.slot=slot;this.from=this.cur&&JSON.parse(JSON.stringify(this.cur));this.t=0;this.dur=dur||.35}
 }
@@ -27,7 +27,8 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
     if(P.sq&&f.slot==='a'&&L==='ll')t=V.add(t,Xd([0,.030*qv,-.030*qv])); // stiffening the legs closes the thighs
     if(P.pull&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([.03*hv,.05*hv,.05*hv]));
     if(F){t=V.lerp(F[L][0],t,e);pl=V.lerp(F[L][1],pl,e);fl=lerp(F[L][2],fl,e)}
-    t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));C[L]=[t,pl,fl];f.rig.limb(L,t,pl,fl);
+    t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];f.rig.limb(L,t,pl,fl);
+    if(to[0]||to[1]||to[2]){const j=LIMB[L][2];f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
     if(P.sway===L){const j=LIMB[L][2],w=time*2.1;f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([1,0,0],(-10+15*Math.sin(w))*D2R*e),Q.axis([0,0,1],11*Math.sin(w*.5+.8)*D2R*e)))}}
    f.cur=C}}
- for(const f of[A,D]){f.rig.tail(dt);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}
+ for(const f of[A,D]){f.rig.tail(dt);if(f.cloth)f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}

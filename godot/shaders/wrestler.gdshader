@@ -5,12 +5,21 @@ uniform vec3 uSkin;uniform vec3 uC1;uniform vec3 uC2;uniform vec3 uC3;uniform ve
 uniform float uBelt;uniform float uGlove;uniform float uElbow;uniform float uMetal;uniform float uBoot=0.335;uniform float uShine;uniform float uNoPad;uniform vec2 uSk;
 uniform int uFit;uniform int uMe;uniform float uSweat=0.3;uniform float uRed;uniform float uFem;uniform float uShave;uniform float uStub;uniform float uLines;uniform float uFreck;
 uniform float uJaw;uniform float uBlink;uniform float uStrain;uniform float uHasHair;uniform vec4 uArm;uniform mat3 uHead;uniform vec4 uFace=vec4(1.0,1.0,1.0,0.0);uniform vec4 uMake=vec4(0.0,0.0,0.0,1.0);uniform float uHeadScale=0.92;uniform vec4 uOcc[24];
+uniform highp sampler2D uCl:filter_nearest,repeat_disable;uniform float uClS=1.0;uniform float uCloth=0.0;uniform vec3 uCam=vec3(0.0,1.0,4.0);
 varying vec3 v_rest;varying vec3 v_pos;varying vec3 v_nrm;varying float v_mat;
 varying vec3 v_tan;varying vec3 v_surf; // tangent for hair; (skin, hair, shine*cloth) for the light pass
+// the skirt follows a simulated sheet of cloth, 32 points round by 7 down
+vec3 cp(int i,int j){i=(i+64)&31;if(j<0)return 2.0*texelFetch(uCl,ivec2(i,0),0).xyz-texelFetch(uCl,ivec2(i,1),0).xyz;if(j>6)return 2.0*texelFetch(uCl,ivec2(i,6),0).xyz-texelFetch(uCl,ivec2(i,5),0).xyz;return texelFetch(uCl,ivec2(i,j),0).xyz;}
+vec4 cr(float t){return 0.5*vec4(((2.0-t)*t-1.0)*t,(3.0*t-5.0)*t*t+2.0,((4.0-3.0*t)*t+1.0)*t,(t-1.0)*t*t);}
+vec4 cd(float t){return 0.5*vec4((4.0-3.0*t)*t-1.0,(9.0*t-10.0)*t,(8.0-9.0*t)*t+1.0,(3.0*t-2.0)*t);}
+vec3 clothAt(vec4 c,out vec3 n){int i=int(floor(c.x)),j=min(int(floor(c.y)),5);float b=c.y-float(j);vec4 A=cr(fract(c.x)),D=cd(fract(c.x)),E=cr(b),F=cd(b);vec3 p=vec3(0.0),U=p,W=p;
+ for(int y=0;y<4;y++){vec3 q=vec3(0.0),d=q;for(int x=0;x<4;x++){vec3 k=cp(i+x-1,j+y-1);q+=k*A[x];d+=k*D[x];}p+=q*E[y];U+=d*E[y];W+=q*F[y];}
+ n=normalize(cross(W,U)+0.000000001);p+=n*(c.z+0.004)*uClS;n=normalize(cross(W,U+n*c.w*uClS)+0.000000001);return p;}
 void vertex(){
  v_rest=CUSTOM0.xyz;v_mat=CUSTOM1.x;vec3 a=v_rest;
  if((abs(v_mat-1.0)<0.1||abs(v_mat-3.0)<0.1)&&a.z>-0.02&&a.y<1.64)VERTEX-=uHead[1]*uHeadScale*uJaw*0.0125*smoothstep(1.6345,1.6295,a.y)*smoothstep(-0.02,0.06,a.z)*smoothstep(1.55,1.585,a.y);
  v_pos=(MODEL_MATRIX*vec4(VERTEX,1.0)).xyz;v_nrm=mat3(MODEL_MATRIX)*NORMAL;
+ if(uCloth>0.5){vec3 cn;v_pos=clothAt(CUSTOM2,cn);v_nrm=cn;vec3 te=uCam-v_pos;VERTEX=v_pos+normalize(te)*0.012*step(0.0,dot(cn,te));NORMAL=cn;}
 }
 float occl(vec3 p,vec3 n,int a,int b){float o=1.0;for(int i=a;i<b;i++){vec3 d=uOcc[i].xyz-p;float l2=dot(d,d);float r=uOcc[i].w;if(l2>1.4)continue;float l=sqrt(l2);
  float c=dot(n,d)/l;o*=1.0-clamp(c*0.6+0.4,0.0,1.0)*clamp(r*r/l2,0.0,1.0)*0.8;}return o;}
@@ -40,7 +49,7 @@ void fragment(){vec3 r=v_rest;vec3 n=normalize(v_nrm);vec3 v=normalize(CAMERA_PO
   if(uFit==2)d=min(1.06-r.y,r.y-0.13);
   if(uFit==3){float rad=length(vec2(ax,r.z+0.022))-mix(0.071,0.062,uFem);d=max(rad,1.452-0.5*max(r.z,0.0)-r.y);if(at>0.02&&ax>0.2)d=uArm.z-at;d=min(d,r.y-0.70);bool low=r.y<1.0&&ax<0.235;if(low)c=uC2;if(ax<0.235&&abs(r.y-1.006)<0.02){c=vec3(0.025);}}
   bool sock=false;
-  if(uFit==8){d=arm?-1.0:max(min(min(1.338-r.y,r.y-1.285),(0.150-ax)*0.8),min(1.035-r.y,r.y-cut));c=vec3(0.010,0.010,0.012);}
+  if(uFit==8){d=arm?-1.0:max(min(min(1.338-r.y,r.y-1.285),(0.150-ax)*0.8),min(1.043-r.y,r.y-cut));c=vec3(0.016,0.016,0.019);if(r.y<1.1)shn=0.0;}
   if(uFit==5||uFit==8){if(uFit==5){float rad=length(vec2(ax,r.z+0.022))-0.062;d=max(rad,1.452-0.5*max(r.z,0.0)-r.y);if(at>0.02&&ax>0.2)d=uArm.z-at;d=min(d,r.y-cut);}
    if(r.y<0.745&&ax<0.24&&r.y>=uBoot){sock=true;d=-1.0;float e=0.745-r.y;cloth=1.0;ro=0.72;al=vec3(0.70,0.69,0.66);if((e>0.012&&e<0.026)||(e>0.036&&e<0.050))al=uC2;h=sin(atan(r.x-sign(r.x)*uArm.w,r.z)*70.0)*0.00022*near+(ns(vec3(r.x*26.0,r.y*95.0,r.z*26.0))-0.5)*0.0009*(g(r.y,0.5,0.035)*0.6+g(r.y,uBoot+0.02,0.025));h-=0.001*g(e,0.0,0.003);}}
   if(d>0.0){bool belt=uFit==3&&ax<0.235&&r.y<1.026;
@@ -50,7 +59,7 @@ void fragment(){vec3 r=v_rest;vec3 n=normalize(v_nrm);vec3 v=normalize(CAMERA_PO
    // stretch folds where the body bends
    float w1=ns(vec3(r.x*20.0,r.y*75.0+r.x*18.0,r.z*20.0)),w2=ns(vec3(r.x*28.0,r.y*110.0,r.z*28.0)+4.0);float fold=g(r.y,1.055,0.05)*0.9+g(r.y,0.86,0.05)*1.1+0.18;if(r.y<0.80&&ax<0.24)fold*=0.35;if(uFit==4||uFit==2)fold+=g(r.y,0.5,0.04)*0.35;if(ax>0.2)fold=0.5+g(at,0.27,0.05);
    {float a1=atan(r.y-0.90,ax-0.012),rr=length(vec2(ax-0.012,r.y-0.90)),ray=1.0-abs(2.0*ns(vec3(a1*7.0,rr*16.0,sign(r.x)*3.0+r.z*4.0))-1.0),rg=1.0-abs(2.0*ns(vec3(r.x*17.0+r.y*9.0,r.y*52.0,r.z*17.0))-1.0);float pull=smoothstep(0.17,0.03,rr)*step(ax,0.2);h+=uShine*(pow(ray,3.0)*0.0*pull+pow(rg,3.0)*0.0024*fold);}
-   h+=(w1*0.7+w2*0.3-0.5)*0.0026*fold*(1.0-0.5*uShine)+weave*0.00007*(1.0-uShine);al=c*(0.9+0.1*w1+0.05*weave);cloth=1.0;ro=mix(0.5,0.24,uShine);if(ax>0.2&&!arm)met*=0.0;}
+   h+=(w1*0.7+w2*0.3-0.5)*0.0026*fold*(1.0-0.5*uShine)+weave*0.00007*(1.0-uShine);al=c*(0.9+0.1*w1+0.05*weave);cloth=1.0;ro=mix(0.62,0.24,shn);if(ax>0.2&&!arm)met*=0.0;}
   else if(uFit==7&&r.y<1.0&&ax<0.24){ // fishnets: a seamless diamond net wrapped around each leg
    float an=atan(r.z,r.x-sign(r.x)*mix(uArm.w,0.095,smoothstep(0.55,0.85,r.y)))/6.28318,v=r.y/0.023;vec2 q=abs(fract(vec2(an*17.0+v,an*17.0-v))-0.5);float ln=0.5-max(q.x,q.y),w=0.055,aa=clamp(px/0.023,0.02,0.5);
    float net=1.0-smoothstep(w-aa*0.5,w+aa,ln);net=mix(net,0.24,smoothstep(0.16,0.42,aa));al=mix(al,vec3(0.012,0.011,0.014),net*0.93);h+=net*0.0004*near;}
@@ -167,7 +176,7 @@ void fragment(){vec3 r=v_rest;vec3 n=normalize(v_nrm);vec3 v=normalize(CAMERA_PO
   float bx=ax-uArm.w;al=vec3(0.011,0.010,0.012);cloth=1.0;ro=0.15;float so=smoothstep(-0.069,-0.079,r.y);al=mix(al,vec3(0.024),so);ro=mix(ro,0.55,so);
   h-=0.0011*g(r.y,-0.0545,0.0012)*smoothstep(0.02,0.04,r.z);h-=0.0006*g(r.y,-0.0735,0.0008)*step(0.02,r.z);
   float ys=r.y-0.101-r.z*0.10;float m=max(abs(ys),abs(r.z+0.004));if(bx>0.012&&m<0.0092&&r.y>0.08){float fr=step(0.0050,m);al=mix(al,mix(vec3(0.74,0.76,0.80),vec3(0.78,0.58,0.22),uMetal),fr);met=fr;ro=mix(ro,0.24,fr);}}
- else if(v_mat>4.5){if(!FRONT_FACING)n=-n;float e=r.y-uSk.x;al=uC1*(0.88+0.2*ns(r*60.0));if((e<0.024&&e>0.010)||(r.y>uSk.y-0.025&&uBelt<0.5))al=uC2;h=(ns(r*vec3(30.0,12.0,30.0))-0.5)*0.0016;ro=0.68;cloth=1.0;shn=uShine*0.12;if(!FRONT_FACING)al*=0.4;}
+ else if(v_mat>4.5){if(!FRONT_FACING)n=-n;float e=r.y-uSk.x;al=uC1*(0.88+0.2*ns(r*60.0));if((e<0.024&&e>0.010)||(r.y>uSk.y-0.025&&uBelt<0.5))al=uC2;h=(ns(r*vec3(30.0,12.0,30.0))-0.5)*0.0016;ro=0.68;cloth=1.0;shn=uShine*0.12;if(!FRONT_FACING)al*=0.55;}
  else{float tl=step(3.5,v_mat);vec3 f=vec3(r.x*420.0,r.y*34.0,r.z*(tl>0.5?300.0:42.0));float nf=clamp(1.35-px*420.0,0.0,1.0),s1=mix(0.5,ns(f),nf),s2=mix(0.5,ns(f*2.3+5.0),nf);al=uHair*(0.42+0.8*s1+0.4*s2)*mix(1.0,0.72,smoothstep(1.70,1.77,r.y)*(1.0-tl)*uFem*0.6);h=(s1*0.65+s2*0.35)*0.0011;ro=0.38;cloth=2.0;
   if(tl>0.5&&r.y>1.755&&uFem>0.5&&r.z<-0.105&&r.y<1.782&&uArm.w>0.0&&length(vec2(r.x,(r.y-1.768)*1.2))<0.024)al=mix(al,uC2,0.0);}
  al*=mix(1.0,cav,1.0);

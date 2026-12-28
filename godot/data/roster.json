@@ -78,6 +78,7 @@
    ],
    "name0": 259
   },
+  "skirt": false,
   "joints": [
    [
     0,
@@ -299,6 +300,7 @@
    ],
    "name0": 329
   },
+  "skirt": false,
   "joints": [
    [
     0,
@@ -534,6 +536,7 @@
    ],
    "name0": 286
   },
+  "skirt": true,
   "joints": [
    [
     0,
@@ -767,6 +770,7 @@
    ],
    "name0": 245
   },
+  "skirt": false,
   "joints": [
    [
     0,
@@ -988,6 +992,7 @@
    ],
    "name0": 245
   },
+  "skirt": false,
   "joints": [
    [
     0,
@@ -1225,6 +1230,7 @@
    ],
    "name0": 296
   },
+  "skirt": true,
   "joints": [
    [
     0,
@@ -1446,6 +1452,7 @@
    ],
    "name0": 393
   },
+  "skirt": false,
   "joints": [
    [
     0,
@@ -1680,6 +1687,7 @@
    ],
    "name0": 438
   },
+  "skirt": false,
   "joints": [
    [
     0,

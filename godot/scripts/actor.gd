@@ -24,6 +24,7 @@ var v := Vector3.ZERO
 var strain := 0.0
 var blink := 0.0
 var jaw := 0.0
+var cloth: Cloth
 var _bl := 1.0
 var _qy := Quaternion.IDENTITY
 
@@ -71,6 +72,8 @@ static func animate(A: Actor, D: Actor, dt: float, time: float) -> void:
 		D._solve(A, time, false)
 	for f: Actor in [A, D]:
 		f.rig.tail(dt)
+		if f.cloth:
+			f.cloth.update(dt, (D if f == A else A).rig)
 		f._face(dt, time, f == A)
 
 func _solve(other: Actor, time: float, first: bool) -> void:
@@ -148,8 +151,14 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			pl = F[L][1].lerp(pl, e)
 			fl = lerpf(F[L][2], fl, e)
 		tg.y = maxf(tg.y, .07 if L[1] == "l" else lerpf(.035, .024, fl))
-		C[L] = [tg, pl, fl]
+		var to := v3(P.toe[L]) if P.has("toe") and P.toe.has(L) else Vector3.ZERO # foot: point, turn, tilt
+		if F:
+			to = F[L][3].lerp(to, e)
+		C[L] = [tg, pl, fl, to]
 		rig.limb(L, tg, pl, fl)
+		if to != Vector3.ZERO:
+			var ft: int = Rig.LIMB[L][2]
+			rig.q[ft] = rig.q[ft] * Quaternion(Vector3.UP, deg_to_rad(to.y)) * Quaternion(Vector3.BACK, deg_to_rad(to.z)) * Quaternion(Vector3.RIGHT, deg_to_rad(to.x))
 		if P.get("sway", "") == L: # relaxed foot swing
 			var j: int = Rig.LIMB[L][2]
 			var w := time * 2.1
