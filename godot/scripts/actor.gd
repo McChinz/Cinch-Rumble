@@ -68,6 +68,13 @@ func _target(T: Array, other: Actor, k: float) -> Vector3:
 static func _wave(time: float, a: float, b: float, k: float) -> float:
 	return sin(time * a + b) * k
 
+## A heel kick every T seconds: [foot lifted, foot on target, jolt of the one who takes it]
+static func jab(T: float, time: float) -> Vector3:
+	var p := fmod(time, T)
+	var a := smoothstep(0.0, .26, p) * (1 - smoothstep(.62, 1.05, p))
+	var b := smoothstep(.28, .39, p) * (1 - smoothstep(.50, .90, p))
+	return Vector3(a, b, 0.0 if p < .36 else smoothstep(.36, .42, p) * exp(-maxf(0, p - .42) * 5))
+
 static func animate(A: Actor, D: Actor, dt: float, time: float) -> void:
 	for f: Actor in [A, D]:
 		f.t = minf(1, f.t + dt / f.dur)
@@ -179,6 +186,11 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 	var rk := .5 - .5 * cos(time * 1.75) if P.has("kick") or P.has("rock") else 0.0
 	if P.has("rock") and slot == "a": # slow, steady rhythm: the shoulders lean back and forth while the hips stay put
 		sp.x -= P.rock * (rk * 2 - 1)
+	var jt := 0.0
+	if P.has("jolt"): # takes the kick
+		jt = jab(P.jolt, time).z
+		sp += Vector3(9, 0, -5) * jt
+		hd += Vector3(-13, 0, 6) * jt
 	if P.has("press"): # heavy, slow pressure
 		sp.x += P.press * (1.5 + 2.5 * sin(time * 2.3 + 2))
 	if F:
@@ -211,6 +223,11 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		var tg := _target(T, other, k)
 		var pl := _qy * v3(T[1])
 		var fl: float = T[2] if T.size() > 2 else 0.0
+		if P.has("jab") and P.jab.L == L:
+			var jb := jab(P.jab.T, time)
+			tg += _qy * ((v3(P.jab.up) * jb.x * (1 - jb.y) + v3(P.jab.hit) * jb.y) * k)
+		if P.has("jolt") and L == "rl":
+			tg += _qy * Vector3(-.02, 0, -.07) * jt
 		if L[1] == "l":
 			tg += cs
 		if lo.has(L) and slack > .001:

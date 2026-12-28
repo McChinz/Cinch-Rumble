@@ -20,7 +20,7 @@ const LIST := [
 	{name = "Octopus bar", kind = "Submission", steps = [["clinch", .3, .5], ["octLoad", .26, .02, .5], ["octKick", .13, .12, .5], ["octFold", .36, .22, .5], ["octLeap", .34, .0, .5], ["octHang", .36, 7.2, .3], ["octStretch", .75, 0, 1]], cam = [2.75, 3.8, .14, .92]},
 	{name = "Cross armbar", kind = "Submission", steps = [["mount", .3, .4], ["armbar", .6, 2.6, 0], ["armbar", .5, 2.6, .5], ["armbar", .5, 0, 1]], cam = [-.75, 2.55, .4, .36]},
 	{name = "Americana", kind = "Submission", steps = [["side", .3, .4], ["americana", .6, 2.6, 0], ["americana", .5, 2.6, .5], ["americana", .5, 0, 1]], cam = [-1.15, 3.2, .36, .42]},
-	{name = "Rear naked choke", kind = "Submission", steps = [["ride", .3, .4], ["rnc", .6, 2.6, 0], ["rnc", .5, 2.6, .5], ["rnc", .5, 0, 1]], cam = [.75, 3.2, .36, .42]},
+	{name = "Rear naked choke", kind = "Submission", steps = [["ride", .3, .5], ["rnc", .7, 8.0, .3], ["rncLock", .85, 3.0, .7], ["rncFade", .8, 0, 1]], cam = [.5, 3.1, .32, .42]},
 	{name = "Boston crab", kind = "Submission", steps = [["ride", .3, .4], ["crab", .6, 2.6, 0], ["crab", .5, 2.6, .5], ["crab", .5, 0, 1]], cam = [1.95, 4.1, .26, .72]},
 	{name = "Ankle lock", kind = "Submission", steps = [["guard", .3, .4], ["ankle", .6, 2.6, 0], ["ankle", .5, 2.6, .5], ["ankle", .5, 0, 1]], cam = [.8, 3.2, .36, .42]},
 	{name = "Camel clutch", kind = "Submission", steps = [["ride", .3, .4], ["camel", .6, 2.6, 0], ["camel", .5, 2.6, .5], ["camel", .5, 0, 1]], cam = [.75, 3.2, .36, .42]},

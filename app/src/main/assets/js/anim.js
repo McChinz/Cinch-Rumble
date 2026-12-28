@@ -9,6 +9,8 @@ class Actor{
 function foldLeg(g,t,pl,fl,deg,L='ll'){g.limb(L,t,pl,fl);const i=L==='ll'?11:14,h=g.w[i],k=g.w[i+1],sh=V.sub(g.w[i+2],k),n=V.norm(V.cross(V.sub(k,h),sh)),e=V.add(k,Q.rot(Q.axis(n,deg*D2R),sh));return[e,V.sub(k,V.lerp(h,e,.5))]}
 function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return X(t);let n=t[0],r=O.rig;if(n.startsWith('me:')){r=A.rig;n=n.slice(3);if(n==='che'||n[0]==='t')return V.add(r.w[B[n]],Q.rot(n==='che'?r.q[2]:A.qy,V.mul(t.slice(1),r.s)))}
  return V.add(r.w[B[n]],Xd(t.slice(1)))}
+// a heel kick every T seconds: [foot lifted, foot on target, jolt of the one who takes it]
+const JAB=(T,time)=>{const p=time%T,u=(a,b)=>smooth(clamp((p-a)/(b-a),0,1));return[u(0,.26)*(1-u(.62,1.05)),u(.28,.39)*(1-u(.50,.90)),p<.36?0:u(.36,.42)*Math.exp(-(p-.42)*(p>.42?5:0))]};
 function animatePair(A,D,dt,time){
  for(const f of[A,D]){f.t=Math.min(1,f.t+dt/f.dur);
   // the free calf hangs from the knee and sways like a pendulum
@@ -26,6 +28,7 @@ function animatePair(A,D,dt,time){
    if(P.shuf)S.s[2]+=6*P.shuf*Math.sin(time*2.6); // shoulders lean from one hand to the other while the knees are re-planted
    const wr=P.wrench?Math.sin(time*1.6)*P.wrench:0;if(P.wrench){if(f.slot==='a')S.p=V.add(S.p,Xd([.065*wr*s,0,0]));else{S.s[2]+=9*wr;S.h[2]+=10*wr}} // slow side-to-side wrench: hips and legs swing together and drag the trapped head along
    const rk=P.kick||P.rock?.5-.5*Math.cos(time*1.75):0;if(P.rock&&f.slot==='a')S.s[0]-=P.rock*(rk*2-1); // slow, steady rhythm: the shoulders lean back and forth while the hips stay put
+   const jt=P.jolt?JAB(P.jolt,time)[2]:0;if(jt){S.s=V.add(S.s,[9*jt,0,-5*jt]);S.h=V.add(S.h,[-13*jt,0,6*jt])} // takes the kick
    if(P.press)S.s[0]+=P.press*(1.5+2.5*Math.sin(time*2.3+2)); // heavy, slow pressure
    if(F){S.p=V.lerp(F.p,S.p,e);S.q=Q.slerp(F.q,S.q,e);S.s=V.lerp(F.s,S.s,e);S.h=V.lerp(F.h,S.h,e)}
    S.p[1]=Math.max(S.p[1],.115);f.rig.torso(S);
@@ -34,6 +37,8 @@ function animatePair(A,D,dt,time){
 let cs=null;if(P.clear){const F=Xd([0,0,1]),k=P.clear*s-V.dot(V.sub(o.rig.w[4],S.p),F);if(k>0){cs=V.mul(F,-k*1.4);S.p=V.mad(S.p,F,-k*e);f.rig.torso(S)}} // clear: the hips never come closer to the other fighter's head than this, whatever the sizes
 const C={p:S.p,q:S.q,s:S.s,h:S.h};
    for(const L of['ll','rl','la','ra']){const T=P[L];let t=resolveTarget(T,f,o,X,Xd),pl=Xd(T[1]),fl=T[2]||0;
+    if(P.jab&&P.jab.L===L){const[a,b]=JAB(P.jab.T,time);t=V.add(t,Xd(V.mul(V.add(V.mul(P.jab.up,a*(1-b)),V.mul(P.jab.hit,b)),k)))}
+    if(P.jolt&&L==='rl')t=V.add(t,Xd([-.02*jt,0,-.07*jt]));
     if(cs&&L[1]==='l')t=V.add(t,cs);
     if(lo[L]&&sl>.001)t=V.add(t,Xd(V.mul(lo[L],sl)));
     if(typeof T[0][0]==='number'&&!fl&&!(P.lock&&L[1]==='l')&&!(P.calm&&P.calm.includes(L))){const i=L.charCodeAt(0)+L.charCodeAt(1)*3;t=V.add(t,[N(14,i)*.03,Math.abs(N(12,i*2))*.035,N(16,i*3)*.03])}

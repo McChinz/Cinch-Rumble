@@ -1,6 +1,6 @@
 'use strict';
 const SUBS={guillotine:{n:'Guillotine choke',part:'head',back:'clinch',cam:1.2},triangle:{n:'Figure four choke',part:'head',back:'guard',swapBack:true,cam:-.6},armbar:{n:'Cross armbar',part:'arms',back:'side',cam:-.75},americana:{n:'Americana',part:'arms',back:'side',cam:-1.15},
- rnc:{n:'Rear naked choke',part:'head',back:'ride',cam:.75},crab:{n:'Boston crab',part:'body',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'body',back:'ride',cam:.75}};
+ rnc:{n:'Rear naked choke',part:'head',part2:'body',back:'ride',cam:.5},crab:{n:'Boston crab',part:'body',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'body',back:'ride',cam:.75}};
 SUBS.scissor={n:'Straight headscissor',part:'head',back:'guard',swapBack:true,cam:-1.0}; // reached only from a deep triangle
 SUBS.octopus={n:'Octopus bar',part:'arms',part2:'head',back:'clinch',cam:2.75}; // standing: a kick to the gut folds them, then the attacker hangs off the neck by the legs and stretches the arm
 SUBS.sidescissor={n:'Side headscissor',part:'head',part2:'body',back:'guard',swapBack:true,cam:-.95};
@@ -26,7 +26,8 @@ const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:
 /* Every hold tightens through stages: fill the bar and it steps up, let it empty and it slips back.
    A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
 const hurt=(f,s)=>s.part2?Math.max(f.dmg[s.part],f.dmg[s.part2]):f.dmg[s.part]; // a hold on two body parts taps on whichever is worse
-const STAGES={octopus:[{pose:'octHang',m:'HANGING OFF THE NECK'},{pose:'octStretch',dur:.75,m:'LEG SHOT OUT, ARM WRENCHED'},{pose:'octStretch',m:'NO LETTING GO'}],
+const STAGES={rnc:[{pose:'rnc',m:'CHOKE IS IN'},{pose:'rncLock',dur:.85,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'rncFade',dur:.8,m:'ARMS GIVE OUT'}],
+ octopus:[{pose:'octHang',m:'HANGING OFF THE NECK'},{pose:'octStretch',dur:.75,m:'LEG SHOT OUT, ARM WRENCHED'},{pose:'octStretch',m:'NO LETTING GO'}],
  sidescissor:[{pose:'sidescissor',m:'HEAD AND ARM TRAPPED'},{pose:'sideX',dur:1,m:'STRETCHED OUT'},{pose:'sideX',m:'ANKLES LOCKED'}],
  revscissor:[{pose:'revscissor',m:'HEAD TRAPPED'},{pose:'revTight',dur:.9,m:'ARMS HOOKED, LEGS LOCKED'},{pose:'revTight',m:'NO WAY OUT'}],
  guillotine:[{pose:'guillotine',m:'HEAD TRAPPED'},{pose:'guiHang',via:[['guiDip',.24],['guiJump',.3]],dur:.42,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'guiSeat',via:[['guiStepA',.2],['guiStepB',.18],['guiStepC',.22],['guiFall',.32]],dur:.24,land:1,drift:1.32,esc:1,back:'guard',m:'DOWN THEY GO'}],
@@ -84,6 +85,7 @@ class Match{
   if(b.po){this.po=V.lerp(this.po,b.po,clamp(dt*3,0,1));for(const f of this.f)f.a.o=this.po;if(V.dist(this.po,b.po)<.01)b.po=null} // falling backwards near the ropes: carry both back inside
   if(b.land>0&&(b.land-=dt)<=0){Snd.slam(.8);this.shake=.8;this.buzz(120);D.dmg.body=clamp(D.dmg.body+4,0,100)}
   if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[1];if(c[0]==='octFold'){Snd.slam(.55);this.shake=.55;this.buzz(70);D.dmg.body=clamp(D.dmg.body+4,0,100);D.a.shake=1.4;this.say('RIGHT IN THE GUT',.8,b.i?'r':'b')}if(!b.chain.length){if(G.land)b.land=c[1]*.85;Snd.grab();this.shake=.25;this.buzz(40)}}return}
+  if(G.pose==='rnc'){const T=POSES.rnc.a.jab.T,p=this.time%T;if(p>=.39&&b.jp<.39&&b.jp!==undefined){Snd.noise(300,.7,.35,.12,'lowpass');D.dmg.legs=clamp(D.dmg.legs+1.2,0,100);D.use(1.5);D.a.shake=1.6;this.shake=Math.max(this.shake,.18);this.buzz(30)}b.jp=p} // heel kick to the thigh
   b.st+=dt;const hot=.75+b.p*.5+b.at*.12;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
   const q=[0,0],sq=[0,0];let crawl=false;
   for(const j of[0,1]){const f=this.f[j],atk=j===b.i;if(!f.cpu){b.m=clamp(b.m+h.x*dt*2.7,-1,1);sq[j]=h.held.A&&f.sta>4?1:0;b.w=.2+f.st.tec*.009-(sq[j]?.045:0);const e=Math.abs(b.m-b.z);q[j]=e<b.w?1:clamp(1-(e-b.w)*3.2,0,1);b.on=e<b.w;if(!atk&&h.held.X){crawl=true}}
