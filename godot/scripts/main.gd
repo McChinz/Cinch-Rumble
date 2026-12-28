@@ -264,7 +264,7 @@ func _labels() -> void:
 	var H: Dictionary = Holds.LIST[hold]
 	ui.kind.text = "%s %d of %d" % [H.kind, hold + 1, Holds.LIST.size()]
 	if H.kind == "Submission" and H.name not in Holds.FINISHED:
-		ui.kind.text += "   UNFINISHED"
+		ui.kind.text += "   PARTIALLY FINISHED" if H.name in Holds.PARTIAL else "   UNFINISHED"
 	ui.name.text = H.name
 	var n := func(i: int) -> String: return "%s (%s)" % [roster[pick[i]].name, roster[pick[i]].sex]
 	ui.who.text = "%s on %s" % [n.call(0), n.call(1)]

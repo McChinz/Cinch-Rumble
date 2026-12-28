@@ -173,7 +173,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 	if P.has("pin"): # keep the neck against a point on the opponent's limb, whatever their sizes
 		var g: Vector3 = other.rig.w[Rig.BONE[P.pin[0]]].lerp(other.rig.w[Rig.BONE[P.pin[1]]], P.pin[2]) - Vector3(0, P.pin[4] * s, 0) - rig.w[3].lerp(rig.w[4], P.pin[3])
 		if P.pin.size() > 5:
-			g += _qy * (v3(P.pin, 5) * other.rig.s)
+			var wide: float = 0.0 if def.look.fem else P.get("wide", 0.0) # broad attackers hold the head a little further out
+			g += _qy * ((v3(P.pin, 5) + Vector3(wide, 0, 0)) * other.rig.s)
 		var l := g.length()
 		p += g * e * minf(1, .3 / (l if l > 0 else 1.0))
 		p.y = maxf(p.y, maxf(.115, P.get("sit", 0.0) * s * e)) # sit: never sinks below the lap they are sitting on

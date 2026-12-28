@@ -16,7 +16,7 @@ Every push builds an APK with GitHub Actions. When the run is green, open Releas
 | L / R | | Submissions | |
 | Right stick | Turn the camera | same | same |
 
-From full mount: Y mounted smother (pin the wrists, wrap the head, then haul it up off the mat; it drains stamina fastest).
+From full mount: B reverse headscissor; Y mounted smother (pin the wrists, wrap the head, then haul it up off the mat; it drains stamina fastest).
 From the bottom in guard: R figure four (three stages: both hands on the head with the free leg swaying, straight headscissor, then flat on the mat), L side headscissor, Y octopus bar.
 
 When a big button appears, press the same button to counter. If A and B feel backwards, use Options, Swap buttons.
@@ -34,9 +34,10 @@ When a big button appears, press the same button to counter. If A and B feel bac
 
 | Hold | Status |
 |---|---|
-| Figure four into headscissor | Finished |
+| Figure four into headscissor | Partially finished |
 | Guillotine choke | Unfinished, in progress (standing, jump and leg lock, stumble back to a seated finish) |
-| Mounted smother | Unfinished, in progress |
+| Mounted smother | Partially finished |
+| Reverse headscissor | Unfinished, rough first version |
 | Cross armbar, americana, rear naked choke, Boston crab, ankle lock, camel clutch, octopus bar, side headscissor | Unfinished |
 
 ## Holds and body damage
