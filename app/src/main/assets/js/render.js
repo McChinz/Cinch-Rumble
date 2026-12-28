@@ -38,7 +38,7 @@ void main(){vec3 r=vR,n=normalize(vN),v=normalize(uEye-vP);float ax=abs(r.x),px=
   if(uFit==2)d=min(1.06-r.y,r.y-.13);
   if(uFit==3){float rad=length(vec2(ax,r.z+.022))-mix(.071,.062,uFem);d=max(rad,1.452-.5*max(r.z,0.)-r.y);if(at>.02&&ax>.2)d=uArm.z-at;d=min(d,r.y-.70);bool low=r.y<1.0&&ax<.235;if(low)c=uC2;if(ax<.235&&abs(r.y-1.006)<.02){c=vec3(.025);}}
   bool sock=false;
-  if(uFit==8){d=arm?-1.:max(min(min(1.360-r.y,r.y-1.285),(.150-ax)*.8),min(1.035-r.y,r.y-cut));c=vec3(.010,.010,.012);}
+  if(uFit==8){d=arm?-1.:max(min(min(1.338-r.y,r.y-1.285),(.150-ax)*.8),min(1.035-r.y,r.y-cut));c=vec3(.010,.010,.012);}
   if(uFit==5||uFit==8){if(uFit==5){float rad=length(vec2(ax,r.z+.022))-.062;d=max(rad,1.452-.5*max(r.z,0.)-r.y);if(at>.02&&ax>.2)d=uArm.z-at;d=min(d,r.y-cut);}
    if(r.y<.745&&ax<.24&&r.y>=uBoot){sock=true;d=-1.;float e=.745-r.y;cloth=1.;ro=.72;al=vec3(.70,.69,.66);if((e>.012&&e<.026)||(e>.036&&e<.050))al=uC2;h=sin(atan(r.x-sign(r.x)*uArm.w,r.z)*70.)*.00022*near+(ns(vec3(r.x*26.,r.y*95.,r.z*26.))-.5)*.0009*(g(r.y,.5,.035)*.6+g(r.y,uBoot+.02,.025));h-=.001*g(e,.0,.003);}}
   if(d>0.){bool belt=uFit==3&&ax<.235&&r.y<1.026;
@@ -158,7 +158,7 @@ void main(){vec3 r=vR,n=normalize(vN),v=normalize(uEye-vP);float ax=abs(r.x),px=
  }else if(vMs<2.5){if(uGlove>.5){float e=mix(.612,.70,step(1.5,uGlove)*.0)-at;if(e>0.){al=uC3*.8+.004;cloth=1.;ro=.46;shn=uShine*.3;h=(ns(r*200.)-.5)*.0005*near-.0008*g(e,.004,.0012);if(e<.0035){al=uC2;met=uMetal;}}}
   if(cloth<.5)al=mix(al,al*vec3(1.08,.84,.8),.35*ns(r*60.));}
  else if(vMs>6.5){ // loose cropped tank: cut the neck, armholes and hem out of the cloth
-  bool inside=dot(n,v)<0.;if(inside)n=-n;float fr=smoothstep(-.03,.0,r.z),q=ax/.066,yn=mix(1.440,1.392,fr)+q*q*q*q*mix(.05,.10,fr),xa=.110+.055*(1.-smoothstep(1.325,1.425,r.y)),dn=(yn-r.y)/sqrt(1.+pow(4.*q*q*q*mix(.05,.10,fr)/.066,2.)),da=(xa-ax)*.75,dh=r.y-(1.168+.004*sin(atan(r.x,r.z)*3.));
+  bool inside=dot(n,v)<0.;if(inside)n=-n;float fr=smoothstep(-.03,.0,r.z),q=ax/.066,yn=mix(1.440,1.366,fr)+q*q*q*q*mix(.05,.10,fr),xa=.110+.055*(1.-smoothstep(1.325,1.425,r.y)),dn=(yn-r.y)/sqrt(1.+pow(4.*q*q*q*mix(.05,.10,fr)/.066,2.)),da=(xa-ax)*.75,dh=r.y-(1.168+.004*sin(atan(r.x,r.z)*3.));
   float e=min(min(dn,da),dh);if(e<0.)discard;al=vec3(.026,.026,.029)*(.85+.3*ns(r*70.));cloth=.51;ro=.66;shn=.10;
   h=(ns(vec3(r.x*24.,r.y*9.,r.z*24.))-.5)*.0040*smoothstep(1.36,1.24,r.y)+(ns(vec3(r.x*16.+r.y*22.,r.y*30.,r.z*16.))-.5)*.0016;h-=.0006*g(e,.0085,.0010);h+=.0005*smoothstep(.0085,.0070,e);if(inside)al*=.5;}
  else if(vMs>5.5){ // patent Mary Janes
