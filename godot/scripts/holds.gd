@@ -16,7 +16,7 @@ const LIST := [
 	{name = "Guillotine choke", kind = "Submission", steps = [["clinch", .3, .4], ["guillotine", .6, 3.0, .5], ["guiDip", .24, 0.0, .5], ["guiJump", .3, 0.0, .5], ["guiHang", .42, 3.6, .5], ["guiStepA", .2, 0.0, .5], ["guiStepB", .18, 0.0, .5], ["guiStepC", .22, 0.0, .5], ["guiFall", .32, 0.0, .5], ["guiSeat", .24, 0, 1]], cam = [1.2, 3.6, .2, .72]},
 	{name = "Figure four choke", kind = "Submission", steps = [["guard", .3, .4], ["triangle", .6, 0, 1]], cam = [-.6, 2.5, .5, .36]},
 	{name = "Straight headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triangle", .6, 3.4, 1], ["triOpen", .42, 0.0], ["triKick", .38, .06], ["scissor", .5, 3.8, .5], ["scFlat", .8, 0, 1]], cam = [-1.0, 2.85, .3, .52]},
-	{name = "Side headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triRoll", .5, .05], ["sidescissor", .55, 2.6, 0], ["sidescissor", .5, 2.6, .5], ["sidescissor", .5, 0, 1]], cam = [-.95, 2.9, .42, .3]},
+	{name = "Side headscissor", kind = "Submission", steps = [["guard", .3, .5], ["triRoll", .55, .05, 0], ["sidescissor", .6, 3.0, .3], ["sideX", 1.0, 2.6, .6], ["sideX", .5, 0, 1]], cam = [-.95, 2.9, .42, .3]},
 	{name = "Octopus bar", kind = "Submission", steps = [["guard", .3, .4], ["octopus", .6, 2.6, 0], ["octopus", .5, 2.6, .5], ["octopus", .5, 0, 1]], cam = [-1.75, 2.75, .5, .38]},
 	{name = "Cross armbar", kind = "Submission", steps = [["mount", .3, .4], ["armbar", .6, 2.6, 0], ["armbar", .5, 2.6, .5], ["armbar", .5, 0, 1]], cam = [-.75, 2.55, .4, .36]},
 	{name = "Americana", kind = "Submission", steps = [["side", .3, .4], ["americana", .6, 2.6, 0], ["americana", .5, 2.6, .5], ["americana", .5, 0, 1]], cam = [-1.15, 3.2, .36, .42]},
@@ -31,4 +31,4 @@ const LIST := [
 const FINISHED: Array[String] = []
 const PARTIAL: Array[String] = ["Figure four choke", "Straight headscissor", "Mounted smother", "Guillotine choke"]
 ## In these the bottom wrestler is the one attacking; the poses already put the attacker in slot "a".
-const FROM_BOTTOM := ["triangle", "scFlat", "triOpen", "triKick", "scissor", "triRoll", "sidescissor", "octopus"]
+const FROM_BOTTOM := ["triangle", "scFlat", "triOpen", "triKick", "scissor", "triRoll", "sidescissor", "sideX", "octopus"]

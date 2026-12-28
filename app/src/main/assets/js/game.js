@@ -3,7 +3,7 @@ const SUBS={guillotine:{n:'Guillotine choke',part:'head',back:'clinch',cam:1.2},
  rnc:{n:'Rear naked choke',part:'head',back:'ride',cam:.75},crab:{n:'Boston crab',part:'body',back:'ride',cam:1.95},ankle:{n:'Ankle lock',part:'legs',back:'guard',cam:.8},camel:{n:'Camel clutch',part:'body',back:'ride',cam:.75}};
 SUBS.scissor={n:'Straight headscissor',part:'head',back:'guard',swapBack:true,cam:-1.0}; // reached only from a deep triangle
 SUBS.octopus={n:'Octopus bar',part:'arms',back:'guard',swapBack:true,cam:-1.75};
-SUBS.sidescissor={n:'Side headscissor',part:'head',back:'guard',swapBack:true,cam:-.95};
+SUBS.sidescissor={n:'Side headscissor',part:'head',part2:'body',back:'guard',swapBack:true,cam:-.95};
 SUBS.smother={n:'Mounted smother',part:'head',back:'mount',cam:.95,drain:2.1}; // cutting off the air costs far more stamina than any other hold
 SUBS.revscissor={n:'Reverse headscissor',part:'head',back:'mount',cam:1.45}; // rough first version
 SUBS.schoolpin={n:'Schoolgirl pin',part:'body',back:'side',cam:1.2,drain:2}; // seated on the chest: wears them down more than it hurts
@@ -26,7 +26,9 @@ const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand'
 const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:'head',ride:'body',turtle:'head'};
 /* Every hold tightens through stages: fill the bar and it steps up, let it empty and it slips back.
    A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
-const STAGES={schoolpin:[{pose:'pinHigh',m:'WRISTS PINNED'},{pose:'pinClose',dur:.8,m:'HEAD TRAPPED'},{pose:'pinClose',m:'NOWHERE TO GO'}],
+const hurt=(f,s)=>s.part2?Math.max(f.dmg[s.part],f.dmg[s.part2]):f.dmg[s.part]; // a hold on two body parts taps on whichever is worse
+const STAGES={sidescissor:[{pose:'sidescissor',m:'HEAD AND ARM TRAPPED'},{pose:'sideX',dur:1,m:'STRETCHED OUT'},{pose:'sideX',m:'ARM WRENCHED BACK'}],
+ schoolpin:[{pose:'pinHigh',m:'WRISTS PINNED'},{pose:'pinClose',dur:.8,m:'HEAD TRAPPED'},{pose:'pinClose',m:'NOWHERE TO GO'}],
  revscissor:[{pose:'revscissor',m:'HEAD TRAPPED'},{pose:'revTight',dur:.9,m:'ARMS HOOKED, LEGS LOCKED'},{pose:'revTight',m:'NO WAY OUT'}],
  guillotine:[{pose:'guillotine',m:'HEAD TRAPPED'},{pose:'guiHang',via:[['guiDip',.24],['guiJump',.3]],dur:.42,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'guiSeat',via:[['guiStepA',.2],['guiStepB',.18],['guiStepC',.22],['guiFall',.32]],dur:.24,land:1,drift:1.32,esc:1,back:'guard',m:'DOWN THEY GO'}],
  smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smLift',m:'HAULED UP TIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
@@ -70,9 +72,9 @@ class Match{
  buzz(ms){if(this.o.watch)return;try{window.Native?Native.buzz(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
  grind(i){const f=this.f[i],g=this.f[1-i];f.use(4);const p=GRIND[this.pos]||'body';g.dmg[p]=clamp(g.dmg[p]+3.5+f.st.pow*.35,0,100);g.use(6);f.lock=1.1;this.cool=.35;g.a.shake=1.6;f.a.shake=1;Snd.noise(300,.7,.35,.12,'lowpass');this.shake=Math.max(this.shake,.12)}
  // ---- submission battle
- startSub(i,k){const s=SUBS[k],g=this.f[1-i],G=stagesOf(k);this.state='sub';this.pos=null;for(const f of this.f)f.a.grip=0;this.setPair(G[0].pose,.6);this.sub={i,k,k0:k,s,G,n:G.length,at:0,st:0,p:clamp(.34+g.dmg[s.part]*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};
+ startSub(i,k){const s=SUBS[k],g=this.f[1-i],G=stagesOf(k);this.state='sub';this.pos=null;for(const f of this.f)f.a.grip=0;this.setPair(G[0].pose,.6);this.sub={i,k,k0:k,s,G,n:G.length,at:0,st:0,p:clamp(.34+hurt(g,s)*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};
   if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.chain=[['sidescissor',.55]];this.sub.ct=.55}if(k==='revscissor'){this.setPair('revTurn',.5);this.sub.ent=1.2;this.sub.chain=[['revscissor',.6]];this.sub.ct=.5}this.cheer(.2);this.say((G[0].m||s.n).toUpperCase(),1.3,i?'r':'b');Snd.grab()}
- tapAt(){const b=this.sub;return tapStage(this.f[1-b.i].dmg[b.s.part],b.n)}
+ tapAt(){const b=this.sub;return tapStage(hurt(this.f[1-b.i],b.s),b.n)}
  // step the hold up (d = 1) or let it slip back (d = -1)
  step(d){const b=this.sub,D=this.f[1-b.i];b.at+=d;const g=b.G[b.at];b.st=0;b.near=false;b.p=d>0?.42:.62;if(g.k){b.k=g.k;b.s=SUBS[g.k]}
   if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,g.dur||.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0]);if(g.drift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),[0,0,g.drift])),m=1.95;b.po=V.add(this.po,[clamp(e[0],-m,m)-e[0],0,clamp(e[2],-m,m)-e[2]])}}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.dur||(g.flat?.8:.6));b.ent=g.dur||(g.flat?.85:.5)}
@@ -88,8 +90,8 @@ class Match{
   for(const j of[0,1]){const f=this.f[j],atk=j===b.i;if(!f.cpu){b.m=clamp(b.m+h.x*dt*2.7,-1,1);sq[j]=h.held.A&&f.sta>4?1:0;b.w=.2+f.st.tec*.009-(sq[j]?.045:0);const e=Math.abs(b.m-b.z);q[j]=e<b.w?1:clamp(1-(e-b.w)*3.2,0,1);b.on=e<b.w;if(!atk&&h.held.X){crawl=true}}
    else{f.qt=(f.qt||0)-dt;if(f.qt<=0){f.qt=rnd(.4,1.1);f.qg=clamp(.30+f.lvl*.065+rnd(-.28,.28),0,1);f.sq=f.sta>22&&Math.random()<.32+f.lvl*.05;const far=2.0-Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]));f.cr=!atk&&f.breaks>0&&(b.p>.5||b.at>1)&&far<.9&&Math.random()<.75}f.q=lerp(f.q,f.qg,dt*4);q[j]=f.q;sq[j]=f.sq?1:0;if(!atk&&f.cr)crawl=true}}
   const pw=(f,j,a)=>(.45+.75*q[j])*(1+.42*sq[j])*(a?.72+(f.st.pow+f.st.tec)*.02:.76+(f.st.flex+f.st.pow)*.018)*(.6+.4*f.sta/100);
-  let ap=pw(A,b.i,1)*(.93+D.dmg[s.part]*.006)*(A.def.fav===b.k0?1.1:1)*(1.13+b.at*.03),dp=pw(D,1-b.i,0)*(crawl?.7:1)*(1+(1-D.dmg[s.part]/100)*(b.at?.10:0));if(b.st>14)ap*=Math.max(.4,1-(b.st-14)*.06); // a stage that goes nowhere burns the attacker out
-  b.p+=(ap-dp)*.36*dt;if(b.st<HOLD_MIN)b.p=clamp(b.p,.02,.99);A.use((1.6+sq[b.i]*6)*dt);D.use((2+sq[1-b.i]*6.5)*(s.drain||1)*dt);D.dmg[s.part]=clamp(D.dmg[s.part]+(.32+b.p*.55)*(1+b.at*.2)*dt,0,100);
+  let ap=pw(A,b.i,1)*(.93+hurt(D,s)*.006)*(A.def.fav===b.k0?1.1:1)*(1.13+b.at*.03),dp=pw(D,1-b.i,0)*(crawl?.7:1)*(1+(1-hurt(D,s)/100)*(b.at?.10:0));if(b.st>14)ap*=Math.max(.4,1-(b.st-14)*.06); // a stage that goes nowhere burns the attacker out
+  b.p+=(ap-dp)*.36*dt;if(b.st<HOLD_MIN)b.p=clamp(b.p,.02,.99);A.use((1.6+sq[b.i]*6)*dt);D.use((2+sq[1-b.i]*6.5)*(s.drain||1)*dt);for(const q of s.part2?[s.part,s.part2]:[s.part])D.dmg[q]=clamp(D.dmg[q]+(.32+b.p*.55)*(1+b.at*.2)*(s.part2?.75:1)*dt,0,100);
   A.a.shake=.5+sq[b.i]*.9;D.a.shake=.8+sq[1-b.i]*1.1+b.p*.8+b.at*.15;A.a.red=lerp(A.a.red,.15+sq[b.i]*.3,dt);D.a.red=lerp(D.a.red,clamp((s.part==='head'?.75:.4)*(b.at+b.p)/b.n*1.5,0,1.1),dt*1.5);this.hype=lerp(this.hype,.35+(b.at+b.p)/b.n*.65,dt*.8);b.crawl=crawl;
   if(b.p>.8&&!b.near&&b.at+1>=this.tapAt()){b.near=true;A.pts+=2;Snd.cheer()}
   if(crawl){const ax=Math.abs(this.po[0])>Math.abs(this.po[2])?0:2,sg=this.po[ax]>=0?1:-1;this.po[ax]+=sg*(G.flat?.07:.17)*dt;for(const f of this.f)f.a.o=this.po;D.use(3*dt)}
@@ -105,7 +107,7 @@ class Match{
  // ---- CPU
  ai(i,dt){const f=this.f[i],g=this.f[1-i];f.think-=dt;if(f.think>0||f.lock>0||this.cool>0)return;f.think=rnd(.9,2.3)-f.lvl*.13;
   if(this.state==='hold'){const A=this.actions(i),top=i===this.top,K=Object.keys(A);if(this.o.tut&&Math.random()<.6)return;if(f.sta<14&&Math.random()<.7)return;let best=null,bw=-1;const all=PARTS.reduce((s,p)=>s+g.dmg[p],0);
-   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+g.dmg[SUBS[a.sub].part]*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
+   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+hurt(g,SUBS[a.sub])*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
    if(best)this.attempt(i,best)}
   else if(this.state==='free'){f.block=Math.random()<.18+(f.sta<35?.35:0);f.mv=Math.random()<.35?pick([-1,1]):0;f.think=rnd(.35,.9)}}
  freeTick(dt,h){const d=V.dist(this.f[0].a.o,this.f[1].a.o);
