@@ -77,8 +77,8 @@ function heelShoe(X,leg){const toeBox=[ell([X+.006,-.040,.119],[.0425,.0235,.041
   if(x>X)e=Math.min(e,Math.max(d-.0072,Math.abs(ys)-.0085,Math.abs(z+.004)-.0085));
   return Math.max(e,FLOOR-y)}}
 // Slim torso for the women: narrow waist, soft ribcage, no carved muscle. Hips and legs are built separately. Rows: height, centre x, centre z, half width, front, back.
-const torsoF=()=>[loft([[1.47,0,-.022,.095,.045,.056],[1.43,0,-.020,.116,.058,.070],[1.38,0,-.018,.1255,.072,.080],[1.32,0,-.014,.1235,.076,.077],[1.26,0,-.008,.1110,.072,.067],[1.20,0,-.003,.0965,.067,.058],[1.15,0,0,.0880,.0645,.053],[1.11,0,0,.0865,.0645,.053],[1.075,0,-.001,.0945,.068,.060],[1.04,0,-.002,.1100,.072,.071],[1.00,0,-.002,.1265,.077,.082],[.96,0,-.002,.140,.080,.089]],.04),
- ell([.053,1.336,.049],[.067,.058,.046],.045)];
+const torsoF=()=>[loft([[1.485,0,-.022,.080,.047,.052],[1.465,0,-.021,.100,.058,.060],[1.43,0,-.020,.1175,.069,.070],[1.38,0,-.018,.1265,.077,.080],[1.32,0,-.014,.1250,.077,.077],[1.26,0,-.008,.1155,.074,.069],[1.20,0,-.003,.1060,.070,.061],[1.15,0,0,.1005,.0675,.056],[1.11,0,0,.0995,.0675,.056],[1.075,0,-.001,.1045,.070,.062],[1.04,0,-.002,.1150,.073,.072],[1.00,0,-.002,.1280,.077,.082],[.96,0,-.002,.140,.080,.089]],.03),
+ ell([.057,1.316,.064],[.0600,.0585,.0580],.026),ell([.052,1.352,.046],[.050,.052,.040],.040)]; // rounded bust with a gentle slope running into a flat upper chest
 function bodyPrims(o,J){const b=o.bulk,F=o.fem,L=(F?.845:1.08)*(.8+.2*b),TH=o.thigh||1,Q0=(F?.98:1.06)*(.75+.25*b)*TH,w=F?.86:.9+.1*b,m=o.mus*(F?.80:1),P=[],k=.013,soft=o.soft||0;
  const sh=J[B.uaL],el=J[B.faL],wr=J[B.haL],hp=J[B.thL],kn=J[B.shL],an=J[B.ftL],A=(t,f,u=0)=>[sh[0]+ARMD[0]*t-ARMD[1]*u*L,sh[1]+ARMD[1]*t+ARMD[0]*u*L,sh[2]+f*L],S=(x,y,z)=>[sh[0]+x*L,sh[1]+y*L,sh[2]+z*L];
  // frame
@@ -88,7 +88,7 @@ function bodyPrims(o,J){const b=o.bulk,F=o.fem,L=(F?.845:1.08)*(.8+.2*b),TH=o.th
   rc([0,1.43,-.025],[0,1.6,-.012],F?.0375:.061*(.85+.15*b),F?.0345:.056*(.85+.15*b),.045),rc([.03,1.525,-.035],[sh[0]*(F?.80:.84),F?1.452:1.458,-.028],(F?.030:.042)*m*(.6+.4*b),(F?.036:.042)*L,.045));
  // chest
  if(!F)P.push(ell([.074*w,1.36,.06*w],[.082*w,.056,.044*w*m],.016),rc([.112*w,1.378,.052],[sh[0]-.012,1.408,.02],.032*L,.028*L,.026));
- P.push(rc([.016,1.449,.034],[sh[0]*.93,1.47,-.002],.0095,.0085,.013));
+ if(F)P.push(rc([.018,1.452,.034],[sh[0]*.86,1.462,.006],.0070,.0065,.030),ell([.105,1.425,.012],[.045,.040,.036],.035));else P.push(rc([.016,1.449,.034],[sh[0]*.93,1.47,-.002],.0095,.0085,.013));
  // stomach and sides
  const ab=F?0:1-soft,zf=.076*w+.03*soft;
  if(ab>.1){for(const[y,x,r]of[[1.226,.031,.026],[1.168,.03,.027],[1.108,.028,.027]])P.push(ell([x*(F?.9:w),y,zf-.004+(1.108-y)*-.02],[.029,r,.0125+.0095*ab],.010));P.push(ell([.024,1.04,zf-.002],[.032,.044,.02],.016))}
@@ -238,8 +238,8 @@ function skirt(o,out,J,bf){const N=240,M=24,y0=o.sk0||1.045,y1=o.sk1||.80,base=o
   out.p.push(...p);out.n.push(...n);out.b.push(0,B.thL,B.thR,0);out.w.push(1-t,t*l,t*(1-l),0);out.m.push(5)}
  for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=base+j*N+i,b=base+j*N+(i+1)%N;out.i.push(a,a+N,b,b,a+N,b+N)}}
 // Loose cropped tank: hugs the shoulders and bust, then hangs straight down off them. The neckline, armholes and hem are cut in the shader.
-function tank(o,push,bw,bf){const T=[...torsoF(),ell([0,1.332,.052],[.082,.050,.0505],.05),ell([.070,1.375,-.066],[.054,.064,.027],.035)],yb=1.322,f=(x,y,z)=>{const ax=Math.abs(x),lo=clamp((yb-y)/.15,0,1),a=Math.atan2(x,z),ty=y>yb?y:yb-(yb-y)*.42;let d=sdf(T,ax,ty,z);if(ty>1.32&&ax<.175)d=smin(d,bf(ax,ty,z)+.03*(1-smooth((ty-1.335)/.075)),.02);
-  return d-(.0085+.007*lo+smooth(lo)*(.0045*Math.sin(a*7+1.3)+.0030*Math.sin(a*12-y*9)))};
+function tank(o,push,bw,bf){const T=[...torsoF(),ell([0,1.322,.058],[.040,.046,.0460],.030),ell([.070,1.375,-.066],[.054,.064,.027],.035)],yb=1.322,f=(x,y,z)=>{const ax=Math.abs(x),lo=clamp((yb-y)/.15,0,1),a=Math.atan2(x,z),ty=y>yb?y:yb-(yb-y)*lerp(.80,.62,lo);let d=sdf(T,ax,ty,z);if(ty>1.32&&ax<.175)d=smin(d,bf(ax,ty,z)+.03*(1-smooth((ty-1.335)/.075)),.02);
+  return d-(.0070+.0095*smooth(lo)+smooth(lo)*(.0045*Math.sin(a*7+1.3)+.0030*Math.sin(a*12-y*9)))};
  const g=nets(f,[-.19,1.150,-.17],[.19,1.545,.17],.0062);push(f,g.P,g.I,7,p=>bw([p[0],p[1]<1.30?lerp(p[1],1.30,.5):p[1],p[2]]),null,.004)}
 function buildBody(o){const J=makeSkel(o),out={p:[],n:[],b:[],w:[],m:[],i:[]};
  const push=(f,P,I,mat,bw,map,e=.0025)=>{const base=out.p.length/3;for(let k=0;k<P.length;k+=3){const x=P[k],y=P[k+1],z=P[k+2],c=f(x,y,z);

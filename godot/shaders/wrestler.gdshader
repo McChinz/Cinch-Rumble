@@ -161,7 +161,7 @@ void fragment(){vec3 r=v_rest;vec3 n=normalize(v_nrm);vec3 v=normalize(CAMERA_PO
   if(cloth<0.5)al=mix(al,al*vec3(1.08,0.84,0.8),0.35*ns(r*60.0));}
  else if(v_mat>6.5){ // loose cropped tank: cut the neck, armholes and hem out of the cloth
   bool inside=dot(n,v)<0.0;if(inside)n=-n;float fr=smoothstep(-0.03,0.0,r.z),q=ax/0.066,yn=mix(1.440,1.392,fr)+q*q*q*q*mix(0.05,0.10,fr),xa=0.110+0.055*(1.0-smoothstep(1.325,1.425,r.y)),dn=(yn-r.y)/sqrt(1.0+pow(4.0*q*q*q*mix(0.05,0.10,fr)/0.066,2.0)),da=(xa-ax)*0.75,dh=r.y-(1.168+0.004*sin(atan(r.x,r.z)*3.0));
-  float e=min(min(dn,da),dh);if(e<0.0)discard;al=vec3(0.016,0.016,0.018)*(0.85+0.3*ns(r*70.0));cloth=0.51;ro=0.86;shn=-0.55;
+  float e=min(min(dn,da),dh);if(e<0.0)discard;al=vec3(0.026,0.026,0.029)*(0.85+0.3*ns(r*70.0));cloth=0.51;ro=0.66;shn=0.10;
   h=(ns(vec3(r.x*24.0,r.y*9.0,r.z*24.0))-0.5)*0.0040*smoothstep(1.36,1.24,r.y)+(ns(vec3(r.x*16.0+r.y*22.0,r.y*30.0,r.z*16.0))-0.5)*0.0016;h-=0.0006*g(e,0.0085,0.0010);h+=0.0005*smoothstep(0.0085,0.0070,e);if(inside)al*=0.5;}
  else if(v_mat>5.5){ // patent Mary Janes
   float bx=ax-uArm.w;al=vec3(0.011,0.010,0.012);cloth=1.0;ro=0.15;float so=smoothstep(-0.069,-0.079,r.y);al=mix(al,vec3(0.024),so);ro=mix(ro,0.55,so);
