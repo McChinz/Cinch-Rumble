@@ -118,7 +118,7 @@ func limb(k: String, t: Vector3, pole: Vector3, flat: float) -> void:
 	if arm:
 		q[c] = q[b]
 		var i := 0 if k[0] == "l" else 1
-		open_hand[i] = smoothstep(0.0, 1.0, (flat - .35) / .4)
+		open_hand[i] = smoothstep(0.0, 1.0, (absf(flat) - .35) / .4)
 		if flat > 0: # palm down, fingers forward
 			var sx := -1.0 if i else 1.0
 			var up := q[CHE] * Vector3.UP
@@ -126,6 +126,13 @@ func limb(k: String, t: Vector3, pole: Vector3, flat: float) -> void:
 			var F := Vector3(up.x + d2.x * .35, 0, up.z + d2.z * .35).normalized()
 			var ad := ARMD.normalized()
 			q[c] = q[b].slerp(dn(F, Vector3.DOWN) * dn(Vector3(ad.x * sx, ad.y, 0), Vector3(ad.y * sx, -ad.x, 0)).inverse(), flat)
+		elif flat < 0: # a relaxed open hand, palm up, straight on from the forearm
+			var sx := -1.0 if i else 1.0
+			var d2 := (w[c] - w[b]).normalized()
+			var F := Vector3(d2.x, d2.y * .5, d2.z).normalized()
+			var N := (Vector3.UP - F * F.y).normalized()
+			var ad := ARMD.normalized()
+			q[c] = q[b].slerp(dn(F, N) * dn(Vector3(ad.x * sx, ad.y, 0), Vector3(ad.y * sx, -ad.x, 0)).inverse(), -flat)
 		q[25 + i] = q[c]
 		w[25 + i] = w[c]
 	else:

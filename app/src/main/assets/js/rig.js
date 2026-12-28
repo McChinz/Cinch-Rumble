@@ -21,8 +21,10 @@ class Rig{
   const cy=w[a][1]+d[1]*l1*ca,rr=l1*sa,mn=(k[1]==='a'?.04:.062)*s;if(rr>1e-4&&cy+rr*m[1]<mn){const am=Math.hypot(m[1],n[1])||1e-6,p0=Math.atan2(n[1],m[1]),c=clamp((mn-cy)/(rr*am),-1,1),o=Math.acos(c),w1=x=>Math.atan2(Math.sin(x),Math.cos(x)),a1=w1(p0+o),a2=w1(p0-o),f=Math.abs(a1)<Math.abs(a2)?a1:a2,C=Math.cos(f),Z=Math.sin(f),m2=V.add(V.mul(m,C),V.mul(n,Z));n=V.add(V.mul(n,C),V.mul(m,-Z));m=m2}
   w[b]=V.add(w[a],V.add(V.mul(d,l1*ca),V.mul(m,l1*sa)));w[c]=V.mad(w[a],d,L);
   const d1=V.norm(V.sub(w[b],w[a])),d2=V.norm(V.sub(w[c],w[b]));q[a]=Q.mul(colsQ(d1,n),R.q1);q[b]=Q.mul(colsQ(d2,n),R.q2);
-  if(k[1]==='a'){q[c]=q[b];const i=k[0]==='l'?0:1,e=(this.op=this.op||[0,0])[i]=smooth((flat-.35)/.4);
+  if(k[1]==='a'){q[c]=q[b];const i=k[0]==='l'?0:1,e=(this.op=this.op||[0,0])[i]=smooth((Math.abs(flat)-.35)/.4);
    if(flat>0){const sx=i?-1:1,up=Q.rot(q[2],[0,1,0]),F=V.norm([up[0]+sx*.0+d2[0]*.35,0,up[2]+d2[2]*.35]);q[c]=Q.slerp(q[b],Q.mul(colsQ(F,[0,-1,0]),Q.conj(colsQ([ARMD[0]*sx,ARMD[1],0],[ARMD[1]*sx,-ARMD[0],0]))),flat)}
+   // negative: a relaxed open hand, palm up, straight on from the forearm
+   else if(flat<0){const sx=i?-1:1,F=V.norm([d2[0],d2[1]*.5,d2[2]]),N=V.norm(V.mad([0,1,0],F,-F[1]));q[c]=Q.slerp(q[b],Q.mul(colsQ(F,N),Q.conj(colsQ([ARMD[0]*sx,ARMD[1],0],[ARMD[1]*sx,-ARMD[0],0]))),-flat)}
    q[25+i]=q[c];w[25+i]=w[c]}
   else{let r=Q.mul(q[b],Q.axis([1,0,0],this.point*D2R));if(flat>0){let f=Q.rot(q[b],[0,0,1]);f=V.norm([f[0],0,f[2]]);r=Q.slerp(r,Q.look([0,1,0],f),flat)}q[c]=r}}
  // long hair: a two-link chain with gravity that slides over the head, neck, back and mat
