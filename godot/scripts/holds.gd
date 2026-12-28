@@ -14,7 +14,7 @@ const LIST := [
 	{name = "Mat return", kind = "Throw", steps = [["rear", .3, .5], ["rearLift", .42, 0.0], ["ride", .3, 0]], cam = [1.35, 4.8, .2, .7]},
 	{name = "Guillotine choke", kind = "Submission", steps = [["clinch", .3, .4], ["guillotine", .6, 2.6, 0], ["guillotine", .5, 2.6, .5], ["guillotine", .5, 0, 1]], cam = [1.2, 4.1, .17, .98]},
 	{name = "Figure four choke", kind = "Submission", steps = [["guard", .3, .4], ["tri1", .6, 4.0, .6], ["triangle", .6, 0, 1]], cam = [-.6, 2.5, .5, .36]},
-	{name = "Straight headscissor", kind = "Submission", steps = [["guard", .3, .3], ["tri1", .6, 3.4, .6], ["triangle", .6, 3.4, 1], ["triOpen", .42, 0.0], ["triKick", .38, .06], ["scissor", .5, 3.8, .3], ["scFlat", .8, 0, 1]], cam = [-1.0, 2.85, .3, .52]},
+	{name = "Straight headscissor", kind = "Submission", steps = [["guard", .3, .3], ["tri1", .6, 3.4, .6], ["triangle", .6, 3.4, 1], ["triOpen", .42, 0.0], ["triKick", .38, .06], ["scissor", .5, 3.8, .5], ["scFlat", .8, 0, 1]], cam = [-1.0, 2.85, .3, .52]},
 	{name = "Side headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triRoll", .5, .05], ["sidescissor", .55, 2.6, 0], ["sidescissor", .5, 2.6, .5], ["sidescissor", .5, 0, 1]], cam = [-.95, 2.75, .42, .3]},
 	{name = "Octopus bar", kind = "Submission", steps = [["guard", .3, .4], ["octopus", .6, 2.6, 0], ["octopus", .5, 2.6, .5], ["octopus", .5, 0, 1]], cam = [-1.75, 2.75, .5, .38]},
 	{name = "Cross armbar", kind = "Submission", steps = [["mount", .3, .4], ["armbar", .6, 2.6, 0], ["armbar", .5, 2.6, .5], ["armbar", .5, 0, 1]], cam = [-.75, 2.55, .4, .36]},

@@ -146,8 +146,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		if lo.has(L) and slack > .001:
 			tg += _qy * (v3(lo[L]) * slack)
 		if P.get("tug", "") == L: # hauling the foot back
-			tg += _qy * Vector3(.01, .025, .055) * hv
-		if not T[0][0] is String and fl == 0 and not (P.has("calm") and L in P.calm):
+			tg += _qy * Vector3(.004, .012, .024) * hv
+		if not T[0][0] is String and fl == 0 and not (P.has("lock") and L[1] == "l") and not (P.has("calm") and L in P.calm):
 			var i := L.unicode_at(0) + L.unicode_at(1) * 3
 			tg += Vector3(n.call(14, i) * .03, absf(n.call(12, i * 2)) * .035, n.call(16, i * 3) * .03)
 		if L[1] == "l":
@@ -157,8 +157,17 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			var st := minf(1, v.length() / 1.2)
 			tg += v.normalized() * sin(ph) * .2 * st
 			tg.y += maxf(0, cos(ph)) * .09 * st
-		if P.has("sq") and slot == "a" and L == "ll": # stiffening the legs closes the thighs
-			tg += _qy * Vector3(0, .030, -.030) * qv
+		# crossed legs work as one: the knees keep a set distance and flex up and down together, however hard the fighter strains
+		if P.has("lock") and L[1] == "l":
+			var lx: float = P.lock[0] + P.lock[1] * slack
+			var ly: float = P.lock[2] * (.35 + .65 * (1 - qv))
+			var h := Vector2(lx, ly).length() * s
+			var l1: float = rig.rest.ll.l1 * s
+			var l2: float = rig.rest.ll.l2 * s
+			pl = _qy * Vector3(-lx if L == "ll" else lx, ly, 0)
+			if L == "ll":
+				var hip: Vector3 = rig.w[11]
+				tg = hip + (tg - hip).normalized() * (sqrt(l1 * l1 - h * h) + sqrt(l2 * l2 - h * h))
 		if P.has("pull") and slot == "d" and L == "ra":
 			tg += _qy * Vector3(.03, .05, .05) * hv
 		if F:

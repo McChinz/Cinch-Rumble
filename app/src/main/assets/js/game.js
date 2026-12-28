@@ -73,7 +73,7 @@ class Match{
   if(d>0){this.say(g.m||'TIGHTER',1.4,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.16);this.shake=.3;this.buzz(50);D.use(5);D.a.shake=2;if(g.flat){Snd.slam(.6);this.shake=.6;this.buzz(120)}}else{this.say('SLIPPING',1,b.i?'b':'r');Snd.good()}}
  subTick(dt,h){const b=this.sub,A=this.f[b.i],D=this.f[1-b.i],G=b.G[b.at],k=clamp(dt*2.2,0,1);let s=b.s;b.t+=dt;
   // the grip tightens with the stage and with the pressure inside it
-  const gt=b.k0==='triangle'?(G.pose==='scissor'?b.p*.8:.4+b.p*.6):clamp((b.at+b.p*.9)/(b.n-.1),0,1);for(const f of this.f)f.a.grip=lerp(f.a.grip===undefined?1:f.a.grip,gt,k);
+  const gt=b.k0==='triangle'?(G.pose==='scissor'?.3+b.p*.7:.4+b.p*.6):clamp((b.at+b.p*.9)/(b.n-.1),0,1);for(const f of this.f)f.a.grip=lerp(f.a.grip===undefined?1:f.a.grip,gt,k);
   if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[1];if(!b.chain.length){Snd.grab();this.shake=.25;this.buzz(40)}}return}
   b.st+=dt;const hot=.75+b.p*.5+b.at*.12;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
   const q=[0,0],sq=[0,0];let crawl=false;

@@ -24,11 +24,13 @@ function animatePair(A,D,dt,time){
 const C={p:S.p,q:S.q,s:S.s,h:S.h};
    for(const L of['ll','rl','la','ra']){const T=P[L];let t=resolveTarget(T,f,o,X,Xd),pl=Xd(T[1]),fl=T[2]||0;
     if(lo[L]&&sl>.001)t=V.add(t,Xd(V.mul(lo[L],sl)));
-    if(P.tug===L)t=V.add(t,Xd([.01*hv,.025*hv,.055*hv])); // hauling the foot back
-    if(typeof T[0][0]==='number'&&!fl&&!(P.calm&&P.calm.includes(L))){const i=L.charCodeAt(0)+L.charCodeAt(1)*3;t=V.add(t,[N(14,i)*.03,Math.abs(N(12,i*2))*.035,N(16,i*3)*.03])}
+    if(P.tug===L)t=V.add(t,Xd([.004*hv,.012*hv,.024*hv])); // hauling the foot back
+    if(typeof T[0][0]==='number'&&!fl&&!(P.lock&&L[1]==='l')&&!(P.calm&&P.calm.includes(L))){const i=L.charCodeAt(0)+L.charCodeAt(1)*3;t=V.add(t,[N(14,i)*.03,Math.abs(N(12,i*2))*.035,N(16,i*3)*.03])}
     if(fl&&L[1]==='l')t=[t[0],t[1]+f.body.heel*fl*s,t[2]];
     if(fl&&L[1]==='l'&&V.len(f.v)>.05){const ph=f.walk+(L==='ll'?0:Math.PI),sp=Math.min(1,V.len(f.v)/1.2);t=V.add(t,V.mul(V.norm(f.v),Math.sin(ph)*.2*sp));t[1]+=Math.max(0,Math.cos(ph))*.09*sp}
-    if(P.sq&&f.slot==='a'&&L==='ll')t=V.add(t,Xd([0,.030*qv,-.030*qv])); // stiffening the legs closes the thighs
+    // crossed legs work as one: the knees keep a set distance and flex up and down together, however hard the fighter strains
+    if(P.lock&&L[1]==='l'){const x=P.lock[0]+(P.lock[1]||0)*sl,v=P.lock[2]*(.35+.65*(1-qv)),h=Math.hypot(x,v)*s,b=f.rig.rest.ll,l1=b.l1*s,l2=b.l2*s;pl=Xd([L==='ll'?-x:x,v,0]);
+     if(L==='ll'){const hp=f.rig.w[11];t=V.mad(hp,V.norm(V.sub(t,hp)),Math.sqrt(l1*l1-h*h)+Math.sqrt(l2*l2-h*h))}}
     if(P.pull&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([.03*hv,.05*hv,.05*hv]));
     if(F){t=V.lerp(F[L][0],t,e);pl=V.lerp(F[L][1],pl,e);fl=lerp(F[L][2],fl,e)}
     t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];f.rig.limb(L,t,pl,fl);
