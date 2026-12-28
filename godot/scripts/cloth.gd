@@ -128,6 +128,12 @@ func update(dt: float, other: Rig) -> void:
 	if n < 1:
 		return
 	_acc -= n / 60.0
+	if drape > 2: # face down with straight legs: keep returning to the natural shape, so it can never stay flipped up
+		var m := 1.0 - pow(.86, n)
+		for k in range(CN, COUNT):
+			var d := (_at(k) - p[k]) * m
+			p[k] += d
+			q[k] += d
 	var top := PackedVector3Array()
 	for i in CN:
 		top.append(_at(i))
