@@ -12,8 +12,8 @@ varying vec3 v_tan;varying vec3 v_surf; // tangent for hair; (skin, hair, shine*
 vec3 cp(int i,int j){i=(i+64)&31;if(j<0)return 2.0*texelFetch(uCl,ivec2(i,0),0).xyz-texelFetch(uCl,ivec2(i,1),0).xyz;if(j>6)return 2.0*texelFetch(uCl,ivec2(i,6),0).xyz-texelFetch(uCl,ivec2(i,5),0).xyz;return texelFetch(uCl,ivec2(i,j),0).xyz;}
 vec4 cr(float t){return 0.5*vec4(((2.0-t)*t-1.0)*t,(3.0*t-5.0)*t*t+2.0,((4.0-3.0*t)*t+1.0)*t,(t-1.0)*t*t);}
 vec4 cd(float t){return 0.5*vec4((4.0-3.0*t)*t-1.0,(9.0*t-10.0)*t,(8.0-9.0*t)*t+1.0,(3.0*t-2.0)*t);}
-vec3 clothAt(vec4 c,out vec3 n){int i=int(floor(c.x)),j=min(int(floor(c.y)),5);float b=c.y-float(j);vec4 A=cr(fract(c.x)),D=cd(fract(c.x)),E=cr(b),F=cd(b);vec3 p=vec3(0.0),U=p,W=p;
- for(int y=0;y<4;y++){vec3 q=vec3(0.0),d=q;for(int x=0;x<4;x++){vec3 k=cp(i+x-1,j+y-1);q+=k*A[x];d+=k*D[x];}p+=q*E[y];U+=d*E[y];W+=q*F[y];}
+vec3 clothAt(vec4 c,out vec3 n){int i=int(floor(c.x)),j=min(int(floor(c.y)),5);float b=c.y-float(j);vec4 A=cr(fract(c.x)),D=cd(fract(c.x)),EE=cr(b),F=cd(b);vec3 p=vec3(0.0),U=p,W=p;
+ for(int y=0;y<4;y++){vec3 q=vec3(0.0),d=q;for(int x=0;x<4;x++){vec3 k=cp(i+x-1,j+y-1);q+=k*A[x];d+=k*D[x];}p+=q*EE[y];U+=d*EE[y];W+=q*F[y];}
  n=normalize(cross(W,U)+0.000000001);p+=n*(c.z+0.004)*uClS;n=normalize(cross(W,U+n*c.w*uClS)+0.000000001);return p;}
 void vertex(){
  v_rest=CUSTOM0.xyz;v_mat=CUSTOM1.x;vec3 a=v_rest;

@@ -239,6 +239,8 @@ func _pull(t: int, A: PackedInt32Array, B: PackedInt32Array, R: PackedFloat32Arr
 			p[b] -= d
 
 func _collide(S: Array) -> void:
+	var hit := PackedByteArray()
+	hit.resize(COUNT)
 	for z in range(S.size() - 1, -1, -1):
 		var c: Array = S[z]
 		var a: Vector3 = c[0]
@@ -258,8 +260,11 @@ func _collide(S: Array) -> void:
 				l = maxf(sqrt(l), 1e-6)
 				var n := p[k] + d * ((r - l) / l)
 				p[k] = n
+				hit[k] += 1
 				q[k] = q[k].lerp(n - va - dv * t, .35) # friction: ride along with what it touches
 	for k in range(CN, COUNT):
+		if hit[k] > 1: # pinched between two bodies: stay put instead of buzzing
+			q[k] = q[k].lerp(p[k], .7)
 		if p[k].y < .014:
 			p[k].y = .014
 			q[k].x = lerpf(q[k].x, p[k].x, .5)

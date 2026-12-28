@@ -71,10 +71,12 @@ class Cloth{
     const wa=a<32?0:b<32?1:.5,wb=1-wa;e/=l;dx*=e;dy*=e;dz*=e;if(wa){p[x]+=dx*wa;p[x+1]+=dy*wa;p[x+2]+=dz*wa}if(wb&&b>=32){p[y]-=dx*wb;p[y+1]-=dy*wb;p[y+2]-=dz*wb}}
    for(let k=32;k<n;k++){const x=k*3,y=(k&31)*3,dx=p[x]-p[y],dy=p[x+1]-p[y+1],dz=p[x+2]-p[y+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz);if(l>reach[k]){const m=reach[k]/l;p[x]=p[y]+dx*m;p[x+1]=p[y+1]+dy*m;p[x+2]=p[y+2]+dz*m}}
    if(it===2||it===5)this.collide(S)}}
- collide(S){const{p,q,n}=this;for(let z=S.length-1;z>=0;z--){const[a,b,ra,rb,a0,b0]=S[z],ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2],L=ex*ex+ey*ey+ez*ez||1e-9;
+ collide(S){const{p,q,n}=this,hit=this.hit||(this.hit=new Uint8Array(n));hit.fill(0);for(let z=S.length-1;z>=0;z--){const[a,b,ra,rb,a0,b0]=S[z],ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2],L=ex*ex+ey*ey+ez*ez||1e-9;
    for(let k=32;k<n;k++){const x=k*3,px=p[x]-a[0],py=p[x+1]-a[1],pz=p[x+2]-a[2];let t=(px*ex+py*ey+pz*ez)/L;t=t<0?0:t>1?1:t;const dx=px-ex*t,dy=py-ey*t,dz=pz-ez*t,r=ra+(rb-ra)*t,d2=dx*dx+dy*dy+dz*dz;if(d2>=r*r)continue;const d=Math.sqrt(d2)||1e-6,m=(r-d)/d;
-    p[x]+=dx*m;p[x+1]+=dy*m;p[x+2]+=dz*m;
+    p[x]+=dx*m;p[x+1]+=dy*m;p[x+2]+=dz*m;hit[k]++;
     // friction: ride along with the surface it touches
     for(let c=0;c<3;c++){const sv=(a[c]+(b[c]-a[c])*t)-(a0[c]+(b0[c]-a0[c])*t);q[x+c]+=(p[x+c]-sv-q[x+c])*.35}}}
+  // cloth pinched between two bodies stays put instead of buzzing
+  for(let k=32;k<n;k++)if(hit[k]>1){const x=k*3;for(let c=x;c<x+3;c++)q[c]+=(p[c]-q[c])*.7}
   for(let k=32;k<n;k++){const x=k*3;if(p[x+1]<.014){p[x+1]=.014;q[x]+=(p[x]-q[x])*.5;q[x+2]+=(p[x+2]-q[x+2])*.5}}}
 }

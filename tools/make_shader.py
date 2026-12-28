@@ -60,5 +60,5 @@ void light(){
   SPECULAR_LIGHT+=(ggx(nh,a)*0.75+ggx(nh,a*2.2)*0.6)*f0*0.27*max(nl,0.0)*s*(1.0+uSweat*v_surf.x)*(1.0+v_surf.z*1.6)*k;}
 }
 '''
-c0=s.index('vec3 cp(int i');cl=s[c0:s.index('mat3x4 bone()')].replace('1e-9','0.000000001');head=head.replace('@CLOTH@',num(cl))
+c0=s.index('vec3 cp(int i');cl=s[c0:s.index('mat3x4 bone()')].replace('1e-9','0.000000001');cl=re.sub(r'\bE\b','EE',cl);head=head.replace('@CLOTH@',num(cl))
 open(R+'/godot/shaders/wrestler.gdshader','w').write(head+src+tail);print('shader written',len(head+src+tail))
