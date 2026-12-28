@@ -11,7 +11,7 @@ class Rig{
  pt(i,off){return V.add(this.w[i],Q.rot(this.q[i],V.mul(off,this.s)))}
  torso(S){const{J,s,q,w}=this,ch=(p,c,r,cut=0)=>{q[c]=Q.mul(q[p],r);const o=V.sub(J[c],J[p]);o[1]-=cut;w[c]=V.add(w[p],Q.rot(q[p],V.mul(o,s)))};
   w[0]=S.p;q[0]=S.q;const e=(a,k)=>Q.mul(Q.mul(Q.axis([0,1,0],a[2]*D2R*k),Q.axis([0,0,1],a[1]*D2R*k)),Q.axis([1,0,0],a[0]*D2R*k));
-  ch(0,1,e(S.s,.5));ch(1,2,e(S.s,.5));ch(2,3,e(S.h,.45),this.nk*.42);ch(3,4,e(S.h,.55),this.nk*.58);
+  ch(0,1,e(S.s,.5));ch(1,2,e(S.s,.5));ch(2,3,e(S.h,.45),0);ch(3,4,e(S.h,.55),0);
   for(const k in LIMB){const[a]=LIMB[k],p=k[1]==='a'?2:0;w[a]=V.add(w[p],Q.rot(q[p],V.mul(V.sub(J[a],J[p]),s)))}}
  limb(k,t,pole,flat){const[a,b,c]=LIMB[k],{q,w,s}=this,R=this.rest[k],l1=R.l1*s,l2=R.l2*s;let d=V.sub(t,w[a]),L=V.len(d);d=V.norm(d);
   if(k[1]==='a'){const pull=clamp((L-(l1+l2)*.97),0,.06);w[a]=V.mad(w[a],d,pull);L-=pull}

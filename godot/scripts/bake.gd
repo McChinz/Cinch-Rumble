@@ -30,13 +30,14 @@ const RGB := Mesh.ARRAY_CUSTOM_RGB_FLOAT
 static func wrestler(name: String) -> ArrayMesh:
 	var d := read(name)
 	var pos := floats(d, d.nv * 3)
+	var paint := floats(d, d.nv * 3)
 	var a := []
 	a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = vec3s(pos)
 	a[Mesh.ARRAY_NORMAL] = vec3s(floats(d, d.nv * 3))
 	a[Mesh.ARRAY_BONES] = ints(d, d.nv * 4)
 	a[Mesh.ARRAY_WEIGHTS] = floats(d, d.nv * 4)
-	a[Mesh.ARRAY_CUSTOM0] = pos # unposed position: the outfits are painted in this space
+	a[Mesh.ARRAY_CUSTOM0] = paint # unposed position: the outfits are painted in this space
 	a[Mesh.ARRAY_CUSTOM1] = floats(d, d.nv) # material: 0 body 1 head 2 hands 3 hair 4 loose hair 5 skirt 6 shoes
 	a[Mesh.ARRAY_INDEX] = ints(d, d.ni)
 	var m := ArrayMesh.new()

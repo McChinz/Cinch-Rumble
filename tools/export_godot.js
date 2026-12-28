@@ -12,7 +12,7 @@ const n=await p.evaluate(()=>ROSTER.length),info=[];
 for(let i=0;i<n;i++){const r=await p.evaluate(i=>{const f=ROSTER[i],m=getBody(f),q=a=>Float32Array.from(a,v=>Math.round(v*65536)/65536),I=Int32Array.from(m.i);
   for(let k=0;k<I.length;k+=3){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t} // Godot front faces are clockwise
   const w=[];for(let k=0;k<m.w.length;k+=4){const a=m.w.slice(k,k+4).map(v=>Math.round(v*255));a[0]+=255-a.reduce((s,v)=>s+v,0);w.push(...a.map(v=>v/255))}
-  const {_mesh,...def}=f;return{nv:m.p.length/3,ni:I.length,parts:[enc(q(m.p)),enc(Float32Array.from(m.n,v=>Math.round(v*4096)/4096)),enc(Int32Array.from(m.b)),enc(Float32Array.from(w)),enc(Float32Array.from(m.m)),enc(I)],def:{...def,joints:m.J,heel:m.heel,head_scale:m.hs,neck:m.nk}}},i);
+  const {_mesh,...def}=f;return{nv:m.p.length/3,ni:I.length,parts:[enc(q(m.p.map((v,k)=>k%3!==1?v:v-m.nk*(m.m[(k-1)/3]===3||m.m[(k-1)/3]===4?1:clamp((v-1.47)/.115,0,1))))),enc(q(m.p)),enc(Float32Array.from(m.n,v=>Math.round(v*4096)/4096)),enc(Int32Array.from(m.b)),enc(Float32Array.from(w)),enc(Float32Array.from(m.m)),enc(I)],def:{...def,joints:m.J,heel:m.heel,head_scale:m.hs}}},i);
  save(r.def.id,r.nv,r.ni,r.parts);info.push(r.def)}
 fs.writeFileSync(O+'roster.json',JSON.stringify(info,null,1));
 fs.writeFileSync(O+'poses.json',JSON.stringify(await p.evaluate(()=>POSES),null,0).replace(/("[A-Za-z]+":\{"a":)/g,'\n$1'));

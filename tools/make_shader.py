@@ -41,10 +41,10 @@ tail='''
  vec3 hf=normalize(fl+v);v_tan=vec3(0.0);
  if(cloth>1.5){vec3 t=normalize(dFdx(v_pos)*dFdy(r.y)-dFdy(v_pos)*dFdx(r.y)+vec3(0.000000001));t=normalize(cross(n,t));float tf=dot(t,hf);col+=(uHair*0.8+0.05)*pow(max(1.0-tf*tf,0.0),22.0)*0.16*ao;v_tan=(VIEW_MATRIX*vec4(t,0.0)).xyz;}
  else{if(met>0.01){vec3 rf=reflect(-v,n);float env=0.25+1.5*smoothstep(0.1,0.95,rf.y)+0.5*smoothstep(0.55,0.9,abs(rf.x))+0.35*smoothstep(-0.1,0.1,sin(rf.y*9.0+rf.x*5.0));col=mix(col,al*env*0.85*ao,met*0.85);}
-  col+=min(ggx(max(dot(n,hf),0.0),ro*ro),30.0)*mix(mix(0.012,0.05,cloth*uShine),0.03,eyeS)*ao;}
+  col+=min(ggx(max(dot(n,hf),0.0),ro*ro),30.0)*mix(mix(0.012,0.05,cloth*shn),0.03,eyeS)*ao;}
  vec3 L1=normalize(vec3(-0.9,0.35,-0.6));vec3 L2=normalize(vec3(0.9,0.3,-0.5));float fr=pow(clamp(1.0-dot(n,v),0.0,1.0),3.0);
- col+=(vec3(0.55,0.45,1.0)*max(dot(n,L1),0.0)+vec3(0.9,0.4,0.8)*max(dot(n,L2),0.0))*(al*0.30+fr*0.22)*ao*(1.0-eyeS)+halo(n,v)*(al*0.9+(cloth>1.5?0.035:0.16+0.25*cloth*uShine))*ao*(1.0-eyeS);
- v_surf=vec3(sk,cloth>1.5?1.0:0.0,cloth>1.5?0.0:cloth*uShine);
+ col+=(vec3(0.55,0.45,1.0)*max(dot(n,L1),0.0)+vec3(0.9,0.4,0.8)*max(dot(n,L2),0.0))*(al*0.30+fr*(cloth>1.5?0.03:0.22))*ao*(1.0-eyeS)+halo(n,v)*(al*(cloth>1.5?0.45:0.9)+(cloth>1.5?0.012:0.16+0.25*cloth*shn))*ao*(1.0-eyeS);
+ v_surf=vec3(sk,cloth>1.5?1.0:0.0,cloth>1.5?0.0:cloth*shn);
  ALBEDO=al*(1.0-met*0.75);ROUGHNESS=ro;METALLIC=0.0;SPECULAR=0.5;EMISSION=col;NORMAL=normalize((VIEW_MATRIX*vec4(n,0.0)).xyz);
 }
 void light(){

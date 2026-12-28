@@ -16,7 +16,6 @@ var J: Array[Vector3] = [] # rest joints
 var s := 1.0
 var head_scale := 0.92
 var heel := 0.0
-var neck_cut := 0.0 # how much shorter the neck is than in the sculpt
 var q: Array[Quaternion] = []
 var w: Array[Vector3] = []
 var rest := {}
@@ -40,7 +39,6 @@ func _init(def: Dictionary) -> void:
 	s = def.h / 1.8
 	head_scale = def.head_scale
 	heel = def.heel
-	neck_cut = def.neck
 	for j in def.joints:
 		J.append(Vector3(j[0], j[1], j[2]))
 		w.append(J[-1])
@@ -60,17 +58,17 @@ func pt(i: int, off: Vector3) -> Vector3:
 func _bend(a: Vector3, k: float) -> Quaternion:
 	return Quaternion(Vector3.UP, deg_to_rad(a.z) * k) * Quaternion(Vector3.BACK, deg_to_rad(a.y) * k) * Quaternion(Vector3.RIGHT, deg_to_rad(a.x) * k)
 
-func _child(p: int, c: int, r: Quaternion, cut := 0.0) -> void:
+func _child(p: int, c: int, r: Quaternion) -> void:
 	q[c] = q[p] * r
-	w[c] = w[p] + q[p] * ((J[c] - J[p] - Vector3(0, cut, 0)) * s)
+	w[c] = w[p] + q[p] * ((J[c] - J[p]) * s)
 
 func torso(p: Vector3, rot: Quaternion, spine: Vector3, head: Vector3) -> void:
 	w[0] = p
 	q[0] = rot
 	_child(0, 1, _bend(spine, .5))
 	_child(1, 2, _bend(spine, .5))
-	_child(2, 3, _bend(head, .45), neck_cut * .42)
-	_child(3, 4, _bend(head, .55), neck_cut * .58)
+	_child(2, 3, _bend(head, .45))
+	_child(3, 4, _bend(head, .55))
 	for k: String in LIMB:
 		var a: int = LIMB[k][0]
 		var b := CHE if k[1] == "a" else PEL
