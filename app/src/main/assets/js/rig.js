@@ -70,6 +70,9 @@ class Cloth{
  step(S,from,f){const{p,q,n,K,rest,reach}=this,g=this.drape?Q.rot(this.rig.q[0],[0,-.0036*this.drape,0]):[0,0,0];
   for(let i=0;i<32;i++){const a=this.at(i),b=from?V.lerp(from[i],a,f):a;p.set(b,i*3);q.set(b,i*3)}
   for(let k=32;k<n;k++){const x=k*3;let vx=(p[x]-q[x])*.975,vy=(p[x+1]-q[x+1])*.975,vz=(p[x+2]-q[x+2])*.975;const l=Math.hypot(vx,vy,vz);if(l>.07){const m=.07/l;vx*=m;vy*=m;vz*=m}q[x]=p[x];q[x+1]=p[x+1];q[x+2]=p[x+2];p[x]+=vx+g[0];p[x+1]+=vy-.0027+g[1];p[x+2]+=vz+g[2]}
+  if(this.tuck){const W=this.rig.w,s=this.rig.s,q0=this.rig.q[0],C=V.add(W[0],Q.rot(q0,[0,-.075*s,0])),dir=V.norm(V.sub(V.lerp(W[12],W[15],.5),V.lerp(W[11],W[14],.5)));
+   // tuck: the middle of the front and back gathers down between the thighs close to the hips, so an open leg position stays covered
+   for(let k=64;k<n;k++){const rx=rest[k*3]/.075,w=1-rx*rx;if(w<=0)continue;const j=k>>5,t=V.add(V.mad(C,dir,(.02+.015*j)*s),Q.rot(q0,[rest[k*3]*.6*s,0,(rest[k*3+2]>0?.02:-.02)*s])),m=w*Math.min(1,(j-1)/3)*.10*this.tuck,x=k*3;for(let c=0;c<3;c++)p[x+c]+=(t[c]-p[x+c])*m}}
   for(let it=0;it<6;it++){
    for(const[a,b,r,t]of K){const x=a*3,y=b*3;let dx=p[y]-p[x],dy=p[y+1]-p[x+1],dz=p[y+2]-p[x+2];const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let e;
     if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;

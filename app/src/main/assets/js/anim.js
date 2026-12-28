@@ -6,7 +6,7 @@ class Actor{
  set(pose,slot,dur){const k=pose+slot;if(k===this.key)return;this.key=k;this.pose=POSES[pose][slot];this.poseName=pose;this.slot=slot;this.from=this.cur&&JSON.parse(JSON.stringify(this.cur));this.t=0;this.dur=dur||.35}
 }
 // folds the left calf under the thigh by some degrees without moving the thigh: returns the new ankle target and pole
-function foldLeg(g,t,pl,fl,deg){g.limb('ll',t,pl,fl);const h=g.w[11],k=g.w[12],sh=V.sub(g.w[13],k),n=V.norm(V.cross(V.sub(k,h),sh)),e=V.add(k,Q.rot(Q.axis(n,deg*D2R),sh));return[e,V.sub(k,V.lerp(h,e,.5))]}
+function foldLeg(g,t,pl,fl,deg,L='ll'){g.limb(L,t,pl,fl);const i=L==='ll'?11:14,h=g.w[i],k=g.w[i+1],sh=V.sub(g.w[i+2],k),n=V.norm(V.cross(V.sub(k,h),sh)),e=V.add(k,Q.rot(Q.axis(n,deg*D2R),sh));return[e,V.sub(k,V.lerp(h,e,.5))]}
 function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return X(t);let n=t[0],r=O.rig;if(n.startsWith('me:')){r=A.rig;n=n.slice(3);if(n==='che'||n[0]==='t')return V.add(r.w[B[n]],Q.rot(n==='che'?r.q[2]:A.qy,V.mul(t.slice(1),r.s)))}
  return V.add(r.w[B[n]],Xd(t.slice(1)))}
 function animatePair(A,D,dt,time){
@@ -25,6 +25,7 @@ function animatePair(A,D,dt,time){
    if(P.buck){const w=Math.max(0,Math.sin(time*2.3)),b=P.buck*w*w;S.p[1]+=.035*b;if(f.slot==='d'){S.s[0]-=8*b;S.s[1]+=6*P.buck*Math.sin(time*1.7);S.h[2]+=9*P.buck*Math.sin(time*2.9)}} // bridging and squirming underneath, with the top fighter riding it
    if(P.shuf)S.s[2]+=6*P.shuf*Math.sin(time*2.6); // shoulders lean from one hand to the other while the knees are re-planted
    const wr=P.wrench?Math.sin(time*1.6)*P.wrench:0;if(P.wrench){if(f.slot==='a')S.p=V.add(S.p,Xd([.065*wr*s,0,0]));else{S.s[2]+=9*wr;S.h[2]+=10*wr}} // slow side-to-side wrench: hips and legs swing together and drag the trapped head along
+   const rk=P.kick||P.rock?.5-.5*Math.cos(time*1.75):0;if(P.rock&&f.slot==='a')S.s[0]-=P.rock*(rk*2-1); // slow, steady rhythm: the shoulders lean back and forth while the hips stay put
    if(P.press)S.s[0]+=P.press*(1.5+2.5*Math.sin(time*2.3+2)); // heavy, slow pressure
    if(F){S.p=V.lerp(F.p,S.p,e);S.q=Q.slerp(F.q,S.q,e);S.s=V.lerp(F.s,S.s,e);S.h=V.lerp(F.h,S.h,e)}
    S.p[1]=Math.max(S.p[1],.115);f.rig.torso(S);
@@ -43,12 +44,13 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
     // crossed legs work as one: the knees keep a set distance and flex up and down together, however hard the fighter strains
     if(P.lock&&L[1]==='l'){const x=P.lock[0]+(P.lock[1]||0)*sl,v=P.lock[2]*(.35+.65*(1-qv)),h=Math.hypot(x,v)*s,b=f.rig.rest.ll,l1=b.l1*s,l2=b.l2*s;pl=Xd([L==='ll'?-x:x,v,0]);
      if(L==='ll'){const hp=f.rig.w[11];t=V.mad(hp,V.norm(V.sub(t,hp)),Math.sqrt(l1*l1-h*h)+Math.sqrt(l2*l2-h*h))}}
+    if(P.rock&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([-P.rock*(rk*2-1),-.2*P.rock*(rk*2-1),0]));
     if(P.pull&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([.03*hv,.05*hv,.05*hv]));
     if(F){t=V.lerp(F[L][0],t,e);pl=V.lerp(F[L][1],pl,e);fl=lerp(F[L][2],fl,e)}
-    t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];if(L==='ll'&&Math.abs(f.fold)>.05)[t,pl]=foldLeg(f.rig,t,pl,fl,f.fold);f.rig.limb(L,t,pl,fl);
+    t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];if(L==='ll'&&Math.abs(f.fold)>.05)[t,pl]=foldLeg(f.rig,t,pl,fl,f.fold);if(P.kick&&P.kick[L])[t,pl]=foldLeg(f.rig,t,pl,fl,-P.kick[L]*rk*e,L);f.rig.limb(L,t,pl,fl);
     if(to[0]||to[1]||to[2]){const j=LIMB[L][2],qs=f.rig.q;
      // turning a foot out starts at the hip: share the twist along the leg so the ankle doesn't wring
      qs[j-2]=Q.mul(qs[j-2],Q.axis([0,1,0],to[1]*.5*D2R));qs[j-1]=Q.mul(qs[j-1],Q.axis([0,1,0],to[1]*D2R));f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
     if(P.sway===L){const j=LIMB[L][2],w=time*2.1;f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([1,0,0],(-10+15*Math.sin(w))*D2R*e),Q.axis([0,0,1],11*Math.sin(w*.5+.8)*D2R*e)))}}
    f.cur=C}}
- for(const f of[A,D]){f.rig.tail(dt);if(f.cloth)f.cloth.drape=f.pose.drape||0,f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}
+ for(const f of[A,D]){f.rig.tail(dt);if(f.cloth)f.cloth.drape=f.pose.drape||0,f.cloth.tuck=f.pose.tuck||0,f.pose.tuck?f.t>.8&&f.hung!==1&&(f.hung=1,f.cloth.cold=true):f.hung=0,f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}

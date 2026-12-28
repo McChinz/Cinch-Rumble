@@ -14,7 +14,10 @@ var p := PackedVector3Array()
 var q := PackedVector3Array()
 var texture: ImageTexture
 var drape := 0.0 # a light pull towards the feet, so the skirt stays down when its wearer is face down on top of someone
+var tuck := 0.0 # the middle of the front and back gathers down between the thighs, so an open leg position stays covered
 var _pull_down := Vector3.ZERO
+var _tuck_to := PackedVector3Array()
+var _tuck_w := PackedFloat32Array()
 var cost := 0.0 # milliseconds the last update took
 var _img := PackedFloat32Array()
 var _ka: Array[PackedInt32Array] = []
@@ -117,9 +120,32 @@ func _solids(o: Rig) -> Array:
 	_prev = now
 	return out
 
+func _aim_tuck() -> void:
+	_tuck_w.resize(0)
+	if tuck <= 0:
+		return
+	_tuck_w.resize(COUNT)
+	_tuck_to.resize(COUNT)
+	_tuck_w.fill(0)
+	var w := rig.w
+	var c := w[0] + rig.q[0] * Vector3(0, -.075 * rig.s, 0)
+	var dir := (w[12].lerp(w[15], .5) - w[11].lerp(w[14], .5)).normalized()
+	for k in range(64, COUNT):
+		var r := rest[k]
+		var m := 1.0 - (r.x / .075) * (r.x / .075)
+		if m <= 0:
+			continue
+		var j := k >> 5
+		_tuck_to[k] = c + dir * (.02 + .015 * j) * rig.s + rig.q[0] * Vector3(r.x * .6, 0, .02 if r.z > 0 else -.02) * rig.s
+		_tuck_w[k] = m * minf(1, (j - 1) / 3.0) * .10 * tuck
+
+func resettle() -> void:
+	_cold = true
+
 func update(dt: float, other: Rig) -> void:
 	finish()
 	_pull_down = rig.q[0] * Vector3(0, -.0036 * drape, 0)
+	_aim_tuck()
 	if _cold or p[0].distance_to(_at(0)) > .45:
 		_settle(other)
 		return
@@ -209,6 +235,8 @@ func _step(S: Array, top: PackedVector3Array) -> void:
 		v.y -= .0027
 		v += _pull_down
 		p[k] = a + v
+		if _tuck_w.size() and _tuck_w[k] > 0:
+			p[k] += (_tuck_to[k] - p[k]) * _tuck_w[k]
 	for it in PASSES:
 		for t in 5:
 			if t > 2 and it % 2 == 0:

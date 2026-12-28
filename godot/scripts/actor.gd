@@ -5,6 +5,7 @@ extends RefCounted
 static var poses := {}
 const SOLO := ["stand", "block", "taunt", "win", "down", "kneel"]
 
+var _hung := false
 var def: Dictionary
 var rig: Rig
 var pose := {}
@@ -78,6 +79,12 @@ static func animate(A: Actor, D: Actor, dt: float, time: float) -> void:
 		f.rig.tail(dt)
 		if f.cloth:
 			f.cloth.drape = f.pose.get("drape", 0.0)
+			f.cloth.tuck = f.pose.get("tuck", 0.0)
+			if f.cloth.tuck <= 0: # fresh into a hold like this: let the cloth settle once from its natural shape
+				f._hung = false
+			elif f.t > .8 and not f._hung:
+				f._hung = true
+				f.cloth.resettle()
 			f.cloth.update(dt, (D if f == A else A).rig)
 		f._face(dt, time, f == A)
 
@@ -98,12 +105,13 @@ func _swing(dt: float, time: float) -> void:
 		fold += fold_v * dt / n
 
 ## Folds the left calf without moving the thigh: the new ankle target and pole.
-func _fold_leg(tg: Vector3, pl: Vector3, fl: float) -> Array[Vector3]:
-	rig.limb("ll", tg, pl, fl)
-	var h := rig.w[11]
-	var k := rig.w[12]
-	var sh := rig.w[13] - k
-	var e := k + Quaternion((k - h).cross(sh).normalized(), deg_to_rad(fold)) * sh
+func _fold_leg(tg: Vector3, pl: Vector3, fl: float, deg: float, L := "ll") -> Array[Vector3]:
+	rig.limb(L, tg, pl, fl)
+	var i := 11 if L == "ll" else 14
+	var h := rig.w[i]
+	var k := rig.w[i + 1]
+	var sh := rig.w[i + 2] - k
+	var e := k + Quaternion((k - h).cross(sh).normalized(), deg_to_rad(deg)) * sh
 	return [e, k - h.lerp(e, .5)]
 
 func _solve(other: Actor, time: float, first: bool) -> void:
@@ -168,6 +176,9 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		else:
 			sp.z += 9 * wr
 			hd.z += 10 * wr
+	var rk := .5 - .5 * cos(time * 1.75) if P.has("kick") or P.has("rock") else 0.0
+	if P.has("rock") and slot == "a": # slow, steady rhythm: the shoulders lean back and forth while the hips stay put
+		sp.x -= P.rock * (rk * 2 - 1)
 	if P.has("press"): # heavy, slow pressure
 		sp.x += P.press * (1.5 + 2.5 * sin(time * 2.3 + 2))
 	if F:
@@ -231,6 +242,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			if L == "ll":
 				var hip: Vector3 = rig.w[11]
 				tg = hip + (tg - hip).normalized() * (sqrt(l1 * l1 - h * h) + sqrt(l2 * l2 - h * h))
+		if P.has("rock") and slot == "d" and L == "ra":
+			tg += _qy * Vector3(-1, -.2, 0) * float(P.rock) * (rk * 2 - 1)
 		if P.has("pull") and slot == "d" and L == "ra":
 			tg += _qy * Vector3(.03, .05, .05) * hv
 		if F:
@@ -243,7 +256,11 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			to = F[L][3].lerp(to, e)
 		C[L] = [tg, pl, fl, to]
 		if L == "ll" and absf(fold) > .05:
-			var u := _fold_leg(tg, pl, fl)
+			var u := _fold_leg(tg, pl, fl, fold)
+			tg = u[0]
+			pl = u[1]
+		if P.has("kick") and P.kick.has(L):
+			var u := _fold_leg(tg, pl, fl, -float(P.kick[L]) * rk * e, L)
 			tg = u[0]
 			pl = u[1]
 		rig.limb(L, tg, pl, fl)
