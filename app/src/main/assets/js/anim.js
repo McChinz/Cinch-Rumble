@@ -16,7 +16,7 @@ function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return
 function animatePair(A,D,dt,time){
  for(const f of[A,D]){f.t=Math.min(1,f.t+dt/f.dur);
   // the free calf: held folded by the hand, and once let go it swings back like a pendulum and settles into a light sway
-  const P=f.pose,g=f.grip===undefined?1:f.grip,hv=(Math.sin(time*2.6)*.5+.5*Math.max(0,Math.sin(time*2.6)))*(.45+.55*g),to=P.fold?P.fold+3*hv:P.sway==='ll'?4*Math.sin(time*1.9):0,[k,c]=P.fold?[70,15]:P.sway==='ll'?[24,1.9]:[90,19];
+  const P=f.pose,g=f.grip===undefined?1:f.grip,hv=(Math.sin(time*2.6)*.5+.5*Math.max(0,Math.sin(time*2.6)))*(.45+.55*g),to=P.fold?P.fold+3*hv:P.sway==='ll'?4*Math.sin(time*1.9):0,[k,c]=P.fold?[70,15]:P.sway==='ll'?[22,3.3]:[90,19];
   const hd=P.fold?1:0;f.hold=f.cur&&f.hold!==undefined?f.hold+clamp(hd-f.hold,-dt*4,dt*4):hd;
   if(!f.cur||f.fold===undefined){f.fold=to;f.foldV=0}else{const n=Math.max(1,Math.ceil(dt/.0125)),q=dt/n;for(let i=0;i<n;i++){f.foldV+=((to-f.fold)*k-f.foldV*c)*q;f.fold+=f.foldV*q}}}
  for(let it=0;it<2;it++){for(const[f,o]of[[A,D],[D,A]]){const P=f.pose,s=f.rig.s,qy=f.qy=Q.axis([0,1,0],f.yaw),Xd=v=>Q.rot(qy,v),k=clamp(s,.89,1.08),X=v=>V.add(f.o,Xd([v[0]*k,v[1]*k,v[2]*k]));

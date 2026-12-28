@@ -89,8 +89,8 @@ func _swing(dt: float, time: float) -> void:
 	var sways: bool = pose.get("sway", "") == "ll"
 	var hv := (sin(time * 2.6) * .5 + .5 * maxf(0, sin(time * 2.6))) * (.45 + .55 * grip)
 	var to: float = pose.fold + 3 * hv if held else (4 * sin(time * 1.9) if sways else 0.0)
-	var k := 70.0 if held else (24.0 if sways else 90.0)
-	var c := 15.0 if held else (1.9 if sways else 19.0)
+	var k := 70.0 if held else (22.0 if sways else 90.0)
+	var c := 15.0 if held else (3.3 if sways else 19.0)
 	var fresh := cur.is_empty() or is_nan(fold)
 	var h := 1.0 if held else 0.0
 	hold = h if fresh else hold + clampf(h - hold, -dt * 4, dt * 4)
