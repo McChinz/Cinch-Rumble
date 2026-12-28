@@ -27,7 +27,6 @@ var jaw := 0.0
 var cloth: Cloth
 var fold := NAN # degrees the free calf is folded under the thigh
 var fold_v := 0.0
-var hold := 0.0 # how far the left hand has closed around the heel
 var grip := 1.0 # 0 = just caught, 1 = fully cinched up
 var _bl := 1.0
 var _qy := Quaternion.IDENTITY
@@ -61,8 +60,6 @@ func _target(T: Array, other: Actor, k: float) -> Vector3:
 	if n.begins_with("me:"):
 		r = rig
 		n = n.substr(3)
-		if n == "heL":
-			return heel_grip()[1] + _qy * (v3(a, 1) * r.s)
 		if n == "che" or n[0] == "t":
 			return r.w[Rig.BONE[n]] + (r.q[2] if n == "che" else _qy) * (v3(a, 1) * r.s)
 	return r.w[Rig.BONE[n]] + _qy * v3(a, 1)
@@ -83,17 +80,13 @@ static func animate(A: Actor, D: Actor, dt: float, time: float) -> void:
 			f.cloth.update(dt, (D if f == A else A).rig)
 		f._face(dt, time, f == A)
 
-## The free calf: held folded by the hand, and once let go it swings back like a pendulum and settles into a light sway.
+## The free calf hangs from the knee and sways like a pendulum.
 func _swing(dt: float, time: float) -> void:
-	var held := pose.has("fold")
 	var sways: bool = pose.get("sway", "") == "ll"
-	var hv := (sin(time * 2.6) * .5 + .5 * maxf(0, sin(time * 2.6))) * (.45 + .55 * grip)
-	var to: float = pose.fold + 3 * hv if held else (4 * sin(time * 1.9) if sways else 0.0)
-	var k := 70.0 if held else (22.0 if sways else 90.0)
-	var c := 15.0 if held else (3.3 if sways else 19.0)
+	var to := 4 * sin(time * 1.9) if sways else 0.0
+	var k := 22.0 if sways else 90.0
+	var c := 3.3 if sways else 19.0
 	var fresh := cur.is_empty() or is_nan(fold)
-	var h := 1.0 if held else 0.0
-	hold = h if fresh else hold + clampf(h - hold, -dt * 4, dt * 4)
 	if fresh:
 		fold = to
 		fold_v = 0.0
@@ -111,19 +104,6 @@ func _fold_leg(tg: Vector3, pl: Vector3, fl: float) -> Array[Vector3]:
 	var sh := rig.w[13] - k
 	var e := k + Quaternion((k - h).cross(sh).normalized(), deg_to_rad(fold)) * sh
 	return [e, k - h.lerp(e, .5)]
-
-## Closing a fist around the heel of the left shoe: [hand rotation, wrist position].
-func heel_grip() -> Array:
-	var s := rig.s
-	var high := rig.heel > 0
-	var pv := Vector3(0, 0, .020 * s)
-	var h := rig.w[13] + rig.q[12] * pv - rig.q[13] * pv + rig.q[13] * ((Vector3(0, -.112, -.049) if high else Vector3(0, -.030, -.050)) * s)
-	var a := rig.q[13] * (Vector3(0, 1, 0) if high else Vector3(0, .5, .866))
-	var u := (h - rig.w[6]).normalized()
-	if a.dot(rig.q[6] * Vector3(0, 0, 1)) < 0:
-		a = -a
-	var x := (u - a * u.dot(a)).normalized()
-	return [Rig.dn(x, a) * Rig.dn(Rig.ARMD.normalized(), Vector3(0, 0, 1)).inverse(), h - x * .066 * s + x.cross(a) * .012 * s]
 
 func _solve(other: Actor, time: float, first: bool) -> void:
 	var P := pose
@@ -230,8 +210,6 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			tg = u[0]
 			pl = u[1]
 		rig.limb(L, tg, pl, fl)
-		if L == "la" and hold > .01:
-			rig.q[7] = rig.q[7].slerp(heel_grip()[0], smoothstep(0, 1, hold))
 		if to != Vector3.ZERO:
 			var ft: int = Rig.LIMB[L][2]
 			# turning a foot out starts at the hip: share the twist along the leg so the ankle doesn't wring

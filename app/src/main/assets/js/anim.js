@@ -7,17 +7,12 @@ class Actor{
 }
 // folds the left calf under the thigh by some degrees without moving the thigh: returns the new ankle target and pole
 function foldLeg(g,t,pl,fl,deg){g.limb('ll',t,pl,fl);const h=g.w[11],k=g.w[12],sh=V.sub(g.w[13],k),n=V.norm(V.cross(V.sub(k,h),sh)),e=V.add(k,Q.rot(Q.axis(n,deg*D2R),sh));return[e,V.sub(k,V.lerp(h,e,.5))]}
-// closing a fist around the heel of the left shoe: which way the hand has to turn, and where the wrist goes
-function heelGrip(A){const g=A.rig,s=g.s,pv=[0,0,.020*s],h=V.add(V.add(g.w[13],V.sub(Q.rot(g.q[12],pv),Q.rot(g.q[13],pv))),Q.rot(g.q[13],V.mul(A.body.heel?[0,-.112,-.049]:[0,-.030,-.050],s)));
- let a=Q.rot(g.q[13],A.body.heel?[0,1,0]:[0,.5,.866]);const u=V.norm(V.sub(h,g.w[6]));if(V.dot(a,Q.rot(g.q[6],[0,0,1]))<0)a=V.mul(a,-1);const x=V.norm(V.mad(u,a,-V.dot(u,a))),z=V.cross(x,a);return{q:Q.mul(colsQ(x,a),Q.conj(colsQ(ARMD,[0,0,1]))),p:V.add(h,V.add(V.mul(x,-.066*s),V.mul(z,HG*s)))}}
-const HG=.012; // how far the heel sits into the palm
-function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return X(t);let n=t[0],r=O.rig;if(n==='me:heL')return heelGrip(A).p;if(n.startsWith('me:')){r=A.rig;n=n.slice(3);if(n==='che'||n[0]==='t')return V.add(r.w[B[n]],Q.rot(n==='che'?r.q[2]:A.qy,V.mul(t.slice(1),r.s)))}
+function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return X(t);let n=t[0],r=O.rig;if(n.startsWith('me:')){r=A.rig;n=n.slice(3);if(n==='che'||n[0]==='t')return V.add(r.w[B[n]],Q.rot(n==='che'?r.q[2]:A.qy,V.mul(t.slice(1),r.s)))}
  return V.add(r.w[B[n]],Xd(t.slice(1)))}
 function animatePair(A,D,dt,time){
  for(const f of[A,D]){f.t=Math.min(1,f.t+dt/f.dur);
-  // the free calf: held folded by the hand, and once let go it swings back like a pendulum and settles into a light sway
-  const P=f.pose,g=f.grip===undefined?1:f.grip,hv=(Math.sin(time*2.6)*.5+.5*Math.max(0,Math.sin(time*2.6)))*(.45+.55*g),to=P.fold?P.fold+3*hv:P.sway==='ll'?4*Math.sin(time*1.9):0,[k,c]=P.fold?[70,15]:P.sway==='ll'?[22,3.3]:[90,19];
-  const hd=P.fold?1:0;f.hold=f.cur&&f.hold!==undefined?f.hold+clamp(hd-f.hold,-dt*4,dt*4):hd;
+  // the free calf hangs from the knee and sways like a pendulum
+  const sw=f.pose.sway==='ll',to=sw?4*Math.sin(time*1.9):0,[k,c]=sw?[22,3.3]:[90,19];
   if(!f.cur||f.fold===undefined){f.fold=to;f.foldV=0}else{const n=Math.max(1,Math.ceil(dt/.0125)),q=dt/n;for(let i=0;i<n;i++){f.foldV+=((to-f.fold)*k-f.foldV*c)*q;f.fold+=f.foldV*q}}}
  for(let it=0;it<2;it++){for(const[f,o]of[[A,D],[D,A]]){const P=f.pose,s=f.rig.s,qy=f.qy=Q.axis([0,1,0],f.yaw),Xd=v=>Q.rot(qy,v),k=clamp(s,.89,1.08),X=v=>V.add(f.o,Xd([v[0]*k,v[1]*k,v[2]*k]));
    const gr=f.grip===undefined?1:f.grip,lo=P.lo||{},sl=1-gr,e=smooth(f.t),F=f.from,sk=f.shake,N=(a,b)=>Math.sin(time*a+b)*sk,br=Math.sin(time*(2.2+f.sweat*2)+(f===A?0:2));
@@ -43,7 +38,6 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
     if(P.pull&&f.slot==='d'&&L==='ra')t=V.add(t,Xd([.03*hv,.05*hv,.05*hv]));
     if(F){t=V.lerp(F[L][0],t,e);pl=V.lerp(F[L][1],pl,e);fl=lerp(F[L][2],fl,e)}
     t[1]=Math.max(t[1],L[1]==='l'?.07:lerp(.035,.024,fl));let to=(P.toe&&P.toe[L])||[0,0,0];if(F)to=V.lerp(F[L][3]||[0,0,0],to,e);C[L]=[t,pl,fl,to];if(L==='ll'&&Math.abs(f.fold)>.05)[t,pl]=foldLeg(f.rig,t,pl,fl,f.fold);f.rig.limb(L,t,pl,fl);
-    if(L==='la'&&f.hold>.01){f.rig.q[7]=Q.slerp(f.rig.q[7],heelGrip(f).q,smooth(f.hold))}
     if(to[0]||to[1]||to[2]){const j=LIMB[L][2],qs=f.rig.q;
      // turning a foot out starts at the hip: share the twist along the leg so the ankle doesn't wring
      qs[j-2]=Q.mul(qs[j-2],Q.axis([0,1,0],to[1]*.5*D2R));qs[j-1]=Q.mul(qs[j-1],Q.axis([0,1,0],to[1]*D2R));f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
