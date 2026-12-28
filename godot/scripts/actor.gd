@@ -176,7 +176,7 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			g += _qy * (v3(P.pin, 5) * other.rig.s)
 		var l := g.length()
 		p += g * e * minf(1, .3 / (l if l > 0 else 1.0))
-		p.y = maxf(p.y, .115)
+		p.y = maxf(p.y, maxf(.115, P.get("sit", 0.0) * s * e)) # sit: never sinks below the lap they are sitting on
 		rig.torso(p, rot, sp, hd)
 	var C := {p = p, q = rot, s = sp, h = hd}
 	for L: String in ["ll", "rl", "la", "ra"]:

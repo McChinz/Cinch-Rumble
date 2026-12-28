@@ -24,7 +24,8 @@ const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand'
 const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:'head',ride:'body',turtle:'head'};
 /* Every hold tightens through stages: fill the bar and it steps up, let it empty and it slips back.
    A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
-const STAGES={smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smLift',m:'HAULED UP TIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
+const STAGES={guillotine:[{pose:'guillotine',m:'HEAD TRAPPED'},{pose:'guiHang',via:[['guiDip',.24],['guiJump',.3]],dur:.42,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'guiSeat',via:[['guiStepA',.2],['guiStepB',.18],['guiStepC',.22],['guiFall',.32]],dur:.24,land:1,drift:1.32,esc:1,back:'guard',m:'DOWN THEY GO'}],
+ smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smLift',m:'HAULED UP TIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
 const stagesOf=k=>STAGES[k]||[{pose:k},{pose:k,m:'TIGHTER'},{pose:k,m:'LOCKED IN'}];
 const tapStage=(dmg,n)=>Math.max(1,n-Math.floor(dmg*n/100+1e-6)); // 1 = taps in the very first stage
 const HOLD_MIN=4; // seconds a stage lasts at the very least
@@ -70,12 +71,14 @@ class Match{
  tapAt(){const b=this.sub;return tapStage(this.f[1-b.i].dmg[b.s.part],b.n)}
  // step the hold up (d = 1) or let it slip back (d = -1)
  step(d){const b=this.sub,D=this.f[1-b.i];b.at+=d;const g=b.G[b.at];b.st=0;b.near=false;b.p=d>0?.42:.62;if(g.k){b.k=g.k;b.s=SUBS[g.k]}
-  if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0])}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.flat?.8:.6);b.ent=g.flat?.85:.5}
+  if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,g.dur||.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0]);if(g.drift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),[0,0,g.drift])),m=1.95;b.po=V.add(this.po,[clamp(e[0],-m,m)-e[0],0,clamp(e[2],-m,m)-e[2]])}}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.flat?.8:.6);b.ent=g.flat?.85:.5}
   if(d>0){this.say((this.f[b.i].def.sex==='male'&&g.him)||g.m||'TIGHTER',1.4,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.16);this.shake=.3;this.buzz(50);D.use(5);D.a.shake=2;if(g.flat){Snd.slam(.6);this.shake=.6;this.buzz(120)}}else{this.say('SLIPPING',1,b.i?'b':'r');Snd.good()}}
  subTick(dt,h){const b=this.sub,A=this.f[b.i],D=this.f[1-b.i],G=b.G[b.at],k=clamp(dt*2.2,0,1);let s=b.s;b.t+=dt;
   // the grip tightens with the stage and with the pressure inside it
   const gt=b.k0==='triangle'?(G.pose==='scissor'?.3+b.p*.7:.4+b.p*.6):clamp((b.at+b.p*.9)/(b.n-.1),0,1);for(const f of this.f)f.a.grip=lerp(f.a.grip===undefined?1:f.a.grip,gt,k);
-  if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[1];if(!b.chain.length){Snd.grab();this.shake=.25;this.buzz(40)}}return}
+  if(b.po){this.po=V.lerp(this.po,b.po,clamp(dt*3,0,1));for(const f of this.f)f.a.o=this.po;if(V.dist(this.po,b.po)<.01)b.po=null} // falling backwards near the ropes: carry both back inside
+  if(b.land>0&&(b.land-=dt)<=0){Snd.slam(.8);this.shake=.8;this.buzz(120);D.dmg.body=clamp(D.dmg.body+4,0,100)}
+  if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[1];if(!b.chain.length){if(G.land)b.land=c[1]*.85;Snd.grab();this.shake=.25;this.buzz(40)}}return}
   b.st+=dt;const hot=.75+b.p*.5+b.at*.12;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
   const q=[0,0],sq=[0,0];let crawl=false;
   for(const j of[0,1]){const f=this.f[j],atk=j===b.i;if(!f.cpu){b.m=clamp(b.m+h.x*dt*2.7,-1,1);sq[j]=h.held.A&&f.sta>4?1:0;b.w=.2+f.st.tec*.009-(sq[j]?.045:0);const e=Math.abs(b.m-b.z);q[j]=e<b.w?1:clamp(1-(e-b.w)*3.2,0,1);b.on=e<b.w;if(!atk&&h.held.X){crawl=true}}
@@ -89,8 +92,8 @@ class Match{
   if(Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]))>=2.0&&crawl){if(D.breaks>0){D.breaks--;Snd.bell();this.say('ROPE BREAK',1.4);this.cheer(.2);this.endSub();this.state='free';this.po=V.mul(this.po,.8);this.setFree();this.cool=1;return}}
   if(b.p>=1){if(b.at+1>=this.tapAt()||b.at===b.n-1){this.tapOut(b.i);return}this.step(1);return}
   if(b.p<=0&&b.at>0&&!G.esc){this.step(-1);return}
-  if(b.p<=0){Snd.good();this.say('ESCAPED',1.1,b.i?'b':'r');A.use(10);D.pts++;this.cheer(.15);const sw=Math.random()<.4,bk=s.back;this.endSub();if(Math.random()<.3){this.state='free';this.setFree();this.cool=.8;return}
-   if(bk==='clinch'){this.goPos('clinch',.6)}else{if(s.swapBack){this.top=1-b.i}else if(sw&&bk==='guard')this.top=1-this.top;this.goPos(bk,.7)}A.lock=1.1}}
+  if(b.p<=0){Snd.good();this.say('ESCAPED',1.1,b.i?'b':'r');A.use(10);D.pts++;this.cheer(.15);const sw=Math.random()<.4,bk=G.back||s.back;this.endSub();if(Math.random()<.3){this.state='free';this.setFree();this.cool=.8;return}
+   if(bk==='clinch'){this.goPos('clinch',.6)}else{if(s.swapBack||G.back==='guard'){this.top=1-b.i}else if(sw&&bk==='guard')this.top=1-this.top;this.goPos(bk,.7)}A.lock=1.1}}
  endSub(){this.sub=null;for(const f of this.f){f.a.shake=.2;f.a.grip=1}}
  tapOut(i){const s=this.sub;this.last=s.s.n;this.f[i].falls++;this.state='tap';this.t=0;this.win=i;this.say('TAP OUT',2.6,i?'r':'b');Snd.tap();setTimeout(()=>Snd.bell(3),450);Snd.cheer();this.hype=1;this.buzz(200);this.R.flash=.5;this.slow=.45}
  decide(){const[a,b]=this.f;this.win=a.pts===b.pts?(a.sta>=b.sta?0:1):a.pts>b.pts?0:1;this.last='points decision';this.f[this.win].falls++;Snd.bell(3);this.finish()}
@@ -127,7 +130,7 @@ class Match{
  camera(dt,h){const[A,D]=this.f.map(f=>f.a),m=V.lerp(V.lerp(A.rig.w[0],A.rig.w[2],.5),V.lerp(D.rig.w[0],D.rig.w[2],.5),.5),k=clamp(dt*3,0,1);let y,r,p,f;const st=this.state;
   if(st==='end'){const w=this.f[this.win].a;y=w.yaw+Math.sin(this.time*.25)*.7+.2;r=3.1;p=.1;m[0]=w.rig.w[2][0];m[1]=1.25;m[2]=w.rig.w[2][2]}
   else if(st==='free'||st==='intro'){const b=Math.atan2(D.o[0]-A.o[0],D.o[2]-A.o[2]);y=b-Math.PI/2;r=4.5+V.dist(A.o,D.o)*.5;p=.2;m[1]=.95}
-  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=['clinch','rear','guillotine'].includes(n);if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.75;p=.48;m[1]=.16}if(n==='scissor'){const fl=this.sub.G[this.sub.at].flat;r=fl?3:2.85;p=fl?.4:.3;m[1]=fl?.2:.42}if(n==='octopus'){r=2.75;p=.5;m[1]=.38}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='smother'){r=2.7;p=.44;m[1]=.16}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
+  else{const n=this.sub?this.sub.k:this.pos;const o=this.sub?this.sub.s.cam:st==='seq'?1.35:CAMY[n]||1.3;y=this.yaw+o;const g=(['clinch','rear','guillotine'].includes(n)&&!(this.sub&&this.sub.G[this.sub.at].land));if(st==='seq'){r=5.5;p=.16;m[1]=Math.max(.8,m[1]*.95)}else if(g){r=4.1;p=.17;m[1]=.98}else{r=this.sub?3.2:3.7;p=this.sub?.36:.42;m[1]=.42}if(n==='armbar'){r=2.55;p=.4;m[1]=.36}if(n==='triangle'){r=2.75;p=.48;m[1]=.16}if(n==='scissor'){const fl=this.sub.G[this.sub.at].flat;r=fl?3:2.85;p=fl?.4:.3;m[1]=fl?.2:.42}if(n==='octopus'){r=2.75;p=.5;m[1]=.38}if(n==='sidescissor'){r=2.75;p=.42;m[1]=.3}if(n==='guillotine'&&!g){r=3.1;p=.28;m[1]=.45}if(n==='smother'){const up=this.sub.G[this.sub.at].flat;r=2.7;p=up?.36:.44;m[1]=up?.32:.16}if(n==='crab'){r=4.1;p=.26;m[1]=.72}if(this.sub)y+=Math.sin(this.time*.3)*.28}
   if(st!=='sub'&&st!=='end'&&st!=='seq'){let d0=Math.abs(wrap(y-this.camY)),d1=Math.abs(wrap(y+Math.PI-this.camY));if(['free','clinch'].includes(st==='free'?'free':this.pos)&&d1<d0)y+=Math.PI}
   this.camOff=clamp(this.camOff+(h.cx||0)*dt*2.2,-2.6,2.6);if(!h.cx)this.camOff*=1-clamp(dt*.5,0,1);this.camY+=wrap(y-this.camY)*clamp(dt*1.9,0,1);const asp=this.R.W/this.R.H,z=asp<1.2?lerp(1.55,1,clamp((asp-.45)/.75,0,1)):1;this.camR=lerp(this.camR,r*z,k);this.camP=lerp(this.camP,p,k);this.camT=V.lerp(this.camT,m,clamp(dt*4,0,1));
   this.camA=this.camY+this.camOff;const s=this.shake*.05,t=V.add(this.camT,[Math.sin(this.time*71)*s,Math.sin(this.time*83)*s,Math.sin(this.time*67)*s]),c=Math.cos(this.camP);this.cam={e:[t[0]+Math.sin(this.camA)*c*this.camR,t[1]+Math.sin(this.camP)*this.camR,t[2]+Math.cos(this.camA)*c*this.camR],t,fov:.66}}

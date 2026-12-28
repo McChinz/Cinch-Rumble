@@ -30,6 +30,15 @@ When a big button appears, press the same button to counter. If A and B feel bac
 - `main.js` menus, career, HUD
 
 
+## Hold status
+
+| Hold | Status |
+|---|---|
+| Figure four into headscissor | Finished |
+| Guillotine choke | Unfinished, in progress (standing, jump and leg lock, stumble back to a seated finish) |
+| Mounted smother | Unfinished, in progress |
+| Cross armbar, americana, rear naked choke, Boston crab, ankle lock, camel clutch, octopus bar, side headscissor | Unfinished |
+
 ## Holds and body damage
 
 Every hold tightens through stages. Fill the bar and it steps up; let it empty and it slips back. Each hold attacks one body part (head, arms, body or legs), and throws, grinding and time spent in a hold all wear that part down. A fresh fighter only taps in the last stage. The more hurt the part is, the earlier they tap; the stage marked TAP is the one that finishes it.
