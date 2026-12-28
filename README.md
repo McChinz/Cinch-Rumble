@@ -37,7 +37,7 @@ When a big button appears, press the same button to counter. If A and B feel bac
 | Figure four into headscissor | Partially finished |
 | Guillotine choke | Unfinished, in progress (standing, jump and leg lock, stumble back to a seated finish) |
 | Mounted smother | Partially finished |
-| Reverse headscissor | Unfinished, rough first version |
+| Reverse headscissor | Unfinished, in progress (loose side-to-side wrench, then arms hooked and legs locked) |
 | Cross armbar, americana, rear naked choke, Boston crab, ankle lock, camel clutch, octopus bar, side headscissor | Unfinished |
 
 ## Holds and body damage

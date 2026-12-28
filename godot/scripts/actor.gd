@@ -161,6 +161,13 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			hd.z += 9 * P.buck * sin(time * 2.9)
 	if P.has("shuf"): # shoulders lean from one hand to the other while the knees are re-planted
 		sp.z += 6 * P.shuf * sin(time * 2.6)
+	var wr: float = sin(time * 1.6) * P.get("wrench", 0.0) # slow side-to-side wrench: hips and legs swing together and drag the trapped head along
+	if P.has("wrench"):
+		if slot == "a":
+			p += _qy * Vector3(.05 * wr * s, 0, 0)
+		else:
+			sp.z += 9 * wr
+			hd.z += 10 * wr
 	if P.has("press"): # heavy, slow pressure
 		sp.x += P.press * (1.5 + 2.5 * sin(time * 2.3 + 2))
 	if F:
@@ -190,6 +197,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		if not T[0][0] is String and fl == 0 and not (P.has("lock") and L[1] == "l") and not (P.has("calm") and L in P.calm):
 			var i := L.unicode_at(0) + L.unicode_at(1) * 3
 			tg += Vector3(n.call(14, i) * .03, absf(n.call(12, i * 2)) * .035, n.call(16, i * 3) * .03)
+		if wr != 0 and slot == "a" and L == "ll":
+			tg += _qy * Vector3(.17 * wr * s, 0, 0)
 		if P.has("shuf") and L[1] == "l":
 			var sd := 1.0 if L == "ll" else -1.0
 			var kv: float = maxf(0, sd * sin(time * 2.6)) * P.shuf

@@ -25,7 +25,7 @@ const LIST := [
 	{name = "Ankle lock", kind = "Submission", steps = [["guard", .3, .4], ["ankle", .6, 2.6, 0], ["ankle", .5, 2.6, .5], ["ankle", .5, 0, 1]], cam = [.8, 3.2, .36, .42]},
 	{name = "Camel clutch", kind = "Submission", steps = [["ride", .3, .4], ["camel", .6, 2.6, 0], ["camel", .5, 2.6, .5], ["camel", .5, 0, 1]], cam = [.75, 3.2, .36, .42]},
 	{name = "Mounted smother", kind = "Submission", steps = [["mount", .3, .5], ["smPin", .6, 3.4, 0], ["smWrap", .8, 3.6, .5], ["smLift", 1.2, 0, 1]], cam = [.95, 2.9, .4, .26]},
-	{name = "Reverse headscissor", kind = "Submission", steps = [["mount", .3, .5], ["revTurn", .5, 0.05, 0], ["revscissor", .6, 2.6, 0], ["revscissor", .5, 2.6, .5], ["revscissor", .5, 0, 1]], cam = [1.45, 2.9, .34, .26]},
+	{name = "Reverse headscissor", kind = "Submission", steps = [["mount", .3, .5], ["revTurn", .5, 0.05, 0], ["revscissor", .6, 5.0, 0], ["revTight", .9, 2.6, .5], ["revTight", .5, 0, 1]], cam = [1.45, 2.9, .34, .26]},
 ]
 const FINISHED: Array[String] = []
 const PARTIAL: Array[String] = ["Figure four choke", "Straight headscissor", "Mounted smother"]

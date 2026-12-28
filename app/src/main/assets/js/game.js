@@ -25,7 +25,8 @@ const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand'
 const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:'head',ride:'body',turtle:'head'};
 /* Every hold tightens through stages: fill the bar and it steps up, let it empty and it slips back.
    A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
-const STAGES={guillotine:[{pose:'guillotine',m:'HEAD TRAPPED'},{pose:'guiHang',via:[['guiDip',.24],['guiJump',.3]],dur:.42,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'guiSeat',via:[['guiStepA',.2],['guiStepB',.18],['guiStepC',.22],['guiFall',.32]],dur:.24,land:1,drift:1.32,esc:1,back:'guard',m:'DOWN THEY GO'}],
+const STAGES={revscissor:[{pose:'revscissor',m:'HEAD TRAPPED'},{pose:'revTight',dur:.9,m:'ARMS HOOKED, LEGS LOCKED'},{pose:'revTight',m:'NO WAY OUT'}],
+ guillotine:[{pose:'guillotine',m:'HEAD TRAPPED'},{pose:'guiHang',via:[['guiDip',.24],['guiJump',.3]],dur:.42,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'guiSeat',via:[['guiStepA',.2],['guiStepB',.18],['guiStepC',.22],['guiFall',.32]],dur:.24,land:1,drift:1.32,esc:1,back:'guard',m:'DOWN THEY GO'}],
  smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smLift',m:'HAULED UP TIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
 const stagesOf=k=>STAGES[k]||[{pose:k},{pose:k,m:'TIGHTER'},{pose:k,m:'LOCKED IN'}];
 const tapStage=(dmg,n)=>Math.max(1,n-Math.floor(dmg*n/100+1e-6)); // 1 = taps in the very first stage
@@ -72,7 +73,7 @@ class Match{
  tapAt(){const b=this.sub;return tapStage(this.f[1-b.i].dmg[b.s.part],b.n)}
  // step the hold up (d = 1) or let it slip back (d = -1)
  step(d){const b=this.sub,D=this.f[1-b.i];b.at+=d;const g=b.G[b.at];b.st=0;b.near=false;b.p=d>0?.42:.62;if(g.k){b.k=g.k;b.s=SUBS[g.k]}
-  if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,g.dur||.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0]);if(g.drift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),[0,0,g.drift])),m=1.95;b.po=V.add(this.po,[clamp(e[0],-m,m)-e[0],0,clamp(e[2],-m,m)-e[2]])}}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.flat?.8:.6);b.ent=g.flat?.85:.5}
+  if(d>0&&g.via){b.chain=[...g.via.slice(1),[g.pose,g.dur||.5]];b.ct=g.via[0][1];b.ent=g.via.reduce((s,v)=>s+v[1],0)+.55;this.setPair(...g.via[0]);if(g.drift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),[0,0,g.drift])),m=1.95;b.po=V.add(this.po,[clamp(e[0],-m,m)-e[0],0,clamp(e[2],-m,m)-e[2]])}}else if(b.G[b.at-d].pose!==g.pose){this.setPair(g.pose,g.dur||(g.flat?.8:.6));b.ent=g.dur||(g.flat?.85:.5)}
   if(d>0){this.say((this.f[b.i].def.sex==='male'&&g.him)||g.m||'TIGHTER',1.4,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.16);this.shake=.3;this.buzz(50);D.use(5);D.a.shake=2;if(g.flat){Snd.slam(.6);this.shake=.6;this.buzz(120)}}else{this.say('SLIPPING',1,b.i?'b':'r');Snd.good()}}
  subTick(dt,h){const b=this.sub,A=this.f[b.i],D=this.f[1-b.i],G=b.G[b.at],k=clamp(dt*2.2,0,1);let s=b.s;b.t+=dt;
   // the grip tightens with the stage and with the pressure inside it
