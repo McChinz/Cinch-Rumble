@@ -6,7 +6,6 @@ SUBS.octopus={n:'Octopus bar',part:'arms',back:'guard',swapBack:true,cam:-1.75};
 SUBS.sidescissor={n:'Side headscissor',part:'head',part2:'body',back:'guard',swapBack:true,cam:-.95};
 SUBS.smother={n:'Mounted smother',part:'head',back:'mount',cam:.95,drain:2.1}; // cutting off the air costs far more stamina than any other hold
 SUBS.revscissor={n:'Reverse headscissor',part:'head',back:'mount',cam:1.45}; // rough first version
-SUBS.schoolpin={n:'Schoolgirl pin',part:'body',back:'side',cam:1.2,drain:2}; // seated on the chest: wears them down more than it hurts
 const POSN={clinch:'Collar tie-up',rear:'Waistlock',guard:'Guard',side:'Side control',mount:'Full mount',ride:'Back control',turtle:'Front headlock'};
 const CAMY={clinch:1.57,rear:1.1,guard:1.15,side:-1.1,mount:.95,ride:.95,turtle:1.75};
 const S=(n,sub)=>({n,k:'sub',sub}),P=(n,to,o={})=>({n,k:'pos',to,...o});
@@ -16,7 +15,7 @@ const ACT={
  clinch:{top:{A:{n:'Suplex',k:'seq',seq:'sup',c:.0},X:{n:'Double leg',k:'seq',seq:'dl',c:.05},Y:P('Take the back','rear',{c:.05}),B:{n:'Break off',k:'free',c:-.3},R:S('Guillotine','guillotine'),L:P('Snap down','turtle',{c:.05})}},
  rear:{top:{A:{n:'Mat return',k:'seq',seq:'mat',c:-.08},B:{n:'Let go',k:'free',c:-1},R:S('Rear choke','rnc')},bot:{A:P('Face up','clinch',{c:-.05}),Y:P('Switch','rear',{swap:1,c:.12}),B:{n:'Break grip',k:'free',c:.05}}},
  guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6},L:S('Ankle lock','ankle'),R:S('Boston crab','crab')},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05},R:S('Figure four','triangle'),L:S('Side scissor','sidescissor'),Y:S('Octopus bar','octopus')}},
- side:{top:{A:P('Mount','mount',{c:0}),Y:P('Turn over','ride',{c:.05}),X:GR,B:S('Schoolgirl pin','schoolpin'),L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Re-guard','guard',{c:-.05}),Y:P('Reverse','side',{swap:1,c:.18}),B:{n:'Get up',k:'free',c:.12}}},
+ side:{top:{A:P('Mount','mount',{c:0}),Y:P('Turn over','ride',{c:.05}),X:GR,L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Re-guard','guard',{c:-.05}),Y:P('Reverse','side',{swap:1,c:.18}),B:{n:'Get up',k:'free',c:.12}}},
  mount:{top:{A:P('Take the back','ride',{c:-.05}),X:GR,B:S('Reverse scissor','revscissor'),Y:S('Smother','smother'),L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Bridge and roll','guard',{swap:1,c:.12}),B:P('Shrimp out','guard',{c:.02})}},
  ride:{top:{A:P('Roll to mount','mount',{c:-.05}),X:GR,L:S('Camel clutch','camel'),R:S('Rear choke','rnc')},bot:{A:P('Stand up','rear',{c:0}),Y:P('Roll to guard','guard',{c:.06}),B:{n:'Slip out',k:'free',c:.2}}},
  turtle:{top:{A:P('Spin behind','ride',{c:-.05}),X:GR,R:S('Guillotine','guillotine')},bot:{A:P('Stand up','clinch',{c:-.05}),Y:{n:'Finish the shot',k:'seq',seq:'dl',swap:1,c:.15},B:{n:'Get away',k:'free',c:.08}}}};
@@ -28,7 +27,6 @@ const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:
    A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
 const hurt=(f,s)=>s.part2?Math.max(f.dmg[s.part],f.dmg[s.part2]):f.dmg[s.part]; // a hold on two body parts taps on whichever is worse
 const STAGES={sidescissor:[{pose:'sidescissor',m:'HEAD AND ARM TRAPPED'},{pose:'sideX',dur:1,m:'STRETCHED OUT'},{pose:'sideX',m:'ANKLES LOCKED'}],
- schoolpin:[{pose:'pinHigh',m:'WRISTS PINNED'},{pose:'pinClose',dur:.8,m:'ARMS TRAPPED BEHIND HER KNEES'},{pose:'pinLean',dur:.9,m:'ALL HER WEIGHT DOWN'}],
  revscissor:[{pose:'revscissor',m:'HEAD TRAPPED'},{pose:'revTight',dur:.9,m:'ARMS HOOKED, LEGS LOCKED'},{pose:'revTight',m:'NO WAY OUT'}],
  guillotine:[{pose:'guillotine',m:'HEAD TRAPPED'},{pose:'guiHang',via:[['guiDip',.24],['guiJump',.3]],dur:.42,m:'LEGS LOCKED ROUND THE WAIST'},{pose:'guiSeat',via:[['guiStepA',.2],['guiStepB',.18],['guiStepC',.22],['guiFall',.32]],dur:.24,land:1,drift:1.32,esc:1,back:'guard',m:'DOWN THEY GO'}],
  smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smLift',m:'HAULED UP TIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
