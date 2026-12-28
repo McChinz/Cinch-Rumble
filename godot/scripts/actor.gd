@@ -159,6 +159,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			sp.x -= 8 * bk
 			sp.y += 6 * P.buck * sin(time * 1.7)
 			hd.z += 9 * P.buck * sin(time * 2.9)
+	if P.has("shuf"): # shoulders lean from one hand to the other while the knees are re-planted
+		sp.z += 6 * P.shuf * sin(time * 2.6)
 	if P.has("press"): # heavy, slow pressure
 		sp.x += P.press * (1.5 + 2.5 * sin(time * 2.3 + 2))
 	if F:
@@ -187,6 +189,10 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 		if not T[0][0] is String and fl == 0 and not (P.has("lock") and L[1] == "l") and not (P.has("calm") and L in P.calm):
 			var i := L.unicode_at(0) + L.unicode_at(1) * 3
 			tg += Vector3(n.call(14, i) * .03, absf(n.call(12, i * 2)) * .035, n.call(16, i * 3) * .03)
+		if P.has("shuf") and L[1] == "l":
+			var sd := 1.0 if L == "ll" else -1.0
+			var kv: float = maxf(0, sd * sin(time * 2.6)) * P.shuf
+			tg += _qy * Vector3(sd * .05, .06, .05) * kv * s
 		if L[1] == "l":
 			tg.y += rig.heel * fl * s
 		if fl > 0 and L[1] == "l" and v.length() > .05:

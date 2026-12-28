@@ -24,7 +24,7 @@ const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand'
 const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:'head',ride:'body',turtle:'head'};
 /* Every hold tightens through stages: fill the bar and it steps up, let it empty and it slips back.
    A fresh fighter only taps in the last stage. Damage to the body part it attacks brings the tap forward, one stage at a time. */
-const STAGES={smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smFlat',m:'ALL HER WEIGHT',him:'ALL HIS WEIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
+const STAGES={smother:[{pose:'smPin',m:'ARMS PINNED'},{pose:'smWrap',m:'HEAD WRAPPED UP'},{pose:'smLift',m:'HAULED UP TIGHT',flat:1}],triangle:[{pose:'triangle',m:'FIGURE FOUR'},{pose:'scissor',k:'scissor',via:[['triOpen',.42],['triKick',.38]],m:'STRAIGHT HEADSCISSOR',esc:1},{pose:'scFlat',k:'scissor',m:'ARMS GIVE OUT',flat:1}]};
 const stagesOf=k=>STAGES[k]||[{pose:k},{pose:k,m:'TIGHTER'},{pose:k,m:'LOCKED IN'}];
 const tapStage=(dmg,n)=>Math.max(1,n-Math.floor(dmg*n/100+1e-6)); // 1 = taps in the very first stage
 const HOLD_MIN=4; // seconds a stage lasts at the very least

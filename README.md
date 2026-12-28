@@ -16,7 +16,7 @@ Every push builds an APK with GitHub Actions. When the run is green, open Releas
 | L / R | | Submissions | |
 | Right stick | Turn the camera | same | same |
 
-From full mount: Y mounted smother (pin the wrists, wrap the head, then all your weight; it drains stamina fastest).
+From full mount: Y mounted smother (pin the wrists, wrap the head, then haul it up off the mat; it drains stamina fastest).
 From the bottom in guard: R figure four (three stages: both hands on the head with the free leg swaying, straight headscissor, then flat on the mat), L side headscissor, Y octopus bar.
 
 When a big button appears, press the same button to counter. If A and B feel backwards, use Options, Swap buttons.
