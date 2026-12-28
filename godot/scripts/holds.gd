@@ -14,7 +14,7 @@ const LIST := [
 	{name = "Mat return", kind = "Throw", steps = [["rear", .3, .5], ["rearLift", .42, 0.0], ["ride", .3, 0]], cam = [1.35, 4.8, .2, .7]},
 	{name = "Guillotine choke", kind = "Submission", steps = [["clinch", .3, .4], ["guillotine", .6, 0]], cam = [1.2, 4.1, .17, .98]},
 	{name = "Triangle choke", kind = "Submission", steps = [["guard", .3, .4], ["triangle", .6, 0]], cam = [-.6, 2.5, .5, .36]},
-	{name = "Straight headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triangle", .6, 1.6], ["scissor", .6, 0]], cam = [-1.0, 2.85, .3, .52]},
+	{name = "Straight headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triangle", .6, 2.2], ["triOpen", .42, 0.0], ["triKick", .38, .06], ["scissor", .5, 0]], cam = [-1.0, 2.85, .3, .52]},
 	{name = "Side headscissor", kind = "Submission", steps = [["guard", .3, .3], ["triRoll", .5, .05], ["sidescissor", .55, 0]], cam = [-.95, 2.75, .42, .3]},
 	{name = "Octopus bar", kind = "Submission", steps = [["guard", .3, .4], ["octopus", .6, 0]], cam = [-1.75, 2.75, .5, .38]},
 	{name = "Cross armbar", kind = "Submission", steps = [["mount", .3, .4], ["armbar", .6, 0]], cam = [-.75, 2.55, .4, .36]},
@@ -25,4 +25,4 @@ const LIST := [
 	{name = "Camel clutch", kind = "Submission", steps = [["ride", .3, .4], ["camel", .6, 0]], cam = [.75, 3.2, .36, .42]},
 ]
 ## In these the bottom wrestler is the one attacking; the poses already put the attacker in slot "a".
-const FROM_BOTTOM := ["triangle", "scissor", "triRoll", "sidescissor", "octopus"]
+const FROM_BOTTOM := ["triangle", "triOpen", "triKick", "scissor", "triRoll", "sidescissor", "octopus"]

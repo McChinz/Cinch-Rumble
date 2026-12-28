@@ -59,7 +59,7 @@ class Match{
  grind(i){const f=this.f[i],g=this.f[1-i];f.use(4);const p={guard:'back',side:'neck',mount:'neck',ride:'back',turtle:'neck'}[this.pos]||'back';g.dmg[p]=clamp(g.dmg[p]+3+f.st.pow*.3,0,100);g.use(6);f.lock=1.1;this.cool=.35;g.a.shake=1.6;f.a.shake=1;Snd.noise(300,.7,.35,.12,'lowpass');this.shake=Math.max(this.shake,.12)}
  // ---- submission battle
  startSub(i,k){const s=SUBS[k],g=this.f[1-i];this.state='sub';this.pos=null;this.setPair(k,.6);this.sub={i,k,s,p:clamp(.3+g.dmg[s.part]*.0026,.3,.6),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.next=k}this.cheer(.2);this.say(s.n.toUpperCase(),1.3,i?'r':'b');Snd.grab()}
- subTick(dt,h){const b=this.sub,s=b.s,A=this.f[b.i],D=this.f[1-b.i];b.t+=dt;if(b.ent>0){b.ent-=dt;if(b.next&&b.ent<.62){this.setPair(b.next,.55);b.next=null;Snd.grab();this.shake=.25;this.buzz(40)}return}
+ subTick(dt,h){const b=this.sub,s=b.s,A=this.f[b.i],D=this.f[1-b.i];b.t+=dt;if(b.ent>0){b.ent-=dt;if(b.chain&&b.chain.length&&(b.ct-=dt)<=0){const c=b.chain.shift();this.setPair(c[0],c[1]);b.ct=c[2];if(!b.chain.length){Snd.grab();this.shake=.25;this.buzz(40)}}if(b.next&&b.ent<.62){this.setPair(b.next,.55);b.next=null;Snd.grab();this.shake=.25;this.buzz(40)}return}
   const T=b.t,hot=.75+b.p*.7;b.ph+=dt*hot;b.z=clamp(.62*Math.sin(b.ph*1.15)+.38*Math.sin(b.ph*2.3+1.3)+.2*Math.sin(b.ph*3.9),-1,1)*.85;
   const q=[0,0],sq=[0,0];let crawl=false;
   for(const j of[0,1]){const f=this.f[j],atk=j===b.i;if(!f.cpu){b.m=clamp(b.m+h.x*dt*2.7,-1,1);sq[j]=h.held.A&&f.sta>4?1:0;b.w=.2+f.st.tec*.009-(sq[j]?.045:0);const e=Math.abs(b.m-b.z);q[j]=e<b.w?1:clamp(1-(e-b.w)*3.2,0,1);b.on=e<b.w;if(!atk&&h.held.X){crawl=true}}
@@ -72,7 +72,7 @@ class Match{
   if(crawl){const ax=Math.abs(this.po[0])>Math.abs(this.po[2])?0:2,sg=this.po[ax]>=0?1:-1;this.po[ax]+=sg*.17*dt;for(const f of this.f)f.a.o=this.po;D.use(3*dt)}
   if(Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]))>=2.0&&crawl){if(D.breaks>0){D.breaks--;Snd.bell();this.say('ROPE BREAK',1.4);this.cheer(.2);this.endSub();this.state='free';this.po=V.mul(this.po,.8);this.setFree();this.cool=1;return}}
   // a triangle that gets deep enough becomes the straight headscissor: pressure climbs until they escape or tap
-  if(b.k==='triangle'&&b.p>=.74){b.k='scissor';b.s=SUBS.scissor;b.p=.5;b.hot=.001;b.t=0;b.ent=.8;b.near=false;A.sta=Math.min(100,A.sta+12);this.setPair('scissor',.6);this.say('STRAIGHT HEADSCISSOR',1.5,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.25);return}
+  if(b.k==='triangle'&&b.p>=.74){b.k='scissor';b.s=SUBS.scissor;b.p=.5;b.hot=.001;b.t=0;b.ent=1.5;b.near=false;b.chain=[['triKick',.38,.44],['scissor',.5,9]];b.ct=.42;A.sta=Math.min(100,A.sta+12);this.setPair('triOpen',.42);this.say('STRAIGHT HEADSCISSOR',1.5,b.i?'r':'b');Snd.grab();Snd.cheer();this.cheer(.25);return}
   if(b.p>=1){this.tapOut(b.i);return}
   if(b.p<=(b.hot?.28:0)||(b.t>32&&!b.hot)){Snd.good();this.say('ESCAPED',1.1,b.i?'b':'r');A.use(10);D.pts++;this.cheer(.15);const sw=Math.random()<.4,bk=s.back;this.endSub();if((b.hot||b.p<=0)&&Math.random()<.3){this.state='free';this.setFree();this.cool=.8;return}
    if(bk==='clinch'){this.goPos('clinch',.6)}else{if(s.swapBack){this.top=1-b.i}else if(sw&&bk==='guard')this.top=1-this.top;this.goPos(bk,.7)}A.lock=1.1}}

@@ -91,6 +91,16 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 	var hd := v3(P.h) + Vector3(n.call(10, 4) * 8, n.call(8, 1) * 6, n.call(9, 5) * 9)
 	if pose_name in SOLO and pose_name != "down":
 		p.y += br * .006 - absf(sin(walk)) * .018 * minf(1, v.length())
+	var qv := 0.0
+	if P.has("sq"): # scissor squeeze
+		qv = pow(maxf(0, sin(time * 3.1)), .7)
+		if slot == "a":
+			sp.x += 6 * qv
+			p.y += .012 * qv
+		else:
+			hd.x -= 7 * qv
+			sp.y += 5 * sin(time * 2.3) * (.4 + .6 * qv)
+			p.y -= .02 * qv
 	var hv := 0.0
 	if P.has("pull"): # slow, steady heave on the trapped arm
 		hv = sin(time * 2.6) * .5 + .5 * maxf(0, sin(time * 2.6))
@@ -107,6 +117,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 	rig.torso(p, rot, sp, hd)
 	if P.has("pin"): # keep the neck against a point on the opponent's limb, whatever their sizes
 		var g: Vector3 = other.rig.w[Rig.BONE[P.pin[0]]].lerp(other.rig.w[Rig.BONE[P.pin[1]]], P.pin[2]) - Vector3(0, P.pin[4] * s, 0) - rig.w[3].lerp(rig.w[4], P.pin[3])
+		if P.pin.size() > 5:
+			g += _qy * (v3(P.pin, 5) * other.rig.s)
 		var l := g.length()
 		p += g * e * minf(1, .3 / (l if l > 0 else 1.0))
 		p.y = maxf(p.y, .115)
@@ -127,6 +139,8 @@ func _solve(other: Actor, time: float, first: bool) -> void:
 			var st := minf(1, v.length() / 1.2)
 			tg += v.normalized() * sin(ph) * .2 * st
 			tg.y += maxf(0, cos(ph)) * .09 * st
+		if P.has("sq") and slot == "a" and L == "ll": # stiffening the legs closes the thighs
+			tg += _qy * Vector3(0, .030, -.030) * qv
 		if P.has("pull") and slot == "d" and L == "ra":
 			tg += _qy * Vector3(.03, .05, .05) * hv
 		if F:
