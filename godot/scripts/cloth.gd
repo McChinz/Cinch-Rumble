@@ -110,6 +110,8 @@ func _solids(o: Rig) -> Array:
 	for e: Array in _bodies(o):
 		var was: Array = _prev.get(e[0], e)
 		now[e[0]] = e
+		if drape > 0 and e[0][0] in "AFG": # the other fighter's arms don't catch the skirt here
+			continue
 		if ((e[1] + e[2]) * .5).distance_to(rig.w[0]) < .42 + e[1].distance_to(e[2]) * .5 + e[3]:
 			out.append([e[1], e[2], e[3] + .011, e[4] + .011, was[1], was[2], e[0]])
 	_prev = now
@@ -117,7 +119,7 @@ func _solids(o: Rig) -> Array:
 
 func update(dt: float, other: Rig) -> void:
 	finish()
-	_pull_down = rig.q[0] * Vector3(0, -.0022 * drape, 0)
+	_pull_down = rig.q[0] * Vector3(0, -.0036 * drape, 0)
 	if _cold or p[0].distance_to(_at(0)) > .45:
 		_settle(other)
 		return
