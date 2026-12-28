@@ -16,7 +16,7 @@ Every push builds an APK with GitHub Actions. When the run is green, open Releas
 | L / R | | Submissions | |
 | Right stick | Turn the camera | same | same |
 
-From the bottom in guard: R triangle (squeeze it deep and it becomes the straight headscissor), L side headscissor, Y octopus bar.
+From the bottom in guard: R figure four (four stages: one hand on the foot, both hands on the head, straight headscissor, then flat on the mat), L side headscissor, Y octopus bar.
 
 When a big button appears, press the same button to counter. If A and B feel backwards, use Options, Swap buttons.
 
@@ -27,3 +27,8 @@ When a big button appears, press the same button to counter. If A and B feel bac
 - `body.js`, `rig.js`, `anim.js` character meshes and animation
 - `render.js` arena, lighting, shaders
 - `main.js` menus, career, HUD
+
+
+## Holds and body damage
+
+Every hold tightens through stages. Fill the bar and it steps up; let it empty and it slips back. Each hold attacks one body part (head, arms, body or legs), and throws, grinding and time spent in a hold all wear that part down. A fresh fighter only taps in the last stage. The more hurt the part is, the earlier they tap; the stage marked TAP is the one that finishes it.
