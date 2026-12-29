@@ -1,7 +1,7 @@
 'use strict';
 /* Clothes for Mila, in parts that mix freely. The body mesh is shared: tight clothes are painted on it and lifted off the skin,
    while skirts, the loose crop top and shoes are meshes of their own. The numbers in a kit are positions in these lists. */
-const TOPS=['Loose crop top','Sports top','Sleeveless top','Bikini top','T-shirt','Long sleeves','Tube top','Halter top','Corset','Triangle bikini','Lace bralette','Bandeau','Off-shoulder crop','Wrap crop top','Racerback crop'],
+const TOPS=['Loose crop top','Sports top','Sleeveless top','Bikini top','T-shirt','Long sleeves','Tube top','Halter top','Corset','Triangle bikini','Lace bralette','Bandeau','Off-shoulder crop','Wrap crop top','Racerback crop','Tie-front top','Lace-up top'],
  BOTS=['Pleated skirt','Tight skirt','Leggings','Denim shorts','Spandex shorts','Bikini bottoms','High-waist briefs','Skater skirt','Ruffle skirt','Capri leggings','Flared pants'],WAIST=['None','Belt','Garter belt'],
  SOCKS=['None','Ankle socks','Crew socks','Knee socks','Over the knee','Thigh highs','Pantyhose','Leg warmers','Stirrup tights','Frilly ankle socks'],SOCKY=[0,.150,.255,.465,.600,.745,1.045,.470,1.045,.150],
  SMAT=['Cloth','Cloth, striped top','Cloth, stripes','Ribbed knit','Lace','Fishnet','Wide fishnet','Spandex','Sheer'],// finishes and prints that can go on any part. 'As made' keeps the look the garment was designed with
@@ -40,19 +40,21 @@ const OUTFITS=[
  {id:'beach',n:'Beach',k:{top:3,tl:0,tt:10,bot:3,len:1,bt:9,waist:0,sock:0,sm:0,shoe:0,glove:0,c:['e2583f','f3dcc0','40566e','b9824a','dad8d4','2fb3a6','1c1a1e','2b2b2b','191c1f','2fb3a6','6b4326']}},
  {id:'night',n:'Night out',k:{top:4,tl:3,tt:10,bot:1,len:1,bt:10,waist:2,sock:5,sm:4,shoe:1,glove:0,c:['201d22','201d22','4a0d1c','4a0d1c','1a181b','1a181b','1c1a1e','2b2b2b','191c1f','2fb3a6','1a181b']}},
  {id:'belted',n:'Belted mini',k:{top:7,tl:4,tt:10,bot:1,len:2,bt:10,waist:1,sock:6,sm:8,shoe:2,glove:0,c:['d6d1c6','bdb6a8','1c1b1f','1c1b1f','2a2628','2a2628','1c1a1e','1c1a1e','191c1f','2fb3a6','5c121d']}},
- {id:'bikini',n:'Bikini',k:{top:9,tl:0,tt:10,bot:5,len:0,bt:10,waist:0,sock:0,sm:0,shoe:0,glove:0,c:['1f5f8f','f3dcc0','1f5f8f','f3dcc0','dad8d4','2fb3a6','6b4326','3a2516','191c1f','2fb3a6','6b4326'],pt:[1,1,0,0,0,0],pc:['f3efe6','f3efe6','f3efe6','f3efe6','f3efe6','f3efe6'],ps:[3,3,4,4,4,4]}}];
+ {id:'bikini',n:'Bikini',k:{top:9,tl:0,tt:10,bot:5,len:0,bt:10,waist:0,sock:0,sm:0,shoe:0,glove:0,c:['1f5f8f','f3dcc0','1f5f8f','f3dcc0','dad8d4','2fb3a6','6b4326','3a2516','191c1f','2fb3a6','6b4326'],pt:[1,1,0,0,0,0],pc:['f3efe6','f3efe6','f3efe6','f3efe6','f3efe6','f3efe6'],ps:[3,3,4,4,4,4]}},
+ {id:'tie',n:'Tie-front',k:{top:15,tl:0,tt:10,bot:1,len:2,bt:10,waist:0,sock:0,sm:0,shoe:7,glove:0,c:['f3efe6','f3efe6','40566e','b9824a','dad8d4','2fb3a6','a8713c','e3c49a','191c1f','2fb3a6','6b4326'],mt:[0,6,0,0,0,0],pt:[1,0,0,0,0,0],pc:['c21f2b','f3efe6','f3efe6','f3efe6','f3efe6','f3efe6'],ps:[1,4,4,4,4,4]}},
+ {id:'laced',n:'Laced up',k:{top:16,tl:3,tt:10,bot:1,len:1,bt:10,waist:0,sock:6,sm:8,shoe:14,glove:0,c:['191a1e','c9a24a','191a1e','c9a24a','2a2628','2a2628','1c1a1e','2b2b2b','191c1f','2fb3a6','1c1a1e'],mt:[4,4,0,0,0,0]}}];
 const KIT0=()=>JSON.parse(JSON.stringify(OUTFITS[0].k)),MILA=ROSTER.find(f=>f.id==='kovac'),RING={...MILA.look};
 // a saved or pasted kit with anything missing or out of range put right
 function kitFix(k){const d=KIT0(),o={...d,...k},r=(v,n)=>clamp(Math.round(+v)||0,0,n);o.top=r(o.top,TOPS.length-1);o.bot=r(o.bot,BOTS.length-1);o.waist=r(o.waist,2);o.sock=r(o.sock,SOCKS.length-1);o.sm=r(o.sm,SMAT.length-1);o.shoe=r(o.shoe,SHOES.length-1);o.glove=r(o.glove,3);for(const q of['tl','tt','len','bt'])o[q]=r(o[q],10);o.c=CSLOT.map((_,i)=>/^[0-9a-f]{6}$/i.test(k&&k.c&&k.c[i]||'')?k.c[i]:d.c[i]);const six=(a,n,z)=>FSLOT.map((_,i)=>a&&a[i]!==undefined?r(a[i],n):z);o.mt=six(k&&k.mt,MATS.length-1,0);o.pt=six(k&&k.pt,PATS.length-1,0);o.ps=six(k&&k.ps,10,4);o.pc=FSLOT.map((_,i)=>/^[0-9a-f]{6}$/i.test(k&&k.pc&&k.pc[i]||'')?k.pc[i]:'f3efe6');return o}
 for(const o of OUTFITS)o.k=kitFix(o.k);
 const isSkirt=k=>[0,1,7,8].includes(k.bot),isPants=k=>[2,9,10].includes(k.bot),hasHem=k=>isSkirt(k)||k.bot===3||k.bot===4,botHem=k=>isSkirt(k)?lerp(.812,.50,k.len/10):k.bot===9?.300:isPants(k)?.121:k.bot===5||k.bot===6?.80:lerp(.822,.54,k.len/10),
- topHem=k=>k.top===0?0:k.top===1?1.226:k.top===3?1.243:k.top===8?1.0:k.top===9?1.250:k.top===10?1.214:k.top===11?1.250:lerp(1.236,1.0,k.tl/10);
+ topHem=k=>k.top===0?0:k.top===1?1.226:k.top===3?1.243:k.top===8?1.0:k.top===9?1.250:k.top===10?1.214:k.top===11?1.250:k.top===15?1.214:lerp(1.236,1.0,k.tl/10);
 // the look that the mesh builder and the renderer work from: clothes from the kit, hair and makeup from the face
 function kitLook(k,f=FACE0){const S=SHOES[k.shoe],H=HAIRS[f.hair],m=MAKES[f.make][1];return{...RING,...H.o,fit:10,kit:k,fc:f,belt:k.waist===1?1:0,heel:1,boot:-1,nopad:1,metal:k.waist===1?1:0,shine:.5,glove:k.glove,sk0:k.waist===1?1.003:1.045,sk1:isSkirt(k)?botHem(k):.80,c3:hex(k.c[10]),kc:new Float32Array(k.c.flatMap(hex)),fl:S.fl,
  hc:hex(f.c[0]),eye:hex(f.c[2]),mk:m,mc:new Float32Array([3,4,5,6,1].flatMap(i=>hex(f.c[i]))),tip:f.tip/10,face:{...RING.face,ln:m[0],bl:m[1]},
  pc:new Float32Array(FSLOT.flatMap((_,i)=>[...hex(k.pc[i]),lerp(.012,.085,k.ps[i]/10)])),pm:new Int32Array(FSLOT.flatMap((_,i)=>[k.mt[i],k.pt[i]]))}}
 // what the shape of the mesh depends on; colours and painted-on parts are not in it
-const BARE=[0,3,9,10],kitGeo=(k,f=FACE0)=>[isSkirt(k)?k.bot+'.'+k.len+'.'+k.bt+'.'+(k.waist===1?1:0):'-',k.top===0?'t':'',BARE.includes(k.top)?'':'b',k.shoe,f.hair].join('|');
+const BARE=[0,3,9,10,13,15,16],kitGeo=(k,f=FACE0)=>[isSkirt(k)?k.bot+'.'+k.len+'.'+k.bt+'.'+(k.waist===1?1:0):'-',k.top===0?'t':'',BARE.includes(k.top)?'':'b',k.top>14?k.top:'',k.shoe,f.hair].join('|');
 // Mila's own settings: Save.d.face for hair and makeup, Save.d.nog to leave the gloves off with any outfit
 const milaFace=()=>Save.d.face=Object.assign(Save.d.face||{},faceFix(Save.d.face));
 function wearKit(k,id){const f=milaFace();MILA.kit=k;const e=Save.d.nog?{...k,glove:0}:k;MILA.look=kitLook(e,f);MILA.wear=kitGeo(e,f);MILA.outfit=id;MILA.meshes=MILA.meshes||{};const M=MILA.meshes,K=Object.keys(M);if(!M[MILA.wear]&&K.length>5){const o=K[0];M[o].R.drop(M[o].m);delete M[o];delete bodyCache['kovac'+o]}MILA._mesh=M[MILA.wear]||null}

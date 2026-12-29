@@ -47,6 +47,14 @@ class Rig{
 }
 
 const SH0={hip:0,hand:1,foot:1,thigh:1,calf:1,mus:0,rear:0,waist:1,bust:1,chest:1,arm:1};
+// Jiggle for Mila's bust, rear and thighs. Each side is a weight on a spring that follows its bone, so it swings when she moves or gets hit and settles again.
+// Set per body type: jb, jr, jt = amount from 0 to 10, jbx, jrx, jtx = switched off
+const JG0=new Float32Array(24),JIG=[['b','Bust',.044,1.0],['r','Rear',.036,.9],['t','Thigh',.022,.6]],jigAmt=(v,k)=>v['j'+k+'x']?0:(v['j'+k]===undefined?4:clamp(+v['j'+k]||0,0,10))/10;
+function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;const v=Shape.v(),z=f.look.shape||SH0,J=R.J,o=R.jig||(R.jig=new Float32Array(24)),S=R.jigS||(R.jigS=[]),K=f.look.kit,sk=K&&isSkirt(K);o[3]=sk?f.look.sk1:9;o[7]=sk?f.look.sk0:9;
+ for(let i=0;i<6;i++){const q=i>>1,g=i&1?-1:1,[id,,mx,gn]=JIG[q],a=jigAmt(v,id),b=q===0?2:q===1?0:g>0?11:14,r=q===0?[g*.0618,1.321,.0765]:q===1?[g*.075,.915,-.085]:[g*.114,.735,0],A=R.pt(b,[r[0]-(q===2?J[b][0]:0),r[1]-J[b][1],r[2]-J[b][2]]);let s=S[i];
+  if(!s||!a||V.dist(A,s.a)>.35){S[i]={a:A,p:[...A],v:[0,0,0]};o[i*4]=o[i*4+1]=o[i*4+2]=0;continue}
+  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n,w=6.2832*lerp(4.8,2.4,a),c=2*w*lerp(.30,.11,a),va=V.mul(V.sub(A,s.a),1/dt);for(let k=1;k<=n;k++)for(let j=0;j<3;j++){const t=lerp(s.a[j],A[j],k/n);s.v[j]+=((t-s.p[j])*w*w-(s.v[j]-va[j])*c)*h;s.p[j]+=s.v[j]*h}s.a=A;
+  const big=q===0?clamp(z.bust,.6,1.6):q===1?1+.25*clamp(z.rear,-1,2):clamp(z.thigh,.7,1.5),d=V.sub(s.p,A);d[0]*=.65;d[2]*=.65;const l=V.len(d),m=mx*(.25+a)*big,e=l>1e-6?m*Math.tanh(l*gn*big*(.5+a)/m)/l:0;for(let j=0;j<3;j++)o[i*4+j]=d[j]*e}}
 // Skirt cloth: a 32 x 7 sheet pinned at the waistband. Position-based: gravity, stretch limits, then pushed out of the bodies.
 class Cloth{
  constructor(rest,rig,th=1){this.th=.004+(th-1.36)*.05;this.rest=rest;this.rig=rig;const s=rig.s,n=rest.length/3;this.n=n;this.p=new Float32Array(n*3);this.q=new Float32Array(n*3);this.img=new Float32Array(n*4);this.acc=0;this.cold=true;this.C=[];this.prev=new Map();
@@ -58,7 +66,7 @@ class Cloth{
  solids(o){const R=this.rig,W=R.w,s=R.s,L=[],P=(b,x,y,z)=>R.pt(b,[x,y-R.J[b][1],z-R.J[b][2]]),add=(k,a,b,ra,rb,sc)=>L.push([k,a,b,ra*sc,rb*sc]),z0=R.look&&R.look.shape||SH0,kl=z0.thigh,kv=z0.calf,kt=1+(kl-1)*(kl>1?.70:.6),r0=.107+this.th,r1=(.097+this.th)*kl+Math.max(0,kl-1)*.010,xt=.012+.091*kt,xb=.012+.093*kl,yt=.93-Math.max(0,r0*(kt-1)),kw=1+(z0.waist-1)*.45,kc=1+(z0.chest-1)*.6,ke=z0.rear;
   const F=this.pf&&this.pf.map(([y,o,i,f,b])=>{const d=(f-b)/2,w=y>.92?o*.94:(o-i)/2,q=Math.min(d,w)*.45+d*.55;return[y,o-q,(f+b)/2,q]});
   for(const g of[1,-1]){const h=g>0?11:14,jx=R.J[h][0],T=(y,x,z)=>R.pt(h,[g*x-jx,y-.94,z]);
-   if(F){const at=i=>i<3?P(0,g*F[i][1],F[i][0],F[i][2]):T(F[i][0],F[i][1],F[i][2]);['q','q','t','t','t','u','u'].forEach((k,i)=>{if(i===2)add('t'+i+g,T(F[2][0]-.02,F[2][1],F[2][2]),at(3),F[2][3]*.97,F[3][3],s);else add(k+i+g,at(i),at(i+1),F[i][3],F[i+1][3],s);if(k!=='q')L[L.length-1].y=[F[i][0],F[i][1],F[i+1][0],F[i+1][1],g]});add('u8'+g,at(7),W[h+1],F[7][3],.058*Math.min(kv,1.3),s);L[L.length-1].y=[F[7][0],F[7][1],.505,.112,g]}
+   if(F){const jg=R.jig,ji=g>0?0:4,mv=(p,y)=>{if(!jg)return p;const a=.75*Math.exp(-Math.pow((y-.915)/.085,2)),b=.75*Math.exp(-Math.pow((y-.735)/.13,2));return[0,1,2].map(c=>p[c]+jg[8+ji+c]*a+jg[16+ji+c]*b)},at=i=>mv(i<3?P(0,g*F[i][1],F[i][0],F[i][2]):T(F[i][0],F[i][1],F[i][2]),F[i][0]);['q','q','t','t','t','u','u'].forEach((k,i)=>{if(i===2)add('t'+i+g,T(F[2][0]-.02,F[2][1],F[2][2]),at(3),F[2][3]*.97,F[3][3],s);else add(k+i+g,at(i),at(i+1),F[i][3],F[i+1][3],s);if(k!=='q')L[L.length-1].y=[F[i][0],F[i][1],F[i+1][0],F[i+1][1],g]});add('u8'+g,at(7),W[h+1],F[7][3],.058*Math.min(kv,1.3),s);L[L.length-1].y=[F[7][0],F[7][1],.505,.112,g]}
    else{add('t'+g,T(yt,xt,.004),T(.74,xb,.009),r0*kt,r1,s);add('u'+g,T(.74,xb,.009),W[h+1],r1,(.061+this.th*.5)*Math.min(kl,1.25),s)}add('v'+g,W[h+1],W[h+2],.052*kv,.036,s);
    add('w'+g,P(1,g*.036,1.02,0),P(2,g*.036,1.20,0),.066*kw,.070*kw,s);add('r'+g,P(2,g*.046,1.20,0),P(2,g*.046,1.38,-.01),.074*kc,.078*kc,s);const f=g>0?6:9;add('f'+g,W[f],W[f+1],.036,.030,s);add('h'+g,W[f+1],V.add(W[f+1],V.mul(V.norm(V.sub(W[f+1],W[f])),.08*s)),.036,.036,s)}
   if(!F)add('q',P(0,.054,1.012,0),P(0,-.054,1.012,0),.078*kw,.078*kw,s);add('p',P(0,.055,.965,0),P(0,-.055,.965,0),.088,.088,s);if(!F)add('b',P(0,.066+ke*.014,.920,-.046-ke*.034),P(0,-.066-ke*.014,.920,-.046-ke*.034),.086+ke*(ke>0?.036:.022),.086+ke*(ke>0?.036:.022),s);

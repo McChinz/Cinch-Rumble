@@ -107,7 +107,7 @@ function makeShoe(X,leg,S){const FL=S.fl,R=(a,c,k)=>-smin(-a,-c,k),T=S.toe&&[ell
   return Math.max(e,FL-y)}}
 // Slim torso for the women: narrow waist, soft ribcage, no carved muscle. Hips and legs are built separately. Rows: height, centre x, centre z, half width, front, back.
 const torsoF=(bu=0)=>[loft([[1.485,0,-.022,.080,.047,.052],[1.465,0,-.021,.100,.058,.060],[1.43,0,-.020,.1175,.069,.070],[1.38,0,-.018,.1265,.077,.080],[1.32,0,-.014,.1250,.077,.077],[1.26,0,-.008,.1155,.074,.069],[1.20,0,-.003,.1060,.070,.061],[1.15,0,0,.1005,.0675,.056],[1.11,0,0,.0995,.0675,.056],[1.075,0,-.001,.1045,.070,.062],[1.04,0,-.002,.1150,.073,.072],[1.00,0,-.002,.1280,.077,.082],[.96,0,-.002,.140,.080,.089]],.03),
- ...(bu?[ell([.0625,1.314,.078],[.0660,.0670,.0660],.016),ell([.058,1.358,.050],[.050,.050,.042],.036)]
+ ...(bu?[ell([.0618,1.321,.0765],[.0660,.0660,.0680],.011),ell([.057,1.364,.048],[.047,.045,.041],.030)]
  :[ell([.057,1.316,.064],[.0600,.0585,.0580],.026),ell([.052,1.352,.046],[.050,.052,.040],.040)])]; // rounded bust with a gentle slope running into a flat upper chest
 function bodyPrims(o,J){const b=o.bulk,F=o.fem,L=(F?.845:1.08)*(.8+.2*b),TH=o.thigh||1,Q0=(F?.98:1.06)*(.75+.25*b)*TH,w=F?.86:.9+.1*b,m=o.mus*(F?.80:1),P=[],k=.013,soft=o.soft||0;
  const sh=J[B.uaL],el=J[B.faL],wr=J[B.haL],hp=J[B.thL],kn=J[B.shL],an=J[B.ftL],A=(t,f,u=0)=>[sh[0]+ARMD[0]*t-ARMD[1]*u*L,sh[1]+ARMD[1]*t+ARMD[0]*u*L,sh[2]+f*L],S=(x,y,z)=>[sh[0]+x*L,sh[1]+y*L,sh[2]+z*L];
@@ -274,6 +274,15 @@ function skirt(o,out,J,bf){const N=240,M=24,y0=o.sk0||1.045,y1=o.sk1||.80,base=o
 function tank(o,push,bw,bf){const T=[...torsoF(o.bust),ell([0,o.bust?1.338:1.322,o.bust?.076:.058],[o.bust?.034:.040,o.bust?.036:.046,.0460],o.bust?.020:.030),ell([.070,1.375,-.066],[.054,.064,.027],.035)],yb=1.322,f=(x,y,z)=>{const ax=Math.abs(x),lo=clamp((yb-y)/.15,0,1),a=Math.atan2(x,z),ty=y>yb?y:yb-(yb-y)*lerp(.92,o.bust?.52:.62,lo);let d=sdf(T,ax,ty,z);if(ty>1.32&&ax<.175)d=smin(d,bf(ax,ty,z)+.03*(1-smooth((ty-1.335)/.075)),.02);
   return d-(.0070+.0095*smooth(lo)+smooth(lo)*(.0045*Math.sin(a*7+1.3)+.0030*Math.sin(a*12-y*9)))};
  const g=nets(f,[-.19,1.150,-.17],[.19,1.545,.20],.0062);push(f,g.P,g.I,7,p=>bw([p[0],p[1]<1.30?lerp(p[1],1.30,.5):p[1],p[2]]),null,.004)}
+// the parts of a top that stand off the body in front: the knot of the tie-front (15), or the crossed laces and bow of the lace-up (16)
+function topFront(T,push,bw,bf){const sf=(x,y)=>{let z=.20;for(let i=0;i<60;i++){const d=bf(x,y,z);if(d<.0004)break;z-=d*.8}return z},P=[],cap=(a,b,r0,r1,k=.004)=>P.push(rc(a,b,r0,r1,k)),p=(x,y,o)=>[x,y,sf(x,y)+o];
+ if(T===15){const z=Math.max(sf(.020,1.268),sf(.026,1.262))-.002;P.push(ell([0,1.263,z+.003],[.0135,.0150,.0115],.004));
+  for(const g of[1,-1]){cap([g*.008,1.265,z],p(g*.040,1.272,-.002),.0085,.0100,.007);const e=p(g*.036,1.196,.007);for(const q of[-1,0,1])cap([g*.005,1.256,z+.001],[e[0]+q*.0070,e[1]+(q===0?-.006:0),e[2]],.0052,.0042,.004)}}
+ else{const Y=[1.250,1.274,1.298,1.322,1.346],e=y=>laceGap(y)+.0045,E=Y.map(y=>[p(e(y),y,.0024),p(-e(y),y,.0024)]);for(let i=0;i<4;i++)for(const s of[0,1])cap(E[i][s],E[i+1][1-s],.0021,.0021,.001);
+  const t=E[4],z=(t[0][2]+t[1][2])/2+.001;cap(t[0],[0,1.353,z],.0021,.0021,.001);cap(t[1],[0,1.353,z],.0021,.0021,.001);P.push(ell([0,1.353,z+.001],[.0052,.0050,.0048],.002));
+  for(const g of[1,-1]){const L=[[0,1.353],[.012,1.3635],[.0225,1.3600],[.0215,1.3510],[.010,1.3500],[0,1.353]].map(v=>[g*v[0],v[1],z+.0015]);for(let i=0;i<5;i++)cap(L[i],L[i+1],.0021,.0021,.001);cap([0,1.352,z+.001],[g*.013,1.326,z+.003],.0021,.0019,.001)}}
+ const f=(x,y,z)=>sdf(P,x,y,z),g=nets(f,[-.056,1.180,.045],[.056,1.375,.190],T===15?.0026:.0018);push(f,g.P,g.I,8,bw,null,.0008)}
+const laceGap=y=>.012+.018*smooth((y-1.250)/.11);
 // without a skirt over them, wide hips need a smooth line from the waist down
 const HIPS=loft([[1.105,.038,-.001,.054,.060,.052],[1.075,.044,-.002,.066,.066,.060],[1.045,.053,-.003,.080,.072,.072],[1.015,.064,-.004,.093,.077,.082],[.98,.075,-.005,.104,.082,.091],[.94,.083,-.006,.110,.086,.096],[.87,.092,-.004,.098,.084,.090]],.045);
 const SPORT=[rc([0,1.350,.088],[0,1.272,.086],.030,.030,.02)];
@@ -319,7 +328,7 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
  const tp=tailPrims(o.hair,o.face&&o.face.real?-.095:-.122);if(tp){const f=mir(tp),r=(x,y,z)=>f(x,y,z)-(o.hair==='braids'?.0006*Math.sin((y+Math.abs(x))*900):.0013*Math.sin(Math.atan2(x,z+.16)*9+y*30));g=nets(r,[-.075,1.36,-.225],[.075,1.85,-.05],.0052);push(r,g.P,g.I,4,o.hair==='bun'?rig(4):p=>{const t=smooth((J[17][1]+.004-p[1])/.045);return[[17,4,0,0],[t,1-t,0,0]]},null,.0016)}
   });
   piece('shoe|'+(K?K.shoe:''),()=>{if(!o.heel||SH&&SH.shell==='bare')return;const mary=!SH||K.shoe===1,f=mary?heelShoe(J[B.ftL][0],bp):makeShoe(J[B.ftL][0],bp,SH),hi=SH&&SH.top?SH.top+.035:SH&&SH.lace?SH.lace+.025:.122;pair2(f,[hi>.6?.004:.034,mary?-.09:SH.fl-.010,-.125],[hi>.6?.225:.188,Math.max(.122,hi),.190],hi>.6?.0040:hi>.35?.0032:.0024,6,.001)});
- if(fit===5||fit===7||fit===8||K&&isSkirt(K))piece(K?'skirt|'+[K.bot,K.len,K.bt,o.belt,bridge?1:0].join():'',()=>skirt(o,out,J,bf));if(fit===8||K&&K.top===0)piece('tank',()=>tank(o,push,bw,bf));
+ if(fit===5||fit===7||fit===8||K&&isSkirt(K))piece(K?'skirt|'+[K.bot,K.len,K.bt,o.belt,bridge?1:0].join():'',()=>skirt(o,out,J,bf));if(fit===8||K&&K.top===0)piece('tank',()=>tank(o,push,bw,bf));if(K&&(K.top===15||K.top===16))piece('front|'+K.top,()=>topFront(K.top,push,bw,bf));
  piece('hands',()=>{
  const hd=handPrims(),hsz=o.fem?.92:1.06,hdf=(x,y,z)=>sdf(hd,x,y,z);g=nets(hdf,[-.045,-.06,-.03],[.14,.075,.08],.0046);const hd2=openHandPrims(),hdf2=(x,y,z)=>sdf(hd2,x,y,z),g2=nets(hdf2,[-.045,-.07,-.03],[.19,.10,.03],.0046);
  for(const s of[1,-1]){const w=J[s>0?B.haL:B.haR],ax=[ARMD[0]*s,ARMD[1],0],ay=[0,0,1],az=[-ARMD[1]*-1*s,-ARMD[0],0];

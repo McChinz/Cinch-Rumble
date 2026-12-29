@@ -20,7 +20,7 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
   // waist
   {const t=(y-1.115)/.072,w=(k.waist-1)*Math.exp(-t*t)*(1-smooth((ax-.22)/.06));X+=ax*w;Z+=(z+.002)*w}
   // bust: grows out from the ribs
-  if(z>-.02&&y>1.15&&y<1.47){const u=ax-.056,v=y-1.312,w=z-.012,q=(u*u+v*v)/.0072,g=(k.bust-1)*Math.exp(-q*q*.55)*smooth((z-.005)/.05);X+=u*g*.72;Y+=(v-.012*(k.bust-1))*g*.72;Z+=w*g}
+  if(z>-.02&&y>1.15&&y<1.47){const u=ax-.056,v=y-1.312,w=z-.012,q=(u*u+v*v)/.0072,g=(k.bust-1)*Math.exp(-q*q*.55)*smooth((z-.005)/.05);X+=u*g*.72*(u<0?smooth(ax/.045):1);Y+=(v-.012*(k.bust-1))*g*.72;Z+=w*g}
   // legs: thicken outwards from the inside of the thigh, and fade out at the ankle strap
   if(y<1.13&&ax<.32){const cf=smooth((y-.115)/.13),kn=smooth((y-.455)/.20),w=((k.thigh-1)*kn+(k.calf-1)*(1-kn)*(.45+.55*Math.exp(-Math.pow((y-.36)/.105,2))))*smooth((1.125-y)/.36)*cf,pin=y>.5?lerp(.088,.012,smooth((y-.5)/.33))*(1+1.2*smooth((y-.93)/.12)):lerp(.106,.088,smooth((y-.3)/.2));if(ax>pin)X+=(ax-pin)*w;Z+=(z+.002)*w}
   // hips
@@ -45,7 +45,7 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
     let q=b*inn*smooth((1.0-y)/.14)*smooth((y-h)/.008);if(lg&&K.bot!==10)q*=(1-.80*smooth((h+.08-y)/.06))*(boot>.12?smooth((y-boot-.01)/.06):1);t+=q*((lg?.030:.026)+.0034*Math.sin(y*41+a*3+Math.sin(y*17+a)*1.6)*smooth((.93-y)/.1)+.0026*Math.sin(y*73-a*5+x*30));if(K.bot===3)t+=.0040*Math.exp(-Math.pow((y-h)/.022,2))*smooth((y-h)/.004);if(K.bot===10)t+=smooth((y-h)/.010)*(.040+.030*b)*Math.pow(smooth((.46-y)/.33),1.3)*(.5+.5*inn)*(1+.10*Math.sin(a*7))}}
    if(K.waist===1)t+=.005*band(y,1.0,1.055);if(K.waist===2&&sk)t+=.0012*band(y,.984,1.034);
    if(K.sock===7)t+=(.0085+.0035*Math.sin(y*150+Math.sin(a*2)*1.5)+.002*Math.sin(a*9))*band(y,.140,.470,.012);else if(K.sock===9)t+=.0021*(1-smooth((y-.140)/.005))+(.0095+.0040*Math.sin(a*22))*Math.exp(-Math.pow((y-.143)/.0085,2));else if(K.sock&&K.sock<6)t+=(K.sm<4?.0021:.0008)*(1-smooth((y-SOCKY[K.sock]+.004)/.005))}
-  if(y>.99&&ax<.2){const h=topHem(K),b=(10-K.tt)/10;if(T===0)t-=.0050*smooth((y-1.17)/.03)*(1-smooth((y-1.42)/.03));
+  if(y>.99&&ax<.2){const h=topHem(K),b=T>14?0:(10-K.tt)/10;if(T===0)t-=.0050*smooth((y-1.17)/.03)*(1-smooth((y-1.42)/.03));
    else if(T===1)t+=.0022*band(y,1.222,1.43);else if(T===9||T===10||T===11)t+=.0013*band(y,h-.004,1.40);else if(T===3)t+=(y>1.24&&y<1.40&&z>.02?.0014:.0008)*band(y,1.243,1.45);else if(T===8)t+=.0030*band(y,h,1.385);
    else t+=(T===2?.0010:.0022)*band(y,h,1.46)+b*band(y,h,1.44,.012)*(T===2?.010:.020)*(.35+.65*smooth((1.36-y)/.08))*(1+.20*Math.sin(a*5+y*24)+.10*Math.sin(y*60-a*4))}
   return t},
@@ -54,6 +54,7 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
    w(x,y,z,m);const X=O[0],Y=O[1],Z=O[2];P[a]=X-x;P[a+1]=Y-y;P[a+2]=Z-z;w(x+h,y,z,m);const A=O[0]-X,B=O[1]-Y,C=O[2]-Z;w(x,y+h,z,m);const D=O[0]-X,E=O[1]-Y,F=O[2]-Z;w(x,y,z+h,m);const G=O[0]-X,H=O[1]-Y,I=O[2]-Z;
    const r=(E*I-F*H)*nx+(H*C-I*B)*ny+(B*F-C*E)*nz,s=(F*G-D*I)*nx+(I*A-G*C)*ny+(C*D-A*F)*nz,t=(D*H-E*G)*nx+(G*B-H*A)*ny+(A*E-B*D)*nz,l=Math.sqrt(r*r+s*s+t*t)||1;// hips hidden by a skirt grow less than the skirt over them, so they never show through it
    if(b.skirt&&m===0&&y>y1&&y<y0&&Math.abs(x)<.26&&Math.hypot(X,Z)>Math.hypot(x,z)){const q=1-.6*smooth((y-y1-.012)/.05)*(1-smooth((y-y0+.045)/.035));P[a]*=q;P[a+2]*=q}
+   if(m===8&&K.top===15&&k.bust>1)P[a+2]+=(k.bust-1)*.070;
    let p=r/l,q=s/l,u=t/l;if(K&&m===7&&K.tt!==3){const f=(3-K.tt)*(K.tt<3?.0055:.0006)*smooth((1.40-y)/.10);P[a]+=p*f;P[a+1]+=q*f*.3;P[a+2]+=u*f}
    if(K&&m===0){const f=this.fab(x,y,z,look,J);if(f){P[a]+=p*f;P[a+1]+=q*f;P[a+2]+=u*f}if(loose){const g=.003,gx=(this.fab(x+g,y,z,look,J)-f)/g,gy=(this.fab(x,y+g,z,look,J)-f)/g,gz=(this.fab(x,y,z+g,look,J)-f)/g,d=gx*nx+gy*ny+gz*nz,c=v=>clamp(v,-1.2,1.2);p-=c(gx-d*nx);q-=c(gy-d*ny);u-=c(gz-d*nz);const L=Math.sqrt(p*p+q*q+u*u)||1;p/=L;q/=L;u/=L}}
    N[a]=p;N[a+1]=q;N[a+2]=u}
