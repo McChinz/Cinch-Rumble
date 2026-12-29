@@ -1,8 +1,8 @@
 'use strict';
 // Pair animator: crossfades world-space pose targets, then solves both rigs.
 class Actor{
- constructor(R,def){this.def=def;this.look=def.look;this.body=getBody(def);this.mesh=def._mesh&&def._mesh.R===R?def._mesh.m:(def._mesh={R,m:R.fighter(this.body)}).m;this.rig=new Rig(this.body,def.h/1.8);this.rig.look=this.look;this.cloth=this.body.skirt?new Cloth(this.body.skirt,this.rig,this.look.thigh):null;
-  this.sweat=.25;this.red=0;this.cur=null;this.from=null;this.t=1;this.dur=1;this.shake=0;this.key='';this.o=[0,0,0];this.yaw=0;this.walk=0;this.v=[0,0,0]}
+ constructor(R,def){this.R=R;this.def=def;this.look=def.look;this.body=getBody(def);this.mesh=def._mesh&&def._mesh.R===R?def._mesh.m:(def._mesh={R,m:R.fighter(this.body)}).m;if(def.meshes)def.meshes[def.wear]=def._mesh;this.rig=new Rig(this.body,def.h/1.8);this.rig.look=this.look;this.cloth=this.body.skirt?new Cloth(this.body.skirt,this.rig,this.look.thigh):null;
+  this.sweat=.25;this.red=0;this.cur=null;this.from=null;this.t=1;this.dur=1;this.shake=0;this.key='';this.o=[0,0,0];this.yaw=0;this.walk=0;this.v=[0,0,0];if(def===MILA)Shape.apply(this)}
  set(pose,slot,dur){const k=pose+slot;if(k===this.key)return;this.key=k;this.pose=POSES[pose][slot];this.poseName=pose;this.slot=slot;this.from=this.cur&&JSON.parse(JSON.stringify(this.cur));this.t=0;this.dur=dur||.35}
 }
 // folds the left calf under the thigh by some degrees without moving the thigh: returns the new ankle target and pole
@@ -11,7 +11,7 @@ function resolveTarget(T,A,O,X,Xd){const t=T[0];if(typeof t[0]==='number')return
  return V.add(r.w[B[n]],Xd(t.slice(1)))}
 // a heel kick every T seconds: [foot lifted, foot on target, jolt of the one who takes it]
 const JAB=(T,time)=>{const p=time%T,u=(a,b)=>smooth(clamp((p-a)/(b-a),0,1));return[u(0,.26)*(1-u(.62,1.05)),u(.28,.39)*(1-u(.50,.90)),p<.36?0:u(.36,.42)*Math.exp(-(p-.42)*(p>.42?5:0))]};
-function animatePair(A,D,dt,time){
+function animatePair(A,D,dt,time,post){
  for(const f of[A,D]){f.t=Math.min(1,f.t+dt/f.dur);
   // the free calf hangs from the knee and sways like a pendulum
   const sw=f.pose.sway==='ll',to=sw?4*Math.sin(time*1.9):0,[k,c]=sw?[22,3.3]:[90,19];
@@ -58,7 +58,7 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
      qs[j-2]=Q.mul(qs[j-2],Q.axis([0,1,0],to[1]*.5*D2R));qs[j-1]=Q.mul(qs[j-1],Q.axis([0,1,0],to[1]*D2R));f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([0,1,0],to[1]*D2R),Q.mul(Q.axis([0,0,1],to[2]*D2R),Q.axis([1,0,0],to[0]*D2R))))}
     if(P.sway===L){const j=LIMB[L][2],w=time*2.1;f.rig.q[j]=Q.mul(f.rig.q[j],Q.mul(Q.axis([1,0,0],(-10+15*Math.sin(w))*D2R*e),Q.axis([0,0,1],11*Math.sin(w*.5+.8)*D2R*e)))}}
    f.cur=C}}
- finishPair(A,D,dt,time)}
+ if(post)post();finishPair(A,D,dt,time)}
 // hair, skirt and face, after the bodies are posed
 function finishPair(A,D,dt,time,drape=0,tuck=0){
  for(const f of[A,D]){f.rig.tail(dt);if(f.cloth)f.cloth.drape=drape||f.pose.drape||0,f.cloth.tuck=drape?tuck:f.pose.tuck||0,f.cloth.tuck?f.t>.8&&f.hung!==1&&(f.hung=1,f.cloth.cold=true):f.hung=0,f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1)}}

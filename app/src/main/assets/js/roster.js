@@ -13,5 +13,12 @@ const ROSTER=[
  F('baptiste','Remy Baptiste','Gumbo',38,'Lafayette, Louisiana',1.83,109,[8,7,5,4],'americana','Mat bully',{skin:'845c44',c1:'d98a12',c2:'1b1b1f',fit:1,elbow:1,belt:1,metal:1,c3:'1b1b1f',hair:'mohawk',beard:2,hc:'14100e',bulk:1.26,mus:.98,soft:.65,face:{jw:1.08,nw:1.25,lp:1.3,br:1.1,fw:1.02},lines:.8}),
  F('lindqvist','Astrid Lindqvist','The Long Winter',30,'Umea, Sweden',1.71,65,[7,9,9,8],'triangle','Champion',{fem:true,skin:'e8bc9e',c1:'cfd6e2',c2:'e0b04a',fit:1,hair:'long',wave:.22,len:1.30,frame:2,fringe:3,hc:'bb9d70',eye:'5b8fb0',bulk:1.03,mus:1.0,face:{jw:.98,ch:.98,ck:1.35,es:.98,tilt:1.6,lp:.86,nw:.92,nt:.0010,brow:.0012,fw:.985},belt:1,glove:2,metal:1,nopad:1,c3:'2c4f86',boot:.47,shine:1,shadow:'5a6a8a',lip:'a83040'})];
 const sexTag=f=>`<span class="tag ${f.sex}">${f.sex==='female'?'♀ Female':'♂ Male'}</span>`,sexMark=f=>f.sex==='female'?'♀':'♂';
+// Mila's outfits. Each one is built around her own body, so nothing is a copy of another wrestler's shape.
+const MILA=ROSTER.find(f=>f.id==='kovac'),RING={...MILA.look},OUTFITS=[
+ {id:'ring',n:'Ring gear',d:'Loose cropped top, pleated skirt, thigh-high socks and heels.',o:{}},
+ {id:'sport',n:'Training',d:'Black sports top, ankle-length black leggings and heels.',o:{fit:9,c1:hex('1b1c21'),c3:hex('101316'),shine:.14,belt:0}},
+ {id:'net',n:'Fishnets',d:'The fishnet outfit Marisol wears, fitted to Mila.',o:(({fit,c1,c2,sk0,sk1,belt,metal,shine,glove,c3})=>({fit,c1,c2,sk0,sk1:sk1-.012,belt,metal,shine,glove,c3}))(ROSTER.find(f=>f.id==='reyes').look)}];
+// puts an outfit on: the look changes, and the body and its mesh are kept for each outfit once built
+function wearOutfit(id){const o=OUTFITS.find(o=>o.id===id)||OUTFITS[0];MILA.wear=o.id;MILA.look={...RING,...o.o};MILA.meshes=MILA.meshes||{};MILA._mesh=MILA.meshes[o.id]||null}
 const bodyCache={};
-function getBody(f){return bodyCache[f.id]||(bodyCache[f.id]=buildBody(f.look))}
+function getBody(f){const k=f.id+(f.wear||'');return bodyCache[k]||(bodyCache[k]=buildBody(f.look))}

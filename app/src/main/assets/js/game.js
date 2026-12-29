@@ -8,18 +8,26 @@ SUBS.smother={n:'Mounted smother',part:'head',back:'mount',cam:.95,drain:2.1}; /
 SUBS.revscissor={n:'Reverse headscissor',part:'head',back:'mount',cam:1.45}; // rough first version
 const POSN={clinch:'Collar tie-up',rear:'Waistlock',guard:'Guard',side:'Side control',mount:'Full mount',ride:'Back control',turtle:'Front headlock'};
 const CAMY={clinch:1.57,rear:1.1,guard:1.15,side:-1.1,mount:.95,ride:.95,turtle:1.75};
-const S=(n,sub)=>({n,k:'sub',sub}),P=(n,to,o={})=>({n,k:'pos',to,...o});
+const P=(n,to,o={})=>({n,k:'pos',to,...o});
 const GR={n:'Grind',k:'grind'};
 // What each button does, by position and role. top = whoever has control.
 const ACT={
- clinch:{top:{A:{n:'Suplex',k:'seq',seq:'sup',c:.0},X:S('Octopus bar','octopus'),Y:P('Take the back','rear',{c:.05}),B:{n:'Break off',k:'free',c:-.3},R:S('Guillotine','guillotine'),L:P('Snap down','turtle',{c:.05})}},
- rear:{top:{A:{n:'Mat return',k:'seq',seq:'mat',c:-.08},B:{n:'Let go',k:'free',c:-1},R:S('Rear choke','rnc')},bot:{A:P('Face up','clinch',{c:-.05}),Y:P('Switch','rear',{swap:1,c:.12}),B:{n:'Break grip',k:'free',c:.05}}},
- guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6},L:S('Ankle lock','ankle'),R:S('Boston crab','crab')},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05},R:S('Figure four','triangle'),L:S('Side scissor','sidescissor')}},
- side:{top:{A:P('Mount','mount',{c:0}),Y:P('Turn over','ride',{c:.05}),X:GR,L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Re-guard','guard',{c:-.05}),Y:P('Reverse','side',{swap:1,c:.18}),B:{n:'Get up',k:'free',c:.12}}},
- mount:{top:{A:P('Take the back','ride',{c:-.05}),X:GR,B:S('Reverse scissor','revscissor'),Y:S('Smother','smother'),L:S('Americana','americana'),R:S('Armbar','armbar')},bot:{A:P('Bridge and roll','guard',{swap:1,c:.12}),B:P('Shrimp out','guard',{c:.02})}},
- ride:{top:{A:P('Roll to mount','mount',{c:-.05}),X:GR,L:S('Camel clutch','camel'),R:S('Rear choke','rnc')},bot:{A:P('Stand up','rear',{c:0}),Y:P('Roll to guard','guard',{c:.06}),B:{n:'Slip out',k:'free',c:.2}}},
- turtle:{top:{A:P('Spin behind','ride',{c:-.05}),X:GR,R:S('Guillotine','guillotine')},bot:{A:P('Stand up','clinch',{c:-.05}),Y:{n:'Finish the shot',k:'seq',seq:'dl',swap:1,c:.15},B:{n:'Get away',k:'free',c:.08}}}};
+ clinch:{top:{A:{n:'Suplex',k:'seq',seq:'sup',c:.0},Y:P('Take the back','rear',{c:.05}),B:{n:'Break off',k:'free',c:-.3},L:P('Snap down','turtle',{c:.05})}},
+ rear:{top:{A:{n:'Mat return',k:'seq',seq:'mat',c:-.08},B:{n:'Let go',k:'free',c:-1}},bot:{A:P('Face up','clinch',{c:-.05}),Y:P('Switch','rear',{swap:1,c:.12}),B:{n:'Break grip',k:'free',c:.05}}},
+ guard:{top:{A:P('Pass guard','side',{c:0}),X:GR,B:{n:'Stand up',k:'free',c:-.6}},bot:{A:P('Sweep','mount',{swap:1,c:.12}),B:{n:'Get up',k:'free',c:.05}}},
+ side:{top:{A:P('Mount','mount',{c:0}),Y:P('Turn over','ride',{c:.05}),X:GR},bot:{A:P('Re-guard','guard',{c:-.05}),Y:P('Reverse','side',{swap:1,c:.18}),B:{n:'Get up',k:'free',c:.12}}},
+ mount:{top:{A:P('Take the back','ride',{c:-.05}),X:GR},bot:{A:P('Bridge and roll','guard',{swap:1,c:.12}),B:P('Shrimp out','guard',{c:.02})}},
+ ride:{top:{A:P('Roll to mount','mount',{c:-.05}),X:GR},bot:{A:P('Stand up','rear',{c:0}),Y:P('Roll to guard','guard',{c:.06}),B:{n:'Slip out',k:'free',c:.2}}},
+ turtle:{top:{A:P('Spin behind','ride',{c:-.05}),X:GR},bot:{A:P('Stand up','clinch',{c:-.05}),Y:{n:'Finish the shot',k:'seq',seq:'dl',swap:1,c:.15},B:{n:'Get away',k:'free',c:.08}}}};
 ACT.clinch.bot=ACT.clinch.top;
+/* Grapple points. In every position R opens the grapple for where you are, with up to three moves on each point.
+   On the ground you choose what to go for: the head, the arms or the legs. */
+const GRAP=[['fs','Front standing grapple','stand','Front standing'],['bs','Back standing grapple','stand','Back standing'],['uh','Ground, face up: head','ground','Face up: head'],['ua','Ground, face up: arms','ground','Face up: arms'],['ul','Ground, face up: legs','ground','Face up: legs'],['dh','Ground, face down: head','ground','Face down: head'],['da','Ground, face down: arms','ground','Face down: arms'],['dl','Ground, face down: legs','ground','Face down: legs'],['bt','On her back','ground','On her back']],
+ GSHORT={uh:'Head',ua:'Arms',ul:'Legs',dh:'Head',da:'Arms',dl:'Legs'},GAT={clinch:['fs'],rear:['bs'],guard:['uh','ua','ul'],side:['uh','ua','ul'],mount:['uh','ua','ul'],ride:['dh','da','dl'],turtle:['dh','da','dl']},
+ LOAD={fs:['octopus','guillotine',null],bs:['rnc',null,null],uh:['smother','revscissor',null],ua:['armbar','americana',null],ul:['ankle','crab',null],dh:['camel','rnc','guillotine'],da:[null,null,null],dl:['crab',null,null],bt:['triangle','sidescissor',null]},
+ // where each hold naturally starts, and which grapples it can be put on
+ HAT={octopus:['clinch'],guillotine:['clinch','turtle'],rnc:['rear','ride'],smother:['mount'],revscissor:['mount'],armbar:['side','mount'],americana:['side','mount'],ankle:['guard'],crab:['ride'],camel:['ride'],triangle:['guard'],sidescissor:['guard']},
+ HON={octopus:['fs','bs'],guillotine:['fs','bs','uh','dh','da'],rnc:['fs','bs','uh','ua','dh','da','bt']},canGo=(h,g)=>HON[h]?HON[h].includes(g):GRAP.find(x=>x[0]===g)[2]==='ground';
 const SEQ={sup:{keys:[['supLock',.42],['supLift',.62],['supFall',.42],['supLand',.2,1]],hold:.55,to:'side',shift:[-.3,0,-1.75],dmg:{body:13,head:7},pts:3,n:'SUPLEX'},
  dl:{keys:[['dlShoot',.3],['dlLift',.45],['guard',.3,.8]],hold:.3,to:'guard',dmg:{body:7},pts:2,n:'DOUBLE LEG'},mat:{keys:[['rearLift',.42],['ride',.3,.9]],hold:.3,to:'ride',dmg:{body:5,legs:6},pts:2,n:'MAT RETURN'}};
 const PARTS=['head','arms','body','legs'],GRIND={guard:'legs',side:'arms',mount:'head',ride:'body',turtle:'head'};
@@ -49,10 +57,17 @@ class Match{
  setPair(pose,dur){this.endCm();const T=this.tF().a,Bt=this.bF().a;for(const a of[T,Bt]){a.o=this.po;a.yaw=this.yaw;a.v=[0,0,0]}T.set(pose,'a',dur);Bt.set(pose,'d',dur)}
  lockUp(top,pose,dur){const T=this.f[top].a,D=this.f[1-top].a;this.top=top;this.yaw=Math.atan2(D.o[0]-T.o[0],D.o[2]-T.o[2]);this.po=V.lerp(T.o,D.o,.5);this.clampPo();this.setPair(pose,dur)}
  clampPo(){const m=1.95;this.po=[clamp(this.po[0],-m,m),0,clamp(this.po[2],-m,m)]}
- goPos(p,dur=.55){this.pos=p;this.state='hold';this.cool=.45;this.setPair(p,dur);for(const f of this.f){f.think=rnd(.9,1.8)-f.lvl*.07;f.lock=0}}
- actions(i){if(this.state!=='hold')return{};const a=ACT[this.pos],t=i===this.top;return Moves.acts(this.f[i],this.pos,t,t?a.top:a.bot)}
+ goPos(p,dur=.55){this.gm=null;this.pos=p;this.state='hold';this.cool=.45;this.setPair(p,dur);for(const f of this.f){f.think=rnd(.9,1.8)-f.lvl*.07;f.lock=0}}
+ actions(i){if(this.state!=='hold')return{};const a=ACT[this.pos],t=i===this.top;const o={...(t||this.pos==='clinch'?a.top:a.bot)};if(this.points(i).length)o.R={n:'Grapple',k:'menu'};return o}
+ // the grapple points open to a wrestler right now
+ points(i){if(this.state!=='hold')return[];if(this.pos==='clinch'||i===this.top)return GAT[this.pos]||[];return this.pos==='guard'?['bt']:[]}
+ // the three moves on a grapple point
+ grapples(i,g){const f=this.f[i],L=Moves.load(f.def)[g]||[];return[0,1,2].map(j=>Moves.act(f.def,L[j]))}
+ // the grapple menu: Y, X and A are the three moves, L and R or up and down change what you go for, B backs out
+ grapTick(i,h){const P=this.points(i),m=this.gm,n=P.length;if(!P.length){this.gm=null;return}m.at=Math.min(m.at,n-1);if(h.hit.B){this.gm=null;Snd.ui();return}
+  if(n>1){const d=h.hit.R||h.hit.down?1:h.hit.L||h.hit.up?-1:0;if(d){m.at=(m.at+d+n)%n;this.gAt=m.at;Snd.ui();return}}const A=this.grapples(i,P[m.at]);['Y','X','A'].forEach((b,j)=>{if(!h.hit[b]||!this.gm)return;if(!A[j]){Snd.bad();return}if(this.f[i].sta<=5){this.say('TOO TIRED',.6);Snd.bad();this.f[i].lock=.5;return}this.gm=null;this.attempt(i,A[j])})}
  // ---- attempts and counters
- attempt(i,act){const f=this.f[i],g=this.f[1-i];if(act.k==='grind'){this.grind(i);return}f.use(act.k==='sub'?9:7);Snd.grab();
+ attempt(i,act){this.gm=null;const f=this.f[i],g=this.f[1-i];if(act.k==='grind'){this.grind(i);return}f.use(act.k==='sub'?9:7);Snd.grab();
   const edge=(f.st.tec-g.st.tec)*.02+(f.sta-g.sta)*.002+(f.a.mom||0);const cost=(act.c||0);
   const win=clamp(1.02+edge*-.9+cost*.7-this.o.lvl*.055,.5,1.35);this.state='att';this.att={i,act,t:0,win,btn:pick(['A','B','X','Y']),done:false,
    cpuAt:g.cpu?(Math.random()<clamp(.26+g.lvl*.055+cost-edge*1.2-(g.sta<25?.15:0),.05,.85)?win*rnd(.45,.9):99):99};
@@ -64,7 +79,7 @@ class Match{
   if(act.k==='free'){this.state='free';this.setFree();this.cool=.7;return}
   if(act.k==='pos'){const from=this.pos;if(act.swap){this.top=1-this.top}else if(from==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}if(i===this.top)f.pts++;Snd.grab();this.goPos(act.to,.65);return}
   if(act.k==='cm'){this.startCm(i,Moves.get(act.id));return}
-  if(act.k==='sub'){const s=SUBS[act.sub];if(act.sub==='triangle'||act.sub==='sidescissor')this.top=i;else if(this.pos==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}this.startSub(i,act.sub);return}
+  if(act.k==='sub'){const s=SUBS[act.sub];if(act.sub==='triangle'||act.sub==='sidescissor')this.top=i;else if(this.pos==='clinch'&&i!==this.top){this.top=i;this.yaw+=Math.PI}this.startSub(i,act.sub,(HAT[act.sub]||[]).includes(this.pos)?0:.8);return}
   if(act.k==='seq'){if(this.top!==i){this.top=i;this.yaw+=Math.PI}const s=SEQ[act.seq];f.use(6);this.seq={s,k:-1,t:0,i};this.state='seq';
    if(s.shift){const e=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),s.shift));if(Math.max(Math.abs(e[0]),Math.abs(e[2]))>1.9)this.yawT=Math.atan2(this.po[0],this.po[2])}this.nextKey()}}
  nextKey(){const q=this.seq,s=q.s;q.k++;if(q.k>=s.keys.length){this.seq=null;if(s.shift){this.po=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),s.shift));this.clampPo()}this.goPos(s.to,s.shift?.95:.4);return}
@@ -73,8 +88,8 @@ class Match{
  buzz(ms){if(this.o.watch)return;try{window.Native?Native.buzz(ms):navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
  grind(i){const f=this.f[i],g=this.f[1-i];f.use(4);const p=GRIND[this.pos]||'body';g.dmg[p]=clamp(g.dmg[p]+3.5+f.st.pow*.35,0,100);g.use(6);f.lock=1.1;this.cool=.35;g.a.shake=1.6;f.a.shake=1;Snd.noise(300,.7,.35,.12,'lowpass');this.shake=Math.max(this.shake,.12)}
  // ---- submission battle
- startSub(i,k){const s=SUBS[k],g=this.f[1-i],G=stagesOf(k);this.state='sub';this.pos=null;for(const f of this.f)f.a.grip=0;this.setPair(G[0].pose,.6);this.sub={i,k,k0:k,s,G,n:G.length,at:0,st:0,p:clamp(.34+hurt(g,s)*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};
-  if(k==='sidescissor'){this.setPair('triRoll',.5);this.sub.ent=1.15;this.sub.chain=[['sidescissor',.55]];this.sub.ct=.55}if(k==='octopus'){this.setPair('octLoad',.26);this.sub.ent=2.0;this.sub.chain=[['octKick',.22],['octFold',.5],['octLeap',.34],['octHang',.36]];this.sub.ct=.26}if(k==='revscissor'){this.setPair('revTurn',.5);this.sub.ent=1.2;this.sub.chain=[['revscissor',.6]];this.sub.ct=.5}this.cheer(.2);this.say((G[0].m||s.n).toUpperCase(),1.3,i?'r':'b');Snd.grab()}
+ startSub(i,k,slow=0){const s=SUBS[k],g=this.f[1-i],G=stagesOf(k);this.state='sub';this.pos=null;for(const f of this.f)f.a.grip=0;if(slow)this.bl={t:0,d:slow,s:[this.f[i].a,g.a].map(a=>[a,FK.grab(a.rig)])};this.setPair(G[0].pose,slow?.001:.6);this.sub={i,k,k0:k,s,G,n:G.length,at:0,st:0,p:clamp(.34+hurt(g,s)*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:.7};
+  if(k==='sidescissor'){this.setPair('triRoll',slow?.001:.5);this.sub.ent=1.15+slow;this.sub.chain=[['sidescissor',.55]];this.sub.ct=slow||.55}if(k==='octopus'){this.setPair('octLoad',slow?.001:.26);this.sub.ent=2.0+slow;this.sub.chain=[['octKick',.22],['octFold',.5],['octLeap',.34],['octHang',.36]];this.sub.ct=slow||.26}if(k==='revscissor'){this.setPair('revTurn',slow?.001:.5);this.sub.ent=1.2+slow;this.sub.chain=[['revscissor',.6]];this.sub.ct=slow||.5}this.cheer(.2);this.say((G[0].m||s.n).toUpperCase(),1.3,i?'r':'b');Snd.grab()}
  tapAt(){const b=this.sub;return tapStage(hurt(this.f[1-b.i],b.s),b.n)}
  // step the hold up (d = 1) or let it slip back (d = -1)
  step(d){const b=this.sub,D=this.f[1-b.i];b.at+=d;const g=b.G[b.at];b.st=0;b.near=false;b.p=d>0?.42:.62;if(g.k){b.k=g.k;b.s=SUBS[g.k]}
@@ -108,8 +123,8 @@ class Match{
  finish(){this.state='end';this.t=0;this.endSub();this.att=null;this.setFree();this.f[this.win].a.set('win','a',1);this.f[1-this.win].a.set('kneel','a',1);this.hype=1}
  // ---- CPU
  ai(i,dt){const f=this.f[i],g=this.f[1-i];f.think-=dt;if(f.think>0||f.lock>0||this.cool>0)return;f.think=rnd(.9,2.3)-f.lvl*.13;
-  if(this.state==='hold'){const A=this.actions(i),top=i===this.top,K=Object.keys(A);if(this.o.tut&&Math.random()<.6)return;if(f.sta<14&&Math.random()<.7)return;let best=null,bw=-1;const all=PARTS.reduce((s,p)=>s+g.dmg[p],0);
-   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'||a.sub){w=.35+hurt(g,SUBS[a.sub])*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='cm'&&!a.sub)w=1.4;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
+  if(this.state==='hold'){const A=this.actions(i),top=i===this.top;delete A.R;{/* the CPU looks at a few of its grapples each time */const G=new Map();for(const p of this.points(i))for(const a of this.grapples(i,p))if(a)G.set(a.sub||a.id,a);const L=[...G.values()];for(let q=0;q<3&&L.length;q++)A['G'+q]=L.splice(Math.random()*L.length|0,1)[0]}const K=Object.keys(A);if(this.o.tut&&Math.random()<.6)return;if(f.sta<14&&Math.random()<.7)return;let best=null,bw=-1;const all=PARTS.reduce((s,p)=>s+g.dmg[p],0);
+   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'||a.sub){w=.35+hurt(g,SUBS[a.sub])*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0);if(!HAT[a.sub].includes(this.pos))w*=.55}if(a.k==='seq')w=1.5;if(a.k==='cm'&&!a.sub)w=1.4;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
    if(best)this.attempt(i,best)}
   else if(this.state==='free'){f.block=Math.random()<.18+(f.sta<35?.35:0);f.mv=Math.random()<.35?pick([-1,1]):0;f.think=rnd(.35,.9)}}
  freeTick(dt,h){const d=V.dist(this.f[0].a.o,this.f[1].a.o);
@@ -128,8 +143,8 @@ class Match{
   const live=['free','hold','att','seq','sub','cm'].includes(this.state);if(live){this.clock+=dt;if(!this.sub)this.hype=lerp(this.hype,.22,dt*.12);if(this.clock>480&&this.state!=='seq'&&this.state!=='sub'&&this.state!=='cm')return this.decide()}
   if(this.state==='intro'){if(this.t>1.7){this.state='free';Snd.bell();this.say('WRESTLE',.9);this.cool=.4}}
   else if(this.state==='free')this.freeTick(dt,h);
-  else if(this.state==='hold'){for(let i=0;i<2;i++){const f=this.f[i];f.lock-=dt;f.sta=clamp(f.sta+(i===this.top?3.6:3)*dt*(.6+f.st.sta*.07),0,100);if(f.cpu){if(!(this.o.tut0))this.ai(i,dt)}else if(this.cool<=0&&f.lock<=0){const A=this.actions(i);for(const k in A)if(h.hit[k]&&f.sta>5){this.attempt(i,A[k]);break}else if(h.hit[k]){this.say('TOO TIRED',.6);Snd.bad();f.lock=.5;break}}if(this.state!=='hold')break}
-   if(this.state==='hold'&&!this.f[this.top].cpu&&(h.x||h.y)){const y=this.camA;this.po=V.add(this.po,V.mul([Math.cos(y)*h.x+Math.sin(y)*h.y,0,-Math.sin(y)*h.x+Math.cos(y)*h.y],.22*dt));this.clampPo();for(const f of this.f)f.a.o=this.po}}
+  else if(this.state==='hold'){for(let i=0;i<2;i++){const f=this.f[i];f.lock-=dt;f.sta=clamp(f.sta+(i===this.top?3.6:3)*dt*(.6+f.st.sta*.07),0,100);if(f.cpu){if(!(this.o.tut0))this.ai(i,dt)}else if(this.cool<=0&&f.lock<=0)if(this.gm)this.grapTick(i,h);else{const A=this.actions(i);for(const k in A)if(h.hit[k]&&A[k].k==='menu'){this.gm={at:this.gAt||0};Snd.ui();break}else if(h.hit[k]&&f.sta>5){this.attempt(i,A[k]);break}else if(h.hit[k]){this.say('TOO TIRED',.6);Snd.bad();f.lock=.5;break}}if(this.state!=='hold')break}
+   if(this.state==='hold'&&!this.f[this.top].cpu&&!this.gm&&(h.x||h.y)){const y=this.camA;this.po=V.add(this.po,V.mul([Math.cos(y)*h.x+Math.sin(y)*h.y,0,-Math.sin(y)*h.x+Math.cos(y)*h.y],.22*dt));this.clampPo();for(const f of this.f)f.a.o=this.po}}
   else if(this.state==='att'){const a=this.att,g=this.f[1-a.i];a.t+=dt;if(!g.cpu){for(const k of['A','B','X','Y'])if(h.hit[k]){if(k===a.btn)this.resolve(false,a.t<a.win*.45);else{Snd.bad();this.resolve(true)}return}}else if(a.t>a.cpuAt){this.resolve(false);return}if(a.t>=a.win)this.resolve(true)}
   else if(this.state==='seq'){const q=this.seq;q.el+=dt;if(q.hit&&q.el>=q.hit*.8){this.impact(q.s.keys[q.k][2],q.s,q.i);q.hit=0}if(q.el>=q.t)this.nextKey()}
   else if(this.state==='cm')this.cmTick(dt);

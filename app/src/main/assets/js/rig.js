@@ -46,6 +46,7 @@ class Rig{
   [...mid(5,6),.07*s],[...mid(6,7,.6),.06*s],[...mid(8,9),.07*s],[...mid(9,10,.6),.06*s],[...mid(11,12,.6),.09*s],[...mid(12,13,.6),.07*s],[...mid(14,15,.6),.09*s],[...mid(15,16,.6),.07*s]]}
 }
 
+const SH0={hand:1,foot:1,leg:1,rear:0,waist:1,bust:1,chest:1,arm:1};
 // Skirt cloth: a 32 x 7 sheet pinned at the waistband. Position-based: gravity, stretch limits, then pushed out of the bodies.
 class Cloth{
  constructor(rest,rig,th=1){this.th=.004+(th-1.36)*.05;this.rest=rest;this.rig=rig;const s=rig.s,n=rest.length/3;this.n=n;this.p=new Float32Array(n*3);this.q=new Float32Array(n*3);this.img=new Float32Array(n*4);this.acc=0;this.cold=true;this.C=[];this.prev=new Map();
@@ -54,10 +55,10 @@ class Cloth{
   this.reach=new Float32Array(n);for(let j=1;j<7;j++)for(let i=0;i<32;i++)this.reach[id(i,j)]=this.reach[id(i,j-1)]+L(id(i,j),id(i,j-1))*1.03}
  at(k,o){const r=this.rest;return V.add(this.rig.w[0],Q.rot(this.rig.q[0],V.mul([r[k*3],r[k*3+1]-.98,r[k*3+2]],this.rig.s)))}
  // bodies as tapered capsules: [key, a, b, radius a, radius b]
- solids(o){const R=this.rig,W=R.w,s=R.s,L=[],P=(b,x,y,z)=>R.pt(b,[x,y-R.J[b][1],z-R.J[b][2]]),add=(k,a,b,ra,rb,sc)=>L.push([k,a,b,ra*sc,rb*sc]);
-  for(const g of[1,-1]){const h=g>0?11:14,jx=R.J[h][0],T=(y,x,z)=>R.pt(h,[g*x-jx,y-.94,z]);add('t'+g,T(.93,.103,.004),T(.74,.105,.009),.107+this.th,.097+this.th,s);add('u'+g,T(.74,.105,.009),W[h+1],.097+this.th,.061+this.th*.5,s);add('v'+g,W[h+1],W[h+2],.052,.036,s);
-   add('w'+g,P(1,g*.036,1.02,0),P(2,g*.036,1.20,0),.066,.070,s);add('r'+g,P(2,g*.046,1.20,0),P(2,g*.046,1.38,-.01),.074,.078,s);const f=g>0?6:9;add('f'+g,W[f],W[f+1],.036,.030,s);add('h'+g,W[f+1],V.add(W[f+1],V.mul(V.norm(V.sub(W[f+1],W[f])),.08*s)),.036,.036,s)}
-  add('q',P(0,.054,1.012,0),P(0,-.054,1.012,0),.078,.078,s);add('p',P(0,.055,.965,0),P(0,-.055,.965,0),.088,.088,s);add('b',P(0,.066,.925,-.046),P(0,-.066,.925,-.046),.086,.086,s);
+ solids(o){const R=this.rig,W=R.w,s=R.s,L=[],P=(b,x,y,z)=>R.pt(b,[x,y-R.J[b][1],z-R.J[b][2]]),add=(k,a,b,ra,rb,sc)=>L.push([k,a,b,ra*sc,rb*sc]),z0=R.look&&R.look.shape||SH0,kl=z0.leg,kq=(kl-1)*.09,kw=1+(z0.waist-1)*.45,kc=1+(z0.chest-1)*.6,ke=z0.rear;
+  for(const g of[1,-1]){const h=g>0?11:14,jx=R.J[h][0],T=(y,x,z)=>R.pt(h,[g*x-jx,y-.94,z]);add('t'+g,T(.93,.103+kq*.7,.004),T(.74,.105+kq,.009),(.107+this.th)*(1+(kl-1)*.3),(.097+this.th)*kl,s);add('u'+g,T(.74,.105+kq,.009),W[h+1],(.097+this.th)*kl,(.061+this.th*.5)*kl,s);add('v'+g,W[h+1],W[h+2],.052*kl,.036,s);
+   add('w'+g,P(1,g*.036,1.02,0),P(2,g*.036,1.20,0),.066*kw,.070*kw,s);add('r'+g,P(2,g*.046,1.20,0),P(2,g*.046,1.38,-.01),.074*kc,.078*kc,s);const f=g>0?6:9;add('f'+g,W[f],W[f+1],.036,.030,s);add('h'+g,W[f+1],V.add(W[f+1],V.mul(V.norm(V.sub(W[f+1],W[f])),.08*s)),.036,.036,s)}
+  add('q',P(0,.054,1.012,0),P(0,-.054,1.012,0),.078*kw,.078*kw,s);add('p',P(0,.055,.965,0),P(0,-.055,.965,0),.088,.088,s);add('b',P(0,.066,.925,-.046-ke*.034),P(0,-.066,.925,-.046-ke*.034),.086+ke*.022,.086+ke*.022,s);
   if(o){const w=o.w,z=o.s,hs=o.hs;add('H',o.pt(4,[0,.075,.0]),o.pt(4,[0,.115,.0]),.098*hs,.092*hs,z);add('N',w[3],w[4],.056,.056,z);add('S',w[5],w[8],.066,.066,z);
    for(const g of[1,-1]){const X=(b,x,y)=>o.pt(b,[g*x,y,0]);add('T'+g,X(0,.05,0),X(2,.055,.06),.098,.112,z);const a=g>0?5:8,l=g>0?11:14;add('A'+g,w[a],w[a+1],.054,.044,z);add('F'+g,w[a+1],w[a+2],.044,.034,z);add('G'+g,w[a+2],V.add(w[a+2],V.mul(V.norm(V.sub(w[a+2],w[a+1])),.09*z)),.042,.042,z);add('Q'+g,w[l],w[l+1],.090,.062,z);add('R'+g,w[l+1],w[l+2],.060,.046,z)}}
   const c=W[0],m=new Map(),out=[];for(const e of L){const o0=this.prev.get(e[0])||e,mx=(e[1][0]+e[2][0])/2-c[0],my=(e[1][1]+e[2][1])/2-c[1],mz=(e[1][2]+e[2][2])/2-c[2],hl=V.dist(e[1],e[2])/2;m.set(e[0],e);if(this.drape&&(this.drape>1?'AFGTS':'AFG').includes(e[0][0]))continue;if(Math.hypot(mx,my,mz)<.42+hl+e[3])out.push([e[1],e[2],e[3]+.011,e[4]+.011,o0[1],o0[2],e[0]])}this.prev=m;return out}
