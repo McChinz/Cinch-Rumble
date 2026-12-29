@@ -1,11 +1,13 @@
 'use strict';
 /* Body sliders for Mila. The finished mesh is reshaped in its resting pose, so it is instant and whatever she wears stretches with her.
    Every slider runs from -10 to 10 with 0 as her own body. */
-const SLIDE=[['hand','Hand size',.5,2.5],['foot','Foot size',.6,2.1],['thigh','Thigh size',.62,1.75],['calf','Calf size',.60,2.0],['rear','Rear size',-1,2.4],['waist','Waist size',.66,1.9],['bust','Bust size',.6,1.75],['chest','Chest size',.76,1.7],['arm','Arm size',.6,2.6],['mus','Muscle',0,1.25,0]];
+const SLIDE=[['hand','Hand size',.5,2.5],['foot','Foot size',.6,2.1],['thigh','Thigh size',.62,1.75],['calf','Calf size',.60,2.0],['hip','Hip width',-1,1,,1],['rear','Rear size',-1,2.4,,1],['waist','Waist size',.66,1.9],['bust','Bust size',.6,1.75],['chest','Chest size',.76,1.7],['arm','Arm size',.6,2.6],['mus','Muscle',0,1.25,0,1]];
+// her hips as built run straight down from the waistband. This takes off the corners, so they curve out from the waist and in again to the thigh
+const HIPC=curve([[.48,0],[.55,.007],[.62,.016],[.68,.021],[.74,.024],[.80,.025],[.84,.025],[.88,.029],[.92,.034],[.955,.040],[.985,.041],[1.012,.034],[1.04,.022],[1.07,.012],[1.10,.005],[1.13,0]]);
 const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.calf=b.leg;delete b.leg}return b},
  // slider values as factors. The rear is an amount instead: 0 is unchanged
- k(v=this.v()){const o={};for(const[id,,lo,hi]of SLIDE){const x=clamp(+v[id]||0,-10,10)/10,m=id==='rear'||id==='mus'?0:1;o[id]=x>=0?m+x*(hi-m):m+x*(m-lo)}return o},
- plain:k=>SLIDE.every(([id])=>Math.abs(k[id]-(id==='rear'||id==='mus'?0:1))<1e-4),
+ k(v=this.v()){const o={};for(const[id,,lo,hi,,z]of SLIDE){const x=clamp(+v[id]||0,-10,10)/10,m=z?0:1;o[id]=x>=0?m+x*(hi-m):m+x*(m-lo)}return o},
+ plain:k=>SLIDE.every(([id,,,,,z])=>Math.abs(k[id]-(z?0:1))<1e-4),
  out:[0,0,0],
  // moves one point of the resting body. m = which part of the mesh it belongs to
  warp(x,y,z,m,k,J){const O=this.out,sg=x<0?-1:1,ax=x*sg,e=ARMD,S=J[5],W=J[7];let X=ax,Y=y,Z=z;const M=k.mus||0;const at=(ax-S[0])*e[0]+(y-S[1])*e[1],dx=(k.chest-1)*.10;
@@ -21,6 +23,8 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
   if(z>-.02&&y>1.15&&y<1.47){const u=ax-.056,v=y-1.312,w=z-.012,q=(u*u+v*v)/.0072,g=(k.bust-1)*Math.exp(-q*q*.55)*smooth((z-.005)/.05);X+=u*g*.72;Y+=(v-.012*(k.bust-1))*g*.72;Z+=w*g}
   // legs: thicken outwards from the inside of the thigh, and fade out at the ankle strap
   if(y<1.13&&ax<.32){const cf=smooth((y-.115)/.13),kn=smooth((y-.455)/.20),w=((k.thigh-1)*kn+(k.calf-1)*(1-kn)*(.45+.55*Math.exp(-Math.pow((y-.36)/.105,2))))*smooth((1.125-y)/.36)*cf,pin=y>.5?lerp(.088,.012,smooth((y-.5)/.33))*(1+1.2*smooth((y-.93)/.12)):lerp(.106,.088,smooth((y-.3)/.2));if(ax>pin)X+=(ax-pin)*w;Z+=(z+.002)*w}
+  // hips
+  if(ax<.30&&y>.48&&y<1.24){if(k.base)X-=HIPC(y)*smooth((ax-.050)/.110);if(k.hip){const t=(y-.885)/(y>.885?.105:.150);X+=k.hip*(k.hip>0?.046:.034)*Math.exp(-t*t)*smooth((ax-.035)/.115)}}
   // muscle on the trunk and legs
   if(M&&ax<.24&&y<1.47){if(y>1.03&&y<1.27&&z>.02){const q=(y-1.045)/.0615,c=Math.pow(Math.abs(Math.sin(q*Math.PI)),.7);Z+=M*.0078*smooth(ax/.010)*(1-smooth((ax-.042)/.016))*(.35+.65*c)*smooth((1.255-y)/.03)*smooth((z-.02)/.03)}
    X+=M*(1-smooth((ax-.142)/.035))*(.013*Math.exp(-Math.pow((y-1.33)/.075,2))*smooth((ax-.07)/.05)*(1-smooth((z-.02)/.05))+.004*Math.exp(-Math.pow((y-1.10)/.05,2))*smooth((ax-.06)/.03));
@@ -36,16 +40,16 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
  // how far the clothes painted on the skin stand off it. Loose ones hang in folds
  fab(x,y,z,o,J){const K=o.kit,ax=Math.abs(x),S=J[5],e=ARMD,at=(ax-S[0])*e[0]+(y-S[1])*e[1],px=ax-S[0]-at*e[0],py=y-S[1]-at*e[1],pa=Math.hypot(px,py,z-S[2]),arm=ax>.235&&y>.95||ax>.155&&pa<.06&&at>0,T=K.top,a=Math.atan2(z,x),band=(v,lo,hi,s=.008)=>smooth((v-lo)/s)*(1-smooth((v-hi+s)/s));let t=0;
   if(arm){if(T===4||T===5){const s=T===4?.105:.468,b=(10-K.tt)/10;t+=(.0022+b*(.017*smooth(at/.05)*(T===5?1-.55*smooth((at-.40)/.05):1)+.0035*Math.sin(at*95+a*2)*smooth(at/.08)))*(1-smooth((at-s+.006)/.006))}if(K.glove===2)t+=.0014*smooth((at-.172)/.006);return t}
-  if(ax<.24&&y<1.05){const sk=K.bot<2,h=botHem(K),b=(10-K.bt)/10;if(sk)t-=.006*smooth((y-h+.012)/.10)*(1-smooth((y-.995)/.045));
-   else{const boot=SHOES[K.shoe].top||0,inn=.35+.65*smooth((ax-.055)/.06),lg=K.bot===2;t+=(K.bot===3?.0046:.0016)*band(y,h,1.041);
-    let q=b*inn*smooth((1.0-y)/.14)*smooth((y-h)/.008);if(lg)q*=(1-.80*smooth((.20-y)/.06))*(boot>.12?smooth((y-boot-.01)/.06):1);t+=q*((lg?.030:.026)+.0034*Math.sin(y*41+a*3+Math.sin(y*17+a)*1.6)*smooth((.93-y)/.1)+.0026*Math.sin(y*73-a*5+x*30));if(K.bot===3)t+=.0040*Math.exp(-Math.pow((y-h)/.022,2))*smooth((y-h)/.004)}
+  if(ax<.24&&y<1.05){const sk=isSkirt(K),h=botHem(K),b=(10-K.bt)/10;if(sk)t-=.006*smooth((y-h+.012)/.10)*(1-smooth((y-.995)/.045));
+   else{const boot=SHOES[K.shoe].top||0,inn=.35+.65*smooth((ax-.055)/.06),lg=isPants(K),low=K.bot===5||K.bot===6;if(low)t+=.0014*band(y,.84,K.bot===5?.985:1.07);else{t+=(K.bot===3?.0046:.0016)*band(y,h,1.041);
+    let q=b*inn*smooth((1.0-y)/.14)*smooth((y-h)/.008);if(lg&&K.bot!==10)q*=(1-.80*smooth((h+.08-y)/.06))*(boot>.12?smooth((y-boot-.01)/.06):1);t+=q*((lg?.030:.026)+.0034*Math.sin(y*41+a*3+Math.sin(y*17+a)*1.6)*smooth((.93-y)/.1)+.0026*Math.sin(y*73-a*5+x*30));if(K.bot===3)t+=.0040*Math.exp(-Math.pow((y-h)/.022,2))*smooth((y-h)/.004);if(K.bot===10)t+=smooth((y-h)/.010)*(.040+.030*b)*Math.pow(smooth((.46-y)/.33),1.3)*(.5+.5*inn)*(1+.10*Math.sin(a*7))}}
    if(K.waist===1)t+=.005*band(y,1.0,1.055);if(K.waist===2&&sk)t+=.0012*band(y,.984,1.034);
-   if(K.sock&&K.sock<6)t+=(K.sm<4?.0021:.0008)*(1-smooth((y-SOCKY[K.sock]+.004)/.005))}
+   if(K.sock===7)t+=(.0085+.0035*Math.sin(y*150+Math.sin(a*2)*1.5)+.002*Math.sin(a*9))*band(y,.140,.470,.012);else if(K.sock===9)t+=.0021*(1-smooth((y-.140)/.005))+(.0095+.0040*Math.sin(a*22))*Math.exp(-Math.pow((y-.143)/.0085,2));else if(K.sock&&K.sock<6)t+=(K.sm<4?.0021:.0008)*(1-smooth((y-SOCKY[K.sock]+.004)/.005))}
   if(y>.99&&ax<.2){const h=topHem(K),b=(10-K.tt)/10;if(T===0)t-=.0050*smooth((y-1.17)/.03)*(1-smooth((y-1.42)/.03));
-   else if(T===1)t+=.0022*band(y,1.222,1.43);else if(T===3)t+=(y>1.24&&y<1.40&&z>.02?.0014:.0008)*band(y,1.243,1.45);else if(T===8)t+=.0030*band(y,h,1.385);
+   else if(T===1)t+=.0022*band(y,1.222,1.43);else if(T===9||T===10||T===11)t+=.0013*band(y,h-.004,1.40);else if(T===3)t+=(y>1.24&&y<1.40&&z>.02?.0014:.0008)*band(y,1.243,1.45);else if(T===8)t+=.0030*band(y,h,1.385);
    else t+=(T===2?.0010:.0022)*band(y,h,1.46)+b*band(y,h,1.44,.012)*(T===2?.010:.020)*(.35+.65*smooth((1.36-y)/.08))*(1+.20*Math.sin(a*5+y*24)+.10*Math.sin(y*60-a*4))}
   return t},
- body(b,k,look=MILA.look){k.fl=look.kit?look.fl:FLOOR;const K=look.kit,loose=K&&(K.tt<10||K.bt<10||K.bot===3);const n=b.p.length/3,P=new Float32Array(n*3),N=new Float32Array(n*3),J=b.J,O=this.out,h=.0012,y0=look.sk0||1.045,y1=look.sk1||.80,w=(x,y,z,m)=>this.warp(x,y,z,m,k,J);
+ body(b,k,look=MILA.look){k.fl=look.kit?look.fl:FLOOR;const K=look.kit;k.base=K?1:0;const loose=K&&(K.tt<10||K.bt<10||K.bot===3);const n=b.p.length/3,P=new Float32Array(n*3),N=new Float32Array(n*3),J=b.J,O=this.out,h=.0012,y0=look.sk0||1.045,y1=look.sk1||.80,w=(x,y,z,m)=>this.warp(x,y,z,m,k,J);
   for(let i=0;i<n;i++){const a=i*3,m=b.m[i],x=b.p[a],y=b.p[a+1],z=b.p[a+2],nx=b.n[a],ny=b.n[a+1],nz=b.n[a+2];if(m===1||m===3||m===4||m===5){N[a]=nx;N[a+1]=ny;N[a+2]=nz;continue}
    w(x,y,z,m);const X=O[0],Y=O[1],Z=O[2];P[a]=X-x;P[a+1]=Y-y;P[a+2]=Z-z;w(x+h,y,z,m);const A=O[0]-X,B=O[1]-Y,C=O[2]-Z;w(x,y+h,z,m);const D=O[0]-X,E=O[1]-Y,F=O[2]-Z;w(x,y,z+h,m);const G=O[0]-X,H=O[1]-Y,I=O[2]-Z;
    const r=(E*I-F*H)*nx+(H*C-I*B)*ny+(B*F-C*E)*nz,s=(F*G-D*I)*nx+(I*A-G*C)*ny+(C*D-A*F)*nz,t=(D*H-E*G)*nx+(G*B-H*A)*ny+(A*E-B*D)*nz,l=Math.sqrt(r*r+s*s+t*t)||1;// hips hidden by a skirt grow less than the skirt over them, so they never show through it
@@ -56,9 +60,11 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
   const dx=(k.chest-1)*.10,J2=J.map((v,i)=>[5,6,7,21,25].includes(i)?[v[0]+dx,v[1],v[2]]:[8,9,10,22,26].includes(i)?[v[0]-dx,v[1],v[2]]:[...v]);
   let sk=null;if(b.skirt){sk=[];for(let i=0;i<b.skirt.length;i+=3){w(b.skirt[i],b.skirt[i+1],b.skirt[i+2],5);sk.push(O[0],O[1],O[2])}
    // a skirt hangs from its widest point: no row may be narrower than the one above it
-   for(let c=0;c<32;c++)for(let j=1;j<7;j++){const a=(j*32+c)*3,u=a-96,r0=Math.hypot(sk[u],sk[u+2])-(K&&K.bot===1?.008:0),r1=Math.hypot(sk[a],sk[a+2]),q=Math.max(1,(r0+.002)/r1);sk[a]*=q;sk[a+2]*=q}}
-  return{P,N,b:{...b,J:J2,J0:J,skirt:sk||b.skirt}}},
+   for(let c=0;c<32;c++)for(let j=1;j<7;j++){const a=(j*32+c)*3,u=a-96,r0=Math.hypot(sk[u],sk[u+2])-(K&&(K.bot===1||K.bot===7)?.008:0),r1=Math.hypot(sk[a],sk[a+2]),q=Math.max(1,(r0+.002)/r1);sk[a]*=q;sk[a+2]*=q}}
+  // her real outline from the ribs to the knee, for fitting skirts to: height, half width, inner edge, front, back
+  let pf=null;if(K&&b.skirt){const Y=[1.035,.995,.95,.90,.83,.75,.63,.515],q=Y.map(()=>[0,9,-9,9]);for(let i=0;i<n;i++){if(b.m[i])continue;const y=b.p[i*3+1];if(y<.49||y>1.05)continue;const X=Math.abs(b.p[i*3]+P[i*3]),Z=b.p[i*3+2]+P[i*3+2];if(X>.40||Math.abs(b.p[i*3])>.27)continue;for(let j=0;j<Y.length;j++)if(Math.abs(y-Y[j])<.011){const c=q[j];if(X>c[0])c[0]=X;if(X<c[1])c[1]=X;if(Z>c[2])c[2]=Z;if(Z<c[3])c[3]=Z}}pf=Y.map((y,j)=>[y,...q[j]])}
+  return{P,N,b:{...b,J:J2,J0:J,skirt:sk||b.skirt,pf}}},
  // puts the current sliders on one of her actors
  apply(f){const k=this.k(),base=getBody(f.def),K=f.look.kit,key=JSON.stringify(k)+(K?[K.top,K.tl,K.tt,K.bot,K.len,K.bt,K.waist,K.sock,K.sm,K.shoe,K.glove]:''),M=f.mesh;f.heel=0;if(this.plain(k)&&!K){f.body=base;f.look.shape=null;if(M.shape){f.R.reshape(M,null,base.n);M.shape=''}}
   else{const c=M.shape===key&&M.sb?M.sb:(()=>{const r=this.body(base,k);f.R.reshape(M,r.P,r.N);M.shape=key;return M.sb=r.b})();f.body=c;f.look.shape=this.plain(k)?null:k}
-  const o=f.rig;f.rig=new Rig(f.body,f.def.h/1.8);f.rig.look=f.look;if(o){f.rig.w=o.w;f.rig.q=o.q;f.rig.tp=null}if(f.body.skirt){f.cloth=new Cloth(f.body.skirt,f.rig,f.look.thigh);f.cloth.long=!!(K&&f.look.sk1<.745);f.cloth.tight=!!(K&&K.bot===1&&K.bt>4)}else f.cloth=null}};
+  const o=f.rig;f.rig=new Rig(f.body,f.def.h/1.8);f.rig.look=f.look;if(o){f.rig.w=o.w;f.rig.q=o.q;f.rig.tp=null}if(f.body.skirt){f.cloth=new Cloth(f.body.skirt,f.rig,f.look.thigh);f.cloth.pf=f.body.pf;f.cloth.long=!!(K&&f.look.sk1<.745);f.cloth.tight=!!(K&&K.bot===1&&K.bt>4)}else f.cloth=null}};

@@ -65,10 +65,13 @@ Controller: right stick looks around, left stick moves the chosen dot, L/R previ
 
 ## Customize Mila
 
-- **Outfit**: ring gear, training, fishnets, beach, night out, belted mini, or your own.
-- **Edit outfit**: starts as a copy of what she has on. Top, bottoms, waist, legwear and its material, shoes and gloves mix freely, with sliders for length and tightness. **Colors** sets each part with sliders, a color square or swatches. Parts are listed in `js/kit.js`.
-- **Body**: sliders for hands, feet, thighs, calves, rear, waist, bust, chest, arms and muscle (`js/shape.js`). They reshape the finished mesh, so every outfit follows.
-- **Saved characters**: five slots for body, outfit and colors. The loaded one is used in every match. **Reset to default** brings back the original.
+- **Outfit** and **Body type** switch between the presets, your current custom one, and your saves. **Gloves** turns them off with any outfit.
+- **Edit outfit**: starts as a copy of what she has on. Top, bottoms, waist, legwear, shoes and gloves mix freely, with sliders for length and tightness. **Save this outfit** has five slots.
+- **Colors and materials**: each part has a color, and the main fabrics also have a material and a pattern with its own color and size. Lace and mesh are lined over the bust and hips. Parts are listed in `js/kit.js`.
+- **Edit body**: sliders for hands, feet, thighs, calves, hips, rear, waist, bust, chest, arms and muscle (`js/shape.js`). They reshape the finished mesh, so every outfit follows. **Save this body type** has five slots.
+- **Hair** and **Makeup**: type and colors. They stay the same whatever she wears.
+- **Saved characters**: five slots for everything together. **Reset to default** brings back the original and keeps your saves.
+- Whatever is chosen here is used in every match, whether you play Mila or the CPU does. **Quick match** shows the same outfit, body type and glove rows when she is in the match. The CPU picks from her whole move list, including saved moves and edited holds.
 - **Rotate**, **Auto rotate**, **View** and **Action** (stand, walk, jump, crouch, kick, punch) are for looking her over.
 - **Move list**: three moves on each grapple point: front standing, back standing, and head, arms and legs on the ground face up and face down, plus one for when she is on her back.
 
