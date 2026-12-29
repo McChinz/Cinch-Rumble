@@ -11,7 +11,7 @@ vec3 clothAt(vec4 c,out vec3 n){int i=int(floor(c.x)),j=min(int(floor(c.y)),5);f
  n=normalize(cross(W,U)+1e-9);p+=n*(c.z+.004)*uClS;n=normalize(cross(W,U+n*c.w*uClS)+1e-9);return p;}
 mat3x4 bone(){ivec4 b=ivec4(aB+.5);mat3x4 m=mat3x4(0.);for(int i=0;i<4;i++){int k=b[i]*3;m+=aW[i]*mat3x4(uB[k],uB[k+1],uB[k+2]);}return m;}
 // soft parts lag behind the bones: bust, rear and thighs, left then right. uJg holds how far each one has swung, in the world; w of the first two is the skirt's hem and waist
-vec3 jig(){if(aM>.5&&aM<5.5)return vec3(0.);vec3 o=vec3(0.);for(int g=0;g<2;g++){float s=g==0?1.:-1.;vec3 d=aP-vec3(s*.0618,1.318,.080),e=(aP-vec3(s*.078,.915,-.085))/vec3(.075,.080,.072),f=(aP-vec3(s*.114,.735,.0))/vec3(.095,.130,.110);float k=aP.y>uJg[0].w&&aP.y<uJg[1].w?.32:1.;o+=uJg[g].xyz*exp(-dot(d,d)/.0042)+k*(uJg[2+g].xyz*exp(-dot(e,e))+uJg[4+g].xyz*exp(-dot(f,f)));}return o;}\n`;
+vec3 jig(){if(aM>.5&&aM<5.5)return vec3(0.);vec3 o=vec3(0.);for(int g=0;g<2;g++){float s=g==0?1.:-1.;vec3 d=aP-vec3(s*.0618,1.318,.080),e=(aP-vec3(s*.078,.915,-.085))/vec3(.075,.080,.072),f=(aP-vec3(s*.114,.735,.0))/vec3(.095,.130,.110);float k=aP.y>uJg[0].w&&aP.y<uJg[1].w?.45:1.;o+=uJg[g].xyz*exp(-dot(d,d)/.0042)+k*(uJg[2+g].xyz*exp(-dot(e,e))+uJg[4+g].xyz*exp(-dot(f,f)));}return o;}\n`;
 const LIGHT=`
 uniform vec3 uEye;uniform highp sampler2DShadow uSh;uniform mat4 uSM;uniform vec4 uOcc[24];uniform float uFlash;uniform int uHi;
 const vec3 KEY=normalize(vec3(.28,1.,.34));
