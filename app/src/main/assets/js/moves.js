@@ -2,7 +2,7 @@
 /* Custom moves. A move is a list of key poses for two wrestlers: a hip position plus one rotation per joint.
    Everything between two keys is filled in here. Limbs can be planted on the mat or stuck to the other wrestler, and stay there while the bodies move. */
 const FKP=[-1,0,1,2,3,2,5,6,2,8,9,0,11,12,0,14,15];
-const EASES=[['Smooth',u=>smooth(u)],['Even',u=>u],['Snap',u=>1-Math.pow(1-u,3)],['Heavy',u=>u*u*u],['Step',u=>u<1?0:1]];
+const EASES=[['Smooth',u=>smooth(u)],['Even',u=>u],['Snap',u=>1-Math.pow(1-u,3)],['Heavy',u=>u*u*u],['Step',u=>u<1?0:1],['Slow start',u=>u*u*(3-u)/2],['Slow end',u=>1-(1-u)*(1-u)*(2+u)/2]];
 const PINL=['ll','rl','la','ra'];
 const QN=q=>{const l=Math.hypot(q[0],q[1],q[2],q[3])||1;return[q[0]/l,q[1]/l,q[2]/l,q[3]/l]}; // rotations are kept at unit length, or tiny errors would grow with every edit
 const FK={
@@ -50,22 +50,33 @@ const Solid={
  hits(R,al,tol=.022){const C=R.map(r=>this.caps(r)),o=[],go=(i,x,j,y,id)=>{const X=C[i][x],Y=C[j][y],[s,t,d]=this.seg(X.p,X.q,Y.p,Y.q),l=V.len(d),over=lerp(X.a,X.b,s)+lerp(Y.a,Y.b,t)-l,A=Math.max(tol*(i===j?1.6:1),al&&al.get(id)||0);if(over>A+1e-4)o.push([i,X,j,Y,over-A,l>.004?V.mul(d,1/l):[0,1,0],s,t,id,over])};
   const n=C[0].length;for(let x=0;x<n;x++)for(let y=0;y<n;y++)go(0,x,1,y,x*64+y);for(const i of[0,1])for(let x=0;x<n;x++)for(let y=x+1;y<n;y++)if(this.own(C[i][x],C[i][y]))go(i,x,i,y,8192*(i+1)+x*64+y);return o},
  depth(R){const m=new Map();for(const h of this.hits(R,null,.012))m.set(h[8],h[9]+.004);return m},
+ // nothing goes through the mat: hips up first, then hands, feet, knees and elbows
+ floor(R,lim){R.forEach((r,j)=>{const m=Math.max(0,...[1,2,3,4,11,14,5,8].map(i=>(lim?Math.min(.06,lim[j][i]):.06)-r.w[i][1]));if(m>.002){for(let i=0;i<29;i++)if(r.w[i])r.w[i]=[r.w[i][0],r.w[i][1]+m,r.w[i][2]]}
+  for(const l of PINL){const[a,b,c]=LIMB[l],f=i=>Math.min(i===c?(l[1]==='l'?.065:.03):.045,lim?lim[j][i]:9),y=r.w[c][1],k=r.w[b][1];if(y>=f(c)-.002&&k>=f(b)-.002)continue;for(let z=0;z<4;z++){const e=[r.w[c][0],Math.max(r.w[c][1],f(c)),r.w[c][2]],u=Math.max(0,f(b)-r.w[b][1]),d=V.norm(V.sub(e,r.w[a])),x=V.add(V.sub(r.w[b],r.w[a]),[0,u*2.2,0]);if(z&&!u&&r.w[c][1]>=f(c)-.002)break;const P=V.mad(x,d,-V.dot(x,d));FK.ik(r,l,e,r.q[c],V.len(P)>.015?P:null)}}})},
  // nudges free limbs out of whatever they are too deep in. free = the limbs each fighter may move
  clear(R,free,al,n,B){for(let z=0;z<n;z++){const H=this.hits(R,al),M=[{},{}];if(!H.length)return;let any=false;for(const[i,X,j,Y,d,v,s,t]of H){const fx=X.l&&free[i].includes(X.l),fy=Y.l&&free[j].includes(Y.l);if(!fx&&!fy)continue;any=true;for(const[f,c,u,g,o]of[[i,X,s,1,fx],[j,Y,t,-1,fy]]){if(!o)continue;const m=M[f][c.l]||(M[f][c.l]={e:[0,0,0],k:[0,0,0]}),q=V.mul(v,g*d*(fx&&fy?.55:1));const a=c.n===2?1:c.n===1?u:0,b=c.n===0?u:c.n===1?1-u:0;m.e=V.mad(m.e,q,a+b*.35);m.k=V.mad(m.k,q,b*1.6)}}
    if(!any)return;for(const f of[0,1])for(const l in M[f]){const r=R[f],[a,b,c]=LIMB[l],m=M[f][l];let e=V.add(r.w[c],V.mul(m.e,Math.min(1,.12/(V.len(m.e)||1))));e[1]=Math.max(e[1],l[1]==='l'?.07:.035);const od=V.norm(V.sub(r.w[c],r.w[a])),x=V.sub(r.w[b],r.w[a]),h=V.norm(V.cross(Q.rot(r.q[a],FK.hinge(r,l)),od)),q=V.add(V.mul(h,Math.max(.12,V.len(V.mad(x,od,-V.dot(x,od))))),m.k);B&&B[f]?Human.ik(r,l,e,r.q[c],B[f],q):FK.ik(r,l,e,r.q[c],q)}}}};
 // where a stuck hand or foot belongs, given the other wrestler's pose right now
 const grabAt=(g,o)=>({p:V.add(o.w[g.b],Q.rot(o.q[g.b],V.mul(g.o,o.s))),q:Q.mul(o.q[g.b],g.q)});
 const Clip={
- end:c=>c.keys[c.keys.length-1].t,marks:c=>c.keys.filter(k=>k.m),
+ end:c=>c.keys[c.keys.length-1].t,
+ /* The stages of a hold. A key marked 1, 2 or 3 starts that stage. A later key marked as a loop end sends the motion back to the start of its stage,
+    over and over, until the hold moves on. S = start, E = end of the loop, back = time to blend back when the two poses differ */
+ stages(c){const K=c.keys,A=K.filter(k=>k.m),o=[];for(const k of A.length?A:[K[K.length-1]]){const i=K.indexOf(k);let e=null;for(let j=i+1;j<K.length&&!K[j].m;j++)if(K[j].l)e=K[j];let back=0;if(e&&JSON.stringify([e.A,e.D])!==JSON.stringify([k.A,k.D]))back=clamp((e.t-k.t)/Math.max(1,K.indexOf(e)-i),.25,.8);o.push({k,n:k.m||1,S:k.t,E:e?e.t:k.t,e,back,T:e?e.t-k.t+back:0})}return o},
+ // the pose some time into a stage. Returns where that is on the timeline
+ hold(c,s,h,R){if(!s.e){const t=this.sway(c,s.k,h);this.at(c,t,R);return s.S}const u=h%s.T,L=s.E-s.S;if(u<=L){this.at(c,s.S+u,R);return s.S+u}
+  const W=this.bk||(this.bk=new WeakMap());let v=W.get(s.k);if(!v||v.keys[0].src!==s.e||v.back!==s.back)W.set(s.k,v={s:c.s,back:s.back,keys:[{...s.e,src:s.e,t:0,m:0},{...s.k,t:s.back,e:0}]});this.at(v,u-L,R);return s.E},
+ // impacts passed between two moments
+ hits:(c,a,b)=>c.keys.filter(k=>k.x&&k.t>a+1e-6&&k.t<=b+1e-6),
  // the motion between two keys, worked out once: the plain blend, with limbs and bodies moved out of each other, then smoothed so nothing jerks
  span(c,a,b,R){const W=this.sp||(this.sp=new WeakMap()),id=JSON.stringify([a.A,a.D,a.pin,a.grab,b.A,b.D,b.pin,b.grab,R[0].s,R[1].s]);let e=W.get(b);if(e&&e.id===id)return e.S;
-  const N=16,c2={s:c.s,keys:[{...a,t:0,e:1},{...b,t:1,e:1}]},free=['A','D'].map(n=>PINL.filter(L=>!(a.pin[n][L]&&b.pin[n][L])&&!(a.grab[n][L]&&b.grab[n][L]))),dp=k=>{this.base(c2,k,R);return Solid.depth(R)},x=dp(0),y=dp(1);let off=[[0,0,0],[0,0,0]],S=[],O=[];
+  const N=16,c2={s:c.s,keys:[{...a,t:0,e:1},{...b,t:1,e:1}]},free=['A','D'].map(n=>PINL.filter(L=>!(a.pin[n][L]&&b.pin[n][L])&&!(a.grab[n][L]&&b.grab[n][L]))),dp=k=>{this.base(c2,k,R);return Solid.depth(R)},x=dp(0),y=dp(1);const hy=k=>{this.base(c2,k,R);return R.map(r=>r.w.slice(0,17).map(v=>v[1]))},h0=hy(0),h1=hy(1),Y=u=>h0.map((h,j)=>h.map((v,i)=>lerp(v,h1[j][i],u)));let S=[],O=[];
   // how far the two bodies have to stay apart along the way
   for(let i=0;i<=N;i++){const u=i/N,al=new Map();for(const m of[x,y])for(const g of m.keys())al.set(g,lerp(x.get(g)||0,y.get(g)||0,u));this.base(c2,u,R);let o=[0,0,0];if(i&&i<N)for(let z=0;z<4;z++){let m=[0,0,0],n=0;for(const h of Solid.hits(R,al))if(h[0]!==h[2]&&!h[1].l&&!h[3].l){m=V.mad(m,h[5],h[4]);n++}if(!n)break;m=V.mul(m,1/n);o=V.add(o,m);for(const[j,g]of[[0,.5],[1,-.5]]){const T=FK.grab(R[j]);T.p=V.mad(T.p,m,g);T.p[1]=Math.max(T.p[1],.115*R[j].s);FK.put(R[j],T)}}O.push({o,al})}
   const sm=(A,f)=>A.map((v,i)=>i&&i<A.length-1?f(A[i-1],v,A[i+1]):v);let P=O.map(q=>q.o);for(let z=0;z<3;z++)P=sm(P,(p,q,r)=>V.add(V.mul(q,.5),V.mul(V.add(p,r),.25)));
-  for(let i=0;i<=N;i++){const u=i/N;this.base(c2,u,R);if(i&&i<N){[.5,-.5].forEach((g,j)=>{const T=FK.grab(R[j]);T.p=V.mad(T.p,P[i],g);T.p[1]=Math.max(T.p[1],.115*R[j].s);FK.put(R[j],T)});this.stick(c2,u,R);Solid.clear(R,free,O[i].al,5)}S.push([FK.grab(R[0]),FK.grab(R[1])])}
+  for(let i=0;i<=N;i++){const u=i/N;this.base(c2,u,R);if(i&&i<N){[.5,-.5].forEach((g,j)=>{const T=FK.grab(R[j]);T.p=V.mad(T.p,P[i],g);T.p[1]=Math.max(T.p[1],.115*R[j].s);FK.put(R[j],T)});this.stick(c2,u,R);Solid.clear(R,free,O[i].al,5);Solid.floor(R,Y(i/N))}S.push([FK.grab(R[0]),FK.grab(R[1])])}
   // clear, smooth, clear again: each round starts from its neighbours' answer, so limbs agree on which side to go round
-  for(let z=0;z<5;z++){S=sm(S,(p,q,r)=>q.map((v,j)=>FK.mix(FK.mix(p[j],r[j],.5),v,z===4?.7:.45)));if(z<4)for(let i=1;i<N;i++){for(const j of[0,1])FK.put(R[j],S[i][j]);this.stick(c2,i/N,R);Solid.clear(R,free,O[i].al,3);S[i]=[FK.grab(R[0]),FK.grab(R[1])]}}
+  for(let z=0;z<5;z++){S=sm(S,(p,q,r)=>q.map((v,j)=>FK.mix(FK.mix(p[j],r[j],.5),v,z===4?.7:.45)));if(z<4)for(let i=1;i<N;i++){for(const j of[0,1])FK.put(R[j],S[i][j]);this.stick(c2,i/N,R);Solid.clear(R,free,O[i].al,3);Solid.floor(R,Y(i/N));S[i]=[FK.grab(R[0]),FK.grab(R[1])]}}
 W.set(b,e={id,S});return S},
  // poses both rigs for time t
  at(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[i+1];if(!b||t<=a.t+1e-6||EASES[b.e||0][0]==='Step'){this.base(c,t,R);return}
@@ -82,33 +93,42 @@ W.set(b,e={id,S});return S},
  sway(c,k,time){const i=c.keys.indexOf(k);if(!k.w||i<1)return k.t;return k.t-(k.t-c.keys[i-1].t)*[0,.10,.22][k.w]*(.5-.5*Math.cos(time*1.9))}};
 /* ---- in a match ---- */
 const MPOS=[['clinch','top','Collar tie-up'],['rear','top','Behind, standing'],['turtle','top','Front headlock'],['guard','top','In their guard'],['guard','bot','On her back, guard'],['side','top','Side control'],['mount','top','Full mount'],['ride','top','On their back']],MBTN=['A','B','X','Y','L','R'],MEND=[['','Back to standing'],['guard','Guard, on top'],['side','Side control'],['mount','Full mount'],['ride','Back control']];
-const Moves={list:()=>Save.d.moves||(Save.d.moves=[]),slots:()=>Save.d.slots||(Save.d.slots={}),get(id){return this.list().find(m=>m.id===id)},
+const Moves={list(){const L=Save.d.moves||(Save.d.moves=[]);for(const m of L)this.fix(m);return L},edits:()=>Save.d.edits||(Save.d.edits={}),
+ // moves from the first version: hold points become stages 1 to 3, impacts get a body part
+ fix(m){if(m.v===2)return m;m.v=2;let n=0;for(const k of m.keys)if(k.m){if(m.type==='hit'){k.x=m.part;k.m=0}else k.m=n<3?++n:0}return m},
+ isOn(m){return m.base?this.edits()[m.base]===m.id:!!this.slotOf(m)},slots:()=>Save.d.slots||(Save.d.slots={}),get(id){return this.list().find(m=>m.id===id)},
  key:(p,r,b)=>p+':'+r+':'+b,
  // her own moves replace the standard ones on the buttons they were given
- acts(f,pos,top,base){if(f.def.id!=='kovac')return base;const S=this.slots(),r=top||pos==='clinch'?'top':'bot';let o=null;for(const b of MBTN){const m=S[this.key(pos,r,b)]&&this.get(S[this.key(pos,r,b)]);if(m&&m.keys.length>1){o=o||{...base};o[b]={n:m.name,k:'cm',id:m.id,c:0}}}return o||base},
+ acts(f,pos,top,base){if(f.def.id!=='kovac')return base;const S=this.slots(),Ed=this.edits(),r=top||pos==='clinch'?'top':'bot';let o=null;for(const b in base){const id=base[b].k==='sub'&&Ed[base[b].sub],m=id&&this.get(id);if(m){o=o||{...base};o[b]={...base[b],n:base[b].n,k:'cm',id}}}
+  for(const b of MBTN){const m=S[this.key(pos,r,b)]&&this.get(S[this.key(pos,r,b)]);if(m&&m.keys.length>1){o=o||{...base};o[b]={n:m.name,k:'cm',id:m.id,c:0}}}return o||base},
  // which button a move is on, if any
  slotOf(m){const S=this.slots();return Object.keys(S).find(k=>S[k]===m.id)},
- put(m,on){const S=this.slots(),k=this.slotOf(m);if(k)delete S[k];if(on)S[this.key(MPOS[m.pos][0],MPOS[m.pos][1],m.btn)]=m.id;Save.put()}};
+ put(m,on){if(m.base){if(on)this.edits()[m.base]=m.id;else if(this.edits()[m.base]===m.id)delete this.edits()[m.base];Save.put();return}const S=this.slots(),k=this.slotOf(m);if(k)delete S[k];if(on)S[this.key(MPOS[m.pos][0],MPOS[m.pos][1],m.btn)]=m.id;Save.put()}};
 // after a custom move the usual animation takes over again from wherever the bodies ended up
 function rigToCur(f){const r=f.rig,e=(a,b)=>{const q=Q.mul(Q.conj(r.q[a]),r.q[b]),s=q[3]<0?-2:2;return[q[0]*s/D2R,q[1]*s/D2R,q[2]*s/D2R]},C={p:[...r.w[0]],q:[...r.q[0]],s:e(0,2),h:e(2,4)};
  for(const L of PINL){const[a,b,c]=LIMB[L],n=Q.rot(r.q[a],FK.hinge(r,L));C[L]=[[...r.w[c]],V.cross(n,V.norm(V.sub(r.w[c],r.w[a]))),L[1]==='a'&&r.op&&r.op[L[0]==='l'?0:1]>.5?.8:0,[0,0,0]]}
  f.cur=C;f.from=null;f.key='';f.fold=undefined}
 Object.assign(Match.prototype,{
- startCm(i,m){if(i!==this.top){if(this.pos==='clinch')this.yaw+=Math.PI;this.top=i}const f=this.f[i],K=Clip.marks(m),snap=[this.f[i].a,this.f[1-i].a].map(a=>FK.grab(a.rig));this.pos=null;for(const g of this.f){g.a.v=[0,0,0];g.a.grip=0;g.a.o=this.po;g.a.yaw=this.yaw}
-  this.cm={c:m,i,t:0,to:0,b:0,snap,k:null,el:0};Snd.grab();
-  if(m.type==='hit'){this.state='cm';this.cm.to=Clip.end(m);this.cm.hits=(K.length?K:[m.keys[m.keys.length-1]]).map(k=>k.t);this.cm.n=this.cm.hits.length;f.use(6);return}
-  const G=(K.length?K:[m.keys[m.keys.length-1]]).slice(0,4);while(G.length<3)G.push(G[G.length-1]);this.cm.G=G;const s={n:m.name,part:m.part,back:MPOS[m.pos][0],swapBack:MPOS[m.pos][1]==='bot',cam:.9};
-  this.state='sub';this.cm.k=G[0];this.cm.to=G[0].t;this.sub={i,k:'cm',k0:'cm',s,G:G.map((k,j)=>({m:['LOCKED UP','TIGHTER','LOCKED IN','NO WAY OUT'][j]})),n:G.length,at:0,st:0,p:clamp(.34+hurt(this.f[1-i],s)*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:G[0].t+.35};this.cheer(.2);this.say(m.name.toUpperCase(),1.3,i?'r':'b')},
- stepCm(){const k=this.cm.G[this.sub.at];this.cm.k=k;this.cm.to=k.t;this.sub.ent=Math.max(.4,Math.abs(k.t-this.cm.t)+.1)},
+ startCm(i,m){const from=this.pos;if(i!==this.top){if(this.pos==='clinch')this.yaw+=Math.PI;this.top=i}const f=this.f[i],snap=[this.f[i].a,this.f[1-i].a].map(a=>FK.grab(a.rig));this.pos=null;for(const g of this.f){g.a.v=[0,0,0];g.a.grip=0;g.a.o=this.po;g.a.yaw=this.yaw}
+  // started from another position than the one it was made for: skip the first pose and go straight in
+  const t0=from&&from!==MPOS[m.pos][0]&&m.keys.length>2&&!m.keys[0].m?m.keys[1].t:m.keys[0].t;this.cm={c:m,i,t:t0,to:0,b:0,bd:t0?.5:.35,snap,s:null,h:0};Snd.grab();
+  if(m.type==='hit'){this.state='cm';const n=m.keys.filter(k=>k.x).length;this.cm.last=n?null:m.keys[m.keys.length-1];this.cm.n=n||1;this.cm.to=Clip.end(m);f.use(6);return}
+  const Z=Clip.stages(m);while(Z.length<3)Z.push(Z[Z.length-1]);const B=m.base,G=B?stagesOf(B):null,s=B?SUBS[B]:{n:m.name,part:m.part,back:MPOS[m.pos][0],swapBack:MPOS[m.pos][1]==='bot',cam:.9};
+  this.state='sub';this.cm.Z=Z;this.cm.s=Z[0];this.cm.to=Z[0].S;this.cm.t=Math.min(this.cm.t,Z[0].S);this.sub={i,k:B||'cm',k0:B||'cm',s,G:Z.map((k,j)=>({...(G?{...G[j],pose:null,via:null}:{}),m:G&&G[j].m||['LOCKED UP','TIGHTER','LOCKED IN'][j]})),n:3,at:0,st:0,p:clamp(.34+hurt(this.f[1-i],s)*.002,.34,.5),t:0,m:0,z:0,ph:rnd(50),near:false,ent:Z[0].S-this.cm.t+.35};this.cheer(.2);this.say((this.sub.G[0].m&&G?this.sub.G[0].m:m.name).toUpperCase(),1.3,i?'r':'b')},
+ // on to another stage: out of the loop, along the keys in between, into the next one
+ stepCm(){const c=this.cm,z=c.Z[this.sub.at],o=c.s;if(z===o)return;const up=z.S>o.S;if(c.t===c.to){if(o.e){c.snap=c.now;c.b=0;c.bd=.3}c.t=up?o.E:o.S}c.s=z;c.to=up?z.S:z.E;c.h=up?0:z.E-z.S;this.sub.ent=Math.max(.4,Math.abs(c.to-c.t)+.1)},
  endCm(){const c=this.cm;if(!c)return;this.cm=null;const a=this.f[c.i].a,b=this.f[1-c.i].a;for(const f of[a,b])rigToCur(f);const m=V.lerp(a.rig.w[0],b.rig.w[0],.5);this.po=[m[0],0,m[2]];this.clampPo()},
  cmTick(dt){const c=this.cm;if(c.t<c.to)return;const e=MEND[c.c.end||0][0];if(e)this.goPos(e,.6);else{this.state='free';this.setFree();this.cool=.7}},
- cmHit(){const c=this.cm,D=this.f[1-c.i],A=this.f[c.i],w=c.c.dmg||1;const d=[0,6,12,20][w]/c.n*(.7+A.st.pow*.06);D.dmg[c.c.part]=clamp(D.dmg[c.c.part]+d,0,100);D.use(3+w*2);A.pts+=w;D.a.shake=1.6;this.shake=.25+w*.2;Snd.slam(.35+w*.2);this.buzz(30+w*20);this.cheer(.08*w);if(c.hits.length===0)this.say(c.c.name.toUpperCase(),1,c.i?'r':'b')},
+ cmHit(part,w,n){const c=this.cm,D=this.f[1-c.i],A=this.f[c.i],hold=c.c.type!=='hit',d=hold?w:[0,6,12,20][w]/n*(.7+A.st.pow*.06);D.dmg[part]=clamp(D.dmg[part]+d,0,100);D.use(hold?1.5:3+w*2);D.a.shake=1.6;const k=hold?(w>2?.5:.18):.25+w*.2;this.shake=Math.max(this.shake,k);if(k<.2)Snd.noise(300,.7,.35,.12,'lowpass');else Snd.slam(k+.1);this.buzz(k*120);if(hold)return;A.pts+=w;this.cheer(.08*w);if(--c.n===0)this.say(c.c.name.toUpperCase(),1,c.i?'r':'b')},
  // replaces the normal animator while a custom move runs
  animate(dt){const c=this.cm;if(!c){animatePair(this.tF().a,this.bF().a,dt,this.time);return}
-  const A=this.f[c.i].a,D=this.f[1-c.i].a,R=[A.rig,D.rig],go=c.to-c.t,s=Math.abs(go)<=dt?go:Math.sign(go)*dt;c.t+=s;c.el+=dt;c.b=Math.min(1,c.b+dt/.35);
-  if(c.hits)while(c.hits.length&&c.t>=c.hits[0]-1e-4){c.hits.shift();this.cmHit()}
-  c.held=c.t===c.to&&c.k?(c.held||0)+dt:0;Clip.at(c.c,c.held?Clip.sway(c.c,c.k,c.held):c.t,R);
+  const A=this.f[c.i].a,D=this.f[1-c.i].a,R=[A.rig,D.rig],go=c.to-c.t,m=c.c,hit=m.type==='hit',t0=c.t;let at;c.b=Math.min(1,c.b+dt/c.bd);
+  if(Math.abs(go)>1e-6||!c.s){c.t+=Math.abs(go)<=dt?go:Math.sign(go)*dt;if(Math.abs(c.to-c.t)<1e-6)c.t=c.to;if(c.t>t0)for(const k of Clip.hits(m,t0,c.t))this.cmHit(k.x,hit?m.dmg||1:4,hit?m.keys.filter(k=>k.x).length:1);if(c.last&&c.t>=c.to){c.last=null;this.cmHit(m.part,m.dmg||1,1)}Clip.at(m,at=c.t,R)}
+  else{const h0=c.h,s=c.s;c.h+=dt;if(s.e){const a=h0%s.T,b=a+dt;for(const k of Clip.hits(m,s.S+a,Math.min(s.S+b,s.E)))this.cmHit(k.x,1.2,1)}at=Clip.hold(m,s,c.h,R)}
+  // near the ropes the pair is eased back inside the ring
+  const mid=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),V.lerp(R[0].w[0],R[1].w[0],.5))),x=[mid[0]-clamp(mid[0],-1.95,1.95),0,mid[2]-clamp(mid[2],-1.95,1.95)];if(x[0]||x[2]){this.po=V.mad(this.po,x,-Math.min(1,dt*4));A.o=D.o=this.po}
+  const L=m.keys;let i=0;while(i<L.length-1&&at>=L[i+1].t-1e-6)i++;
   [A,D].forEach((f,j)=>{FK.place(f.rig,this.po,this.yaw);const br=Math.sin(this.time*(2.2+f.sweat*2)+j*2),n=(x,y)=>Math.sin(this.time*x+y)*f.shake,S=FK.grab(f.rig);S.r[2]=Q.mul(S.r[2],Q.axis([1,0,0],(br*1.1+n(11,j)*1.6)*D2R));S.r[4]=Q.mul(S.r[4],Q.mul(Q.axis([1,0,0],n(10,4+j)*3*D2R),Q.axis([0,0,1],n(9,5+j)*3*D2R)));
-   const T=c.b<1?FK.mix(c.snap[j],S,smooth(c.b)):S;T.h=T.h.map(v=>v);FK.put(f.rig,T)});
-  if(c.b>=1){const L=c.c.keys;let i=0;while(i<L.length-1&&c.t>=L[i+1].t)i++;['A','D'].forEach((n,j)=>{for(const l of PINL)if(L[i].grab[n][l]&&(i===L.length-1||L[i+1].grab[n][l]&&L[i+1].grab[n][l].b===L[i].grab[n][l].b||c.held)){const g=grabAt(L[i].grab[n][l],R[1-j]);FK.ik(R[j],l,g.p,g.q)}})}
-  finishPair(A,D,dt,this.time,1)}});
+   FK.put(f.rig,c.b<1?FK.mix(c.snap[j],S,smooth(c.b)):S)});if(c.b<1)Solid.floor(R);
+  if(c.b>=1)['A','D'].forEach((n,j)=>{for(const l of PINL){const a=L[i].grab[n][l],b=L[i+1]&&L[i+1].grab[n][l];if(a&&(!L[i+1]||b&&b.b===a.b)){const u=b?EASES[L[i+1].e||0][1](clamp((at-L[i].t)/(L[i+1].t-L[i].t),0,1)):0,g=grabAt(b?{b:a.b,o:V.lerp(a.o,b.o,u),q:Q.slerp(a.q,b.q,u)}:a,R[1-j]);FK.ik(R[j],l,g.p,g.q)}}});
+  c.now=[FK.grab(R[0]),FK.grab(R[1])];finishPair(A,D,dt,this.time,L[i].dr||1,L[i].tk||0)}});

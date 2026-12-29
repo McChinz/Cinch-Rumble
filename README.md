@@ -50,11 +50,13 @@ Every hold tightens through stages. Fill the bar and it steps up; let it empty a
 
 Title menu, **Move maker**. Build moves for Mila by posing her and Dane; they appear in `Cinch.apk` matches (not the Godot viewer).
 
-1. **New move**: start from a position, or open one of the finished holds as key poses.
+1. **New move**: start from a position.
+   **Edit moves** opens the 12 finished holds with all their key frames, stages and loops. The first change makes a version of yours that Mila uses in place of the original; **Restore original** brings the old one back.
 2. **Move** mode: drag a dot (head, chest, hips, hands, feet, elbows, knees) and the limb follows. The coloured arrows move along one direction. **Turn** mode: tap a joint, drag a ring.
 3. **Plant here** keeps a hand or foot on its spot, **Hold on to him** makes it stick to the other wrestler, **Flat on mat** lays it down.
 4. **Add key**, change the pose, **Play**. The game fills in the frames between keys. Dragging a limb between two keys adds a key there. Drag a key on the timeline to change its time.
-5. Holds: mark **hold points**, loose first and tightest last. Strikes: mark **impact**.
+5. Holds: mark the key where each **hold stage** starts (1, 2, 3). Stage 1 is where the submission begins. To make a stage loop, put a later key on **Loop to stage**; the motion between them repeats until the hold moves on. Strikes: set an **Impact** on the key that lands, with the body part it hurts. Impacts work inside holds too.
+   Hold your finger on a key to copy it, make it a stage, loop or delete it. Hold an empty spot on the timeline to paste.
 6. **Done**: choose the position, button, target and power, turn on **On Mila**, or **Try it**. Copy move code / Paste a move code backs moves up.
 
 Joints stop at human limits and limbs move out of a body they are pushed deep into (`Human` and `Solid` in `js/moves.js`). Poses that start past a limit, such as a wrenched arm, keep it but go no further.

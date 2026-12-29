@@ -109,7 +109,7 @@ class Match{
  // ---- CPU
  ai(i,dt){const f=this.f[i],g=this.f[1-i];f.think-=dt;if(f.think>0||f.lock>0||this.cool>0)return;f.think=rnd(.9,2.3)-f.lvl*.13;
   if(this.state==='hold'){const A=this.actions(i),top=i===this.top,K=Object.keys(A);if(this.o.tut&&Math.random()<.6)return;if(f.sta<14&&Math.random()<.7)return;let best=null,bw=-1;const all=PARTS.reduce((s,p)=>s+g.dmg[p],0);
-   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'){w=.35+hurt(g,SUBS[a.sub])*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='cm')w=1.4;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
+   for(const k of K){const a=A[k];let w=1;if(a.k==='sub'||a.sub){w=.35+hurt(g,SUBS[a.sub])*.035+(100-g.sta)*.012+(f.def.fav===a.sub?.6:0)}if(a.k==='seq')w=1.5;if(a.k==='cm'&&!a.sub)w=1.4;if(a.k==='free')w=this.pos==='clinch'?.15:top?.05:.9;if(a.k==='grind')w=f.lock?0:.9;if(a.k==='pos')w=top?1.1:1.2;if(this.pos==='mount'&&a.k==='pos'&&top)w=.35;if(this.pos==='ride'&&a.k==='pos'&&top)w=.35;w*=rnd(.3,1.4);if(w>bw){bw=w;best=a}}
    if(best)this.attempt(i,best)}
   else if(this.state==='free'){f.block=Math.random()<.18+(f.sta<35?.35:0);f.mv=Math.random()<.35?pick([-1,1]):0;f.think=rnd(.35,.9)}}
  freeTick(dt,h){const d=V.dist(this.f[0].a.o,this.f[1].a.o);
