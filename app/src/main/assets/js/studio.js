@@ -255,7 +255,7 @@ const Studio={on:false,spd:1,
    if(In.pad){c.y-=(In.cx||0)*dt*2.4;c.p=clamp(c.p+(In.cy||0)*dt*1.6,-.12,1.5);const mv=Math.hypot(In.x,In.y)>.2&&!h.left&&!In.held.left&&!In.held.right||0;
     if(mv&&this.sel>=0&&this.mode==='move'&&!this.play){if(!this.jog){this.snap();this.begin(this.need());this.jog=this.spot(this.sel)}const B=this.basis();this.jog=V.add(this.jog,V.add(V.mul(B.x,In.x*dt*.5),V.mul(B.y,-In.y*dt*.5)));this.dragTo(this.sel,this.jog)}else if(this.jog){this.jog=null;this.commit()}}}
   if(!this.on)return{cam:{e:this.eye(),t:c.t,fov:this.fov},fs:this.F,time:0,hype:.1};
-  this.clk=(this.clk||0)+dt;if(this.roll)this.roll(dt);if(this.play){const c=this.m,E=Clip.end(c),Z=c.type==='sub'?Clip.stages(c).filter(z=>z.k.m):[];this.pt=undefined;dt*=this.spd;
+  this.F[0].mood=['press',.6];this.F[1].mood=['hurt',.6];this.clk=(this.clk||0)+dt;if(this.roll)this.roll(dt);if(this.play){const c=this.m,E=Clip.end(c),Z=c.type==='sub'?Clip.stages(c).filter(z=>z.k.m):[];this.pt=undefined;dt*=this.spd;
    if(this.rep){if(this.dw>0){this.dw-=dt;if(this.dw<=0)this.t=this.rep[0]}else{this.t=Math.min(this.rep[1],Math.max(this.rep[0],this.t+dt));if(this.t>=this.rep[1]-1e-6)this.dw=.22*this.spd}Clip.at(c,this.t,this.R)}
    else if(this.hs){const z=this.hs;this.hh+=dt;const n=z.e?Math.ceil(2.6/z.T)*z.T-z.back:z.k.w?3.3:.9;if(this.hh>=n){this.t=z.E;this.hs=null;Clip.at(c,this.t,this.R)}else this.pt=Clip.hold(c,z,this.hh,this.R)}
    else if(this.dw>0)this.dw-=dt;else if(this.t>=E-1e-6){this.t=c.keys[0].t;for(const f of this.F)if(f.cloth)f.cloth.cold=true;Clip.at(c,this.t,this.R)}

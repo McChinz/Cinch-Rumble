@@ -16,6 +16,8 @@ Every push builds an APK with GitHub Actions. When the run is green, open Releas
 | L / R | | Submissions | |
 | Right stick | Turn the camera | same | same |
 
+During holds the camera cuts to close-ups as each stage locks in. Turning the camera yourself stops the cuts for 5 seconds, and Options > Hold camera > Steady turns them off. Skin presses in where bodies touch, sweat builds up as wrestlers tire, and faces and eyes follow the match.
+
 From the collar tie-up: X standing octopus bar (a kick to the gut, then a leap onto the bent-over opponent: legs locked round the neck in a figure four, far arm hauled straight up). The double leg is still on X when you are standing apart.
 From full mount: B reverse headscissor; Y mounted smother (pin the wrists, wrap the head, then haul it up off the mat; it drains stamina fastest).
 From the bottom in guard: R figure four (three stages: both hands on the head with the free leg swaying, straight headscissor, then flat on the mat), L side headscissor.
