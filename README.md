@@ -65,8 +65,11 @@ Controller: right stick looks around, left stick moves the chosen dot, L/R previ
 
 ## Customize Mila
 
-- **Outfit**: ring gear, training set (black sports top and ankle-length leggings) or fishnets. Drag her, use Rotate or the right stick to turn her. **Action** plays stand, walk, jump, crouch, kick and punch.
-- **Body**: sliders for hands, feet, legs, rear, waist, bust, chest and arms (`js/shape.js`). They reshape the finished mesh, so every outfit follows.
+- **Outfit**: ring gear, training, fishnets, beach, night out, belted mini, or your own.
+- **Edit outfit**: starts as a copy of what she has on. Top, bottoms, waist, legwear and its material, shoes and gloves mix freely, with sliders for length and tightness. **Colors** sets each part with sliders, a color square or swatches. Parts are listed in `js/kit.js`.
+- **Body**: sliders for hands, feet, thighs, calves, rear, waist, bust, chest, arms and muscle (`js/shape.js`). They reshape the finished mesh, so every outfit follows.
+- **Saved characters**: five slots for body, outfit and colors. The loaded one is used in every match. **Reset to default** brings back the original.
+- **Rotate**, **Auto rotate**, **View** and **Action** (stand, walk, jump, crouch, kick, punch) are for looking her over.
 - **Move list**: three moves on each grapple point: front standing, back standing, and head, arms and legs on the ground face up and face down, plus one for when she is on her back.
 
 ## Grapples

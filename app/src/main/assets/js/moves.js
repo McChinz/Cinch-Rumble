@@ -40,9 +40,9 @@ const Human={J:(()=>{const o={},d=[.722,-.692,0],S=(i,a,e1,l1,e2,l2,t)=>o[i]={a:
   bk();FK.ik(r,L,t,qe,best[1]?Q.rot(Q.axis(ax,best[1]*D2R),P0):P0)}};
 /* Bodies as capsules, for keeping them out of each other. */
 const Solid={
- caps(r){const w=r.w,s=r.s,o=r.look,m=o.fem?1:1.02+.25*((o.bulk||1)-.9),z=o.shape||SH0,T=Math.sqrt(o.thigh||1)*z.leg,L=[],P=(b,x,y,z)=>r.pt(b,[x,y-r.J[b][1],z-r.J[b][2]]),add=(k,l,n,p,q,a,b)=>L.push({k,l,n,p,q,a:a*s,b:b*s});
+ caps(r){const w=r.w,s=r.s,o=r.look,m=o.fem?1:1.02+.25*((o.bulk||1)-.9),z=o.shape||SH0,T=Math.sqrt(o.thigh||1)*z.thigh,L=[],P=(b,x,y,z)=>r.pt(b,[x,y-r.J[b][1],z-r.J[b][2]]),add=(k,l,n,p,q,a,b)=>L.push({k,l,n,p,q,a:a*s,b:b*s});
   add('p',0,0,P(0,.055,.965,0),P(0,-.055,.965,0),.092,.092);for(const g of[1,-1]){add('w',0,0,P(1,g*.04,1.03,0),P(2,g*.04,1.2,0),.07*m*z.waist,.074*m*z.waist);add('r',0,0,P(2,g*.055,1.2,.005),P(2,g*.06,1.37,0),.082*m*z.chest,.08*m*z.chest)}add('n',0,0,w[3],w[4],.052*m,.052*m);add('h',0,0,r.pt(4,[0,.075*r.hs,0]),r.pt(4,[0,.115*r.hs,0]),.088,.088);
-  for(const l of PINL){const[a,b,c]=LIMB[l];if(l[1]==='a'){add('u',l,0,w[a],w[b],.05*m*z.arm,.042*m*z.arm);add('f',l,1,w[b],w[c],.04*m*z.arm,.03*m);add('e',l,2,w[c],V.mad(w[c],V.norm(V.sub(w[c],w[b])),.08*s*z.hand),.034*z.hand,.034*z.hand)}else{add('u',l,0,r.pt(a,[0,-.05,0]),w[b],.082*T,.058);add('f',l,1,w[b],w[c],.054*z.leg,.036);add('e',l,2,w[c],r.pt(c,[0,-.06,.12]),.036,.03)}}return L},
+  for(const l of PINL){const[a,b,c]=LIMB[l];if(l[1]==='a'){add('u',l,0,w[a],w[b],.05*m*z.arm,.042*m*z.arm);add('f',l,1,w[b],w[c],.04*m*z.arm,.03*m);add('e',l,2,w[c],V.mad(w[c],V.norm(V.sub(w[c],w[b])),.08*s*z.hand),.034*z.hand,.034*z.hand)}else{add('u',l,0,r.pt(a,[0,-.05,0]),w[b],.082*T,.058);add('f',l,1,w[b],w[c],.054*z.calf,.036);add('e',l,2,w[c],r.pt(c,[0,-.06,.12]),.036,.03)}}return L},
  seg(p1,q1,p2,q2){const d1=V.sub(q1,p1),d2=V.sub(q2,p2),r=V.sub(p1,p2),a=V.dot(d1,d1)||1e-9,e=V.dot(d2,d2)||1e-9,f=V.dot(d2,r),c=V.dot(d1,r),b=V.dot(d1,d2),D=a*e-b*b;let s=D>1e-9?clamp((b*f-c*e)/D,0,1):0,t=(b*s+f)/e;if(t<0){t=0;s=clamp(-c/a,0,1)}else if(t>1){t=1;s=clamp((b-c)/a,0,1)}return[s,t,V.sub(V.mad(p1,d1,s),V.mad(p2,d2,t))]},
  // which parts of one body may press into each other are left out: neighbours always touch
  own(x,y){if(x.l&&x.l===y.l)return false;const arm=l=>l&&l[1]==='a';if(!x.l&&!y.l)return false;if(!x.l||!y.l){const z=x.l?x:y,t=x.l?y:x;return arm(z.l)?z.n>0&&!(z.n===1&&t.k==='n'):z.n>0||t.k==='w'||t.k==='r'}return arm(x.l)!==arm(y.l)?true:x.n+y.n>0||!arm(x.l)},
@@ -65,12 +65,12 @@ const Clip={
  stages(c){const K=c.keys,A=K.filter(k=>k.m),o=[];for(const k of A.length?A:[K[K.length-1]]){const i=K.indexOf(k);let e=null;for(let j=i+1;j<K.length&&!K[j].m;j++)if(K[j].l)e=K[j];let back=0;if(e&&JSON.stringify([e.A,e.D])!==JSON.stringify([k.A,k.D]))back=clamp((e.t-k.t)/Math.max(1,K.indexOf(e)-i),.25,.8);o.push({k,n:k.m||1,S:k.t,E:e?e.t:k.t,e,back,T:e?e.t-k.t+back:0})}return o},
  // the pose some time into a stage. Returns where that is on the timeline
  hold(c,s,h,R){if(!s.e){const t=this.sway(c,s.k,h);this.at(c,t,R);return s.S}const u=h%s.T,L=s.E-s.S;if(u<=L){this.at(c,s.S+u,R);return s.S+u}
-  const W=this.bk||(this.bk=new WeakMap());let v=W.get(s.k);if(!v||v.keys[0].src!==s.e||v.back!==s.back)W.set(s.k,v={s:c.s,back:s.back,keys:[{...s.e,src:s.e,t:0,m:0},{...s.k,t:s.back,e:0}]});this.at(v,u-L,R);return s.E},
+  const W=this.bk||(this.bk=new WeakMap());let v=W.get(s.k);if(!v||v.keys[0].src!==s.e||v.back!==s.back)W.set(s.k,v={s:c.s,hl:c.hl,back:s.back,keys:[{...s.e,src:s.e,t:0,m:0},{...s.k,t:s.back,e:0}]});this.at(v,u-L,R);return s.E},
  // impacts passed between two moments
  hits:(c,a,b)=>c.keys.filter(k=>k.x&&k.t>a+1e-6&&k.t<=b+1e-6),
  // the motion between two keys, worked out once: the plain blend, with limbs and bodies moved out of each other, then smoothed so nothing jerks
- span(c,a,b,R){const W=this.sp||(this.sp=new WeakMap()),id=JSON.stringify([a.A,a.D,a.pin,a.grab,b.A,b.D,b.pin,b.grab,R[0].s,R[1].s]);let e=W.get(b);if(e&&e.id===id)return e.S;
-  const N=16,c2={s:c.s,keys:[{...a,t:0,e:1},{...b,t:1,e:1}]},free=['A','D'].map(n=>PINL.filter(L=>!(a.pin[n][L]&&b.pin[n][L])&&!(a.grab[n][L]&&b.grab[n][L]))),dp=k=>{this.base(c2,k,R);return Solid.depth(R)},x=dp(0),y=dp(1);const hy=k=>{this.base(c2,k,R);return R.map(r=>r.w.slice(0,17).map(v=>v[1]))},h0=hy(0),h1=hy(1),Y=u=>h0.map((h,j)=>h.map((v,i)=>lerp(v,h1[j][i],u)));let S=[],O=[];
+ span(c,a,b,R){const W=this.sp||(this.sp=new WeakMap()),id=JSON.stringify([a.A,a.D,a.pin,a.grab,b.A,b.D,b.pin,b.grab,R[0].s,R[1].s,R[0].heel]);let e=W.get(b);if(e&&e.id===id)return e.S;
+  const N=16,c2={s:c.s,hl:c.hl,keys:[{...a,t:0,e:1},{...b,t:1,e:1}]},free=['A','D'].map(n=>PINL.filter(L=>!(a.pin[n][L]&&b.pin[n][L])&&!(a.grab[n][L]&&b.grab[n][L]))),dp=k=>{this.base(c2,k,R);return Solid.depth(R)},x=dp(0),y=dp(1);const hy=k=>{this.base(c2,k,R);return R.map(r=>r.w.slice(0,17).map(v=>v[1]))},h0=hy(0),h1=hy(1),Y=u=>h0.map((h,j)=>h.map((v,i)=>lerp(v,h1[j][i],u)));let S=[],O=[];
   // how far the two bodies have to stay apart along the way
   for(let i=0;i<=N;i++){const u=i/N,al=new Map();for(const m of[x,y])for(const g of m.keys())al.set(g,lerp(x.get(g)||0,y.get(g)||0,u));this.base(c2,u,R);let o=[0,0,0];if(i&&i<N)for(let z=0;z<4;z++){let m=[0,0,0],n=0;for(const h of Solid.hits(R,al))if(h[0]!==h[2]&&!h[1].l&&!h[3].l){m=V.mad(m,h[5],h[4]);n++}if(!n)break;m=V.mul(m,1/n);o=V.add(o,m);for(const[j,g]of[[0,.5],[1,-.5]]){const T=FK.grab(R[j]);T.p=V.mad(T.p,m,g);T.p[1]=Math.max(T.p[1],.115*R[j].s);FK.put(R[j],T)}}O.push({o,al})}
   const sm=(A,f)=>A.map((v,i)=>i&&i<A.length-1?f(A[i-1],v,A[i+1]):v);let P=O.map(q=>q.o);for(let z=0;z<3;z++)P=sm(P,(p,q,r)=>V.add(V.mul(q,.5),V.mul(V.add(p,r),.25)));
@@ -82,8 +82,10 @@ W.set(b,e={id,S});return S},
  at(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[i+1];if(!b||t<=a.t+1e-6||EASES[b.e||0][0]==='Step'){this.base(c,t,R);return}
   const S=this.span(c,a,b,R),v=EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1))*(S.length-1),n=Math.min(S.length-2,Math.floor(v));for(const j of[0,1])FK.put(R[j],FK.mix(S[n][j],S[n+1][j],v-n));this.stick(c,t,R)},
  base(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=a===b?0:EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1)),N=['A','D'],k=N.map((n,j)=>R[j].s/c.s[j]);
-  N.forEach((n,j)=>FK.put(R[j],a===b?a[n]:FK.mix(a[n],b[n],u),k[j]));
-  N.forEach((n,j)=>{for(const L of PINL){const x=a.pin[n][L],y=b.pin[n][L];if(x&&y)FK.ik(R[j],L,V.mul(V.lerp(x.p,y.p,u),k[j]),Q.slerp(x.q,y.q,u))}});
+  // Mila may be in taller shoes than when the move was made, or barefoot: planted feet follow the new heel, and so do the hips when she stands
+  const hl=c.hl===undefined?.08:c.hl,dh=(R[0].heel-hl)*R[0].s,on=q=>(q.pin.A.ll?.5:0)+(q.pin.A.rl?.5:0);
+  N.forEach((n,j)=>{const S=a===b?a[n]:FK.mix(a[n],b[n],u);FK.put(R[j],!j&&Math.abs(dh)>.0005&&S.p[1]>.55?{...S,p:[S.p[0],S.p[1]+dh*.9*lerp(on(a),on(b),u),S.p[2]]}:S,k[j])});
+  N.forEach((n,j)=>{for(const L of PINL){const x=a.pin[n][L],y=b.pin[n][L];if(x&&y){const p=V.mul(V.lerp(x.p,y.p,u),k[j]);if(!j&&L[1]==='l'&&p[1]<.32)p[1]+=dh;FK.ik(R[j],L,p,Q.slerp(x.q,y.q,u))}}});
  },
  stick(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=a===b?0:EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1)),N=['A','D'];
   N.forEach((n,j)=>{const r=R[j],o=R[1-j];for(const L of PINL){const x=a.grab[n][L],y=b.grab[n][L];if(!x&&!y)continue;const c1=LIMB[L][2];let g,w;
@@ -106,6 +108,8 @@ const Moves={list(){const L=Save.d.moves||(Save.d.moves=[]);for(const m of L)thi
  name(v){if(!v)return'Empty';if(v[0]!=='@')return SHOLD.find(h=>h[1]===v)[0];const m=this.get(v.slice(1));return m?m.name:'Empty'},
  // what pressing a slot does
  act(def,v){if(!v)return null;if(v[0]==='@'){const m=this.get(v.slice(1));return m&&m.keys.length>1?{n:m.name,k:'cm',id:m.id,c:0}:null}const e=def===MILA&&this.get(this.edits()[v]);return{n:this.name(v),sub:v,...(e?{k:'cm',id:e.id}:{k:'sub'})}},
+ // before editing, a move is refitted to the shoes she has on now
+ heel(m){const[A,D]=Studio.actors(),R=[A.rig,D.rig],h=R[0].heel,o=m.hl===undefined?.08:m.hl;if(Math.abs(h-o)<.0005)return;const N=m.keys.map(k=>{Clip.base(m,k.t,R);return FK.grab(R[0])}),dh=(h-o)*R[0].s;m.keys.forEach((k,i)=>{k.A=N[i];for(const L of['ll','rl']){const p=k.pin.A[L];if(p&&p.p[1]<.32)p.p[1]+=dh}});m.hl=h},
  where(m){const L=this.load(MILA),o=[];for(const g of GRAP)L[g[0]].forEach((v,j)=>{if(v==='@'+m.id)o.push([g[0],j])});return o},
  kind:m=>m.pos<2?'stand':'ground',
  fits(g,m){return this.kind(m)===GRAP.find(x=>x[0]===g)[2]},

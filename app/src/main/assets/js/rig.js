@@ -3,7 +3,7 @@
 const LIMB={la:[B.uaL,B.faL,B.haL],ra:[B.uaR,B.faR,B.haR],ll:[B.thL,B.shL,B.ftL],rl:[B.thR,B.shR,B.ftR]};
 const colsQ=(d,n)=>Q.fromCols(d,n,V.cross(d,n));
 class Rig{
- constructor(body,scale){this.hs=body.hs;this.point=body.heel?12:35;this.nk=body.nk||0;this.J=body.J;this.s=scale;this.q=[];this.w=[];for(let i=0;i<29;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
+ constructor(body,scale){this.hs=body.hs;this.heel=body.heel||0;this.point=body.flat?24:body.heel?12:35;this.nk=body.nk||0;this.J=body.J;this.s=scale;this.q=[];this.w=[];for(let i=0;i<29;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
   this.mat=new Float32Array(29*12);this.rest={};
   for(const k in LIMB){const[a,b,c]=LIMB[k],J=this.J,arm=k[1]==='a',d1=V.norm(V.sub(J[b],J[a])),d2=V.norm(V.sub(J[c],J[b])),pole=arm?[0,0,-1]:[0,0,1];
    const n=V.norm(V.cross(d1,pole)),n2=V.norm(V.cross(d2,pole)),o=x=>V.norm(V.cross(V.cross(x[0],x[1]),x[0]));
@@ -46,7 +46,7 @@ class Rig{
   [...mid(5,6),.07*s],[...mid(6,7,.6),.06*s],[...mid(8,9),.07*s],[...mid(9,10,.6),.06*s],[...mid(11,12,.6),.09*s],[...mid(12,13,.6),.07*s],[...mid(14,15,.6),.09*s],[...mid(15,16,.6),.07*s]]}
 }
 
-const SH0={hand:1,foot:1,leg:1,rear:0,waist:1,bust:1,chest:1,arm:1};
+const SH0={hand:1,foot:1,thigh:1,calf:1,mus:0,rear:0,waist:1,bust:1,chest:1,arm:1};
 // Skirt cloth: a 32 x 7 sheet pinned at the waistband. Position-based: gravity, stretch limits, then pushed out of the bodies.
 class Cloth{
  constructor(rest,rig,th=1){this.th=.004+(th-1.36)*.05;this.rest=rest;this.rig=rig;const s=rig.s,n=rest.length/3;this.n=n;this.p=new Float32Array(n*3);this.q=new Float32Array(n*3);this.img=new Float32Array(n*4);this.acc=0;this.cold=true;this.C=[];this.prev=new Map();
@@ -55,13 +55,13 @@ class Cloth{
   this.reach=new Float32Array(n);for(let j=1;j<7;j++)for(let i=0;i<32;i++)this.reach[id(i,j)]=this.reach[id(i,j-1)]+L(id(i,j),id(i,j-1))*1.03}
  at(k,o){const r=this.rest;return V.add(this.rig.w[0],Q.rot(this.rig.q[0],V.mul([r[k*3],r[k*3+1]-.98,r[k*3+2]],this.rig.s)))}
  // bodies as tapered capsules: [key, a, b, radius a, radius b]
- solids(o){const R=this.rig,W=R.w,s=R.s,L=[],P=(b,x,y,z)=>R.pt(b,[x,y-R.J[b][1],z-R.J[b][2]]),add=(k,a,b,ra,rb,sc)=>L.push([k,a,b,ra*sc,rb*sc]),z0=R.look&&R.look.shape||SH0,kl=z0.leg,kt=1+(kl-1)*(kl>1?.72:.6),r0=.107+this.th,r1=(.097+this.th)*kl+Math.max(0,kl-1)*.010,xt=.012+.091*kt,xb=.012+.093*kl,yt=.93-Math.max(0,r0*(kt-1)),kw=1+(z0.waist-1)*.45,kc=1+(z0.chest-1)*.6,ke=z0.rear;
-  for(const g of[1,-1]){const h=g>0?11:14,jx=R.J[h][0],T=(y,x,z)=>R.pt(h,[g*x-jx,y-.94,z]);add('t'+g,T(yt,xt,.004),T(.74,xb,.009),r0*kt,r1,s);add('u'+g,T(.74,xb,.009),W[h+1],r1,(.061+this.th*.5)*kl,s);add('v'+g,W[h+1],W[h+2],.052*kl,.036,s);
+ solids(o){const R=this.rig,W=R.w,s=R.s,L=[],P=(b,x,y,z)=>R.pt(b,[x,y-R.J[b][1],z-R.J[b][2]]),add=(k,a,b,ra,rb,sc)=>L.push([k,a,b,ra*sc,rb*sc]),z0=R.look&&R.look.shape||SH0,kl=z0.thigh,kv=z0.calf,kt=1+(kl-1)*(kl>1?.70:.6),r0=.107+this.th,r1=(.097+this.th)*kl+Math.max(0,kl-1)*.010,xt=.012+.091*kt,xb=.012+.093*kl,yt=.93-Math.max(0,r0*(kt-1)),kw=1+(z0.waist-1)*.45,kc=1+(z0.chest-1)*.6,ke=z0.rear;
+  for(const g of[1,-1]){const h=g>0?11:14,jx=R.J[h][0],T=(y,x,z)=>R.pt(h,[g*x-jx,y-.94,z]);add('t'+g,T(yt,xt,.004),T(.74,xb,.009),r0*kt,r1,s);add('u'+g,T(.74,xb,.009),W[h+1],r1,(.061+this.th*.5)*Math.min(kl,1.25),s);add('v'+g,W[h+1],W[h+2],.052*kv,.036,s);
    add('w'+g,P(1,g*.036,1.02,0),P(2,g*.036,1.20,0),.066*kw,.070*kw,s);add('r'+g,P(2,g*.046,1.20,0),P(2,g*.046,1.38,-.01),.074*kc,.078*kc,s);const f=g>0?6:9;add('f'+g,W[f],W[f+1],.036,.030,s);add('h'+g,W[f+1],V.add(W[f+1],V.mul(V.norm(V.sub(W[f+1],W[f])),.08*s)),.036,.036,s)}
   add('q',P(0,.054,1.012,0),P(0,-.054,1.012,0),.078*kw,.078*kw,s);add('p',P(0,.055,.965,0),P(0,-.055,.965,0),.088,.088,s);add('b',P(0,.066+ke*.014,.920,-.046-ke*.034),P(0,-.066-ke*.014,.920,-.046-ke*.034),.086+ke*(ke>0?.036:.022),.086+ke*(ke>0?.036:.022),s);
   if(o){const w=o.w,z=o.s,hs=o.hs;add('H',o.pt(4,[0,.075,.0]),o.pt(4,[0,.115,.0]),.098*hs,.092*hs,z);add('N',w[3],w[4],.056,.056,z);add('S',w[5],w[8],.066,.066,z);
    for(const g of[1,-1]){const X=(b,x,y)=>o.pt(b,[g*x,y,0]);add('T'+g,X(0,.05,0),X(2,.055,.06),.098,.112,z);const a=g>0?5:8,l=g>0?11:14;add('A'+g,w[a],w[a+1],.054,.044,z);add('F'+g,w[a+1],w[a+2],.044,.034,z);add('G'+g,w[a+2],V.add(w[a+2],V.mul(V.norm(V.sub(w[a+2],w[a+1])),.09*z)),.042,.042,z);add('Q'+g,w[l],w[l+1],.090,.062,z);add('R'+g,w[l+1],w[l+2],.060,.046,z)}}
-  const c=W[0],m=new Map(),out=[];for(const e of L){const o0=this.prev.get(e[0])||e,mx=(e[1][0]+e[2][0])/2-c[0],my=(e[1][1]+e[2][1])/2-c[1],mz=(e[1][2]+e[2][2])/2-c[2],hl=V.dist(e[1],e[2])/2;m.set(e[0],e);if(this.drape&&(this.drape>1?'AFGTS':'AFG').includes(e[0][0]))continue;if(Math.hypot(mx,my,mz)<.42+hl+e[3])out.push([e[1],e[2],e[3]+.011,e[4]+.011,o0[1],o0[2],e[0]])}this.prev=m;return out}
+  const c=W[0],m=new Map(),out=[];for(const e of L){const o0=this.prev.get(e[0])||e,mx=(e[1][0]+e[2][0])/2-c[0],my=(e[1][1]+e[2][1])/2-c[1],mz=(e[1][2]+e[2][2])/2-c[2],hl=V.dist(e[1],e[2])/2;m.set(e[0],e);if(this.drape&&(this.drape>1?'AFGTS':'AFG').includes(e[0][0]))continue;if(Math.hypot(mx,my,mz)<.42+hl+e[3])out.push([e[1],e[2],e[3]+(this.tight?.005:.011),e[4]+(this.tight?.005:.011),o0[1],o0[2],e[0]])}this.prev=m;return out}
  update(dt,o){const n=this.n,p=this.p;const c=this.at(0),far=this.cold||Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])>.45;
   if(far){this.cold=false;this.prev=new Map();for(let k=0;k<n;k++){const a=this.at(k);p.set(a,k*3);this.q.set(a,k*3)}const S=this.solids(o),R=this.rig,g0=k=>{const h=k[1]==='1'?1:-1,z=(y,x)=>V.add(R.w[0],Q.rot(R.q[0],V.mul([h*x,y-.98,.004],R.s)));return k[0]==='t'?[z(.93,.10),z(.74,.105)]:k[0]==='u'?[z(.74,.105),z(.505,.112)]:k[0]==='v'?[z(.505,.112),z(.085,.112)]:null};
    const T=S.map(e=>{const a=g0(e[6]);return{e,a,own:!!a||'wrpqb'.includes(e[6][0])}});for(let k=1;k<=70;k++){const f=smooth(k/50),h=smooth((k-1)/50);this.step(T.map(({e,a,own})=>a?[V.lerp(a[0],e[0],f),V.lerp(a[1],e[1],f),e[2],e[3],V.lerp(a[0],e[0],h),V.lerp(a[1],e[1],h)]:[e[0],e[1],own?e[2]:e[2]*f,own?e[3]:e[3]*f,e[0],e[1]]),null,1)}this.acc=0;return}
@@ -76,10 +76,16 @@ class Cloth{
    for(let k=64;k<n;k++){const rx=rest[k*3]/.075,w=1-rx*rx;if(w<=0)continue;const j=k>>5,t=V.add(V.mad(C,dir,(.02+.015*j)*s),Q.rot(q0,[rest[k*3]*.6*s,0,(rest[k*3+2]>0?.02:-.02)*s])),m=w*Math.min(1,(j-1)/3)*.10*this.tuck,x=k*3;for(let c=0;c<3;c++)p[x+c]+=(t[c]-p[x+c])*m}}
   for(let it=0;it<6;it++){
    for(const[a,b,r,t]of K){const x=a*3,y=b*3;let dx=p[y]-p[x],dy=p[y+1]-p[x+1],dz=p[y+2]-p[x+2];const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let e;
-    if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;
+    if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=this.tight||this.long?(l>r*1.9?(l-r*1.9)*.9+r*.18:(l-r)*(this.tight?.20:.12)):l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=this.tight||this.long?(l>r*1.7?(l-r*1.7)*.5:(l-r)*.10):l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;
     const wa=a<32?0:b<32?1:.5,wb=1-wa;e/=l;dx*=e;dy*=e;dz*=e;if(wa){p[x]+=dx*wa;p[x+1]+=dy*wa;p[x+2]+=dz*wa}if(wb&&b>=32){p[y]-=dx*wb;p[y+1]-=dy*wb;p[y+2]-=dz*wb}}
    for(let k=32;k<n;k++){const x=k*3,y=(k&31)*3,dx=p[x]-p[y],dy=p[x+1]-p[y+1],dz=p[x+2]-p[y+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz);if(l>reach[k]){const m=reach[k]/l;p[x]=p[y]+dx*m;p[x+1]=p[y+1]+dy*m;p[x+2]=p[y+2]+dz*m}}
-   if(it===2||it===5)this.collide(S)}}
+   if(it===2||it===5){if(this.long)this.wrap();this.collide(S)}}}
+ // Long skirts: every point knows which side of the leg it started on. If a fast leg got past it, it is brought back round to that side
+ wrap(){const{p,q,n,rest,rig:R}=this,s=R.s,z=R.look&&R.look.shape||SH0,r0=(.092+this.th)*(1+(z.thigh-1)*.7)*s,r1=(.060+this.th*.5)*Math.min(z.thigh,1.3)*s;
+  for(const g of[1,-1]){const h=g>0?11:14,H=R.w[h],E=V.sub(R.w[h+1],H),L=V.dot(E,E)||1e-9,a=V.mul(E,1/Math.sqrt(L)),Z=this.dirs||(this.dirs=new Map());
+   for(let k=64;k<n;k++){const x=k*3;if(rest[x]*g<-.012)continue;const u=[rest[x]-g*.105,0,rest[x+2]-.004];let w=Q.rot(R.q[h],V.norm(u));w=V.norm(V.mad(w,a,-V.dot(w,a)));
+    const v=[p[x]-H[0],p[x+1]-H[1],p[x+2]-H[2]],t=V.dot(v,E)/L;if(t<.12||t>1.12)continue;const c=V.mad(v,E,-t),d=V.dot(c,w),b=V.mad(c,w,-d),l=V.len(b),r=lerp(r0,r1,Math.min(t,1));if(l>r*.92)continue;const need=Math.sqrt(r*r-l*l);if(d>=need*.6||d<-.40)continue;const m=Math.min(need-d,.07);
+    for(let i=0;i<3;i++){p[x+i]+=w[i]*m;q[x+i]+=w[i]*m}}}}
  collide(S){const{p,q,n}=this,hit=this.hit||(this.hit=new Uint8Array(n));hit.fill(0);for(let z=S.length-1;z>=0;z--){const[a,b,ra,rb,a0,b0]=S[z],ex=b[0]-a[0],ey=b[1]-a[1],ez=b[2]-a[2],L=ex*ex+ey*ey+ez*ez||1e-9;
    for(let k=32;k<n;k++){const x=k*3,px=p[x]-a[0],py=p[x+1]-a[1],pz=p[x+2]-a[2];let t=(px*ex+py*ey+pz*ez)/L;t=t<0?0:t>1?1:t;const dx=px-ex*t,dy=py-ey*t,dz=pz-ez*t,r=ra+(rb-ra)*t,d2=dx*dx+dy*dy+dz*dz;if(d2>=r*r)continue;const d=Math.sqrt(d2)||1e-6,m=(r-d)/d;
     p[x]+=dx*m;p[x+1]+=dy*m;p[x+2]+=dz*m;hit[k]++;
