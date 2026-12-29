@@ -2,7 +2,10 @@ package com.mcchinz.cinch;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -14,11 +17,18 @@ import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import org.json.JSONObject;
 
 /** Full-screen host for the game in assets/. Forwards controller input to js/input.js. */
 public class MainActivity extends Activity {
+    private static final int SAVE = 1, OPEN = 2, LIMIT = 24 << 20;
     private WebView web;
+    private String pending; // text waiting for the player to pick where it is saved
     private final float[] axes = new float[6];
     private boolean axesQueued, l2, r2;
 
@@ -101,11 +111,82 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** Tells the page how a file request ended: 1 done, 0 cancelled, -1 failed. */
+    private void fileDone(int ok, String text) {
+        web.evaluateJavascript("window.NF&&NF(" + ok + "," + (text == null ? "null" : JSONObject.quote(text)) + ")", null);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void pick(Intent i, int code) {
+        try {
+            startActivityForResult(i, code);
+        } catch (ActivityNotFoundException e) {
+            pending = null;
+            fileDone(-1, null);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != SAVE && code != OPEN) return;
+        final Uri uri = result == RESULT_OK && data != null ? data.getData() : null;
+        final String text = pending;
+        pending = null;
+        if (uri == null) { fileDone(0, null); return; }
+        new Thread(() -> { // files can live on a slow or remote drive
+            int ok = 1;
+            String got = null;
+            try {
+                if (code == SAVE) {
+                    if (text == null) throw new java.io.IOException("nothing to save");
+                    try (OutputStream o = getContentResolver().openOutputStream(uri, "wt")) {
+                        o.write(text.getBytes(StandardCharsets.UTF_8));
+                    }
+                } else {
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        ByteArrayOutputStream b = new ByteArrayOutputStream();
+                        byte[] buf = new byte[16384];
+                        for (int n; (n = in.read(buf)) > 0; ) {
+                            b.write(buf, 0, n);
+                            if (b.size() > LIMIT) throw new java.io.IOException("too large");
+                        }
+                        got = new String(b.toByteArray(), StandardCharsets.UTF_8);
+                    }
+                }
+            } catch (Exception e) {
+                ok = -1;
+                got = null;
+            }
+            final int k = ok;
+            final String t = got;
+            runOnUiThread(() -> { if (!isDestroyed()) fileDone(k, t); });
+        }).start();
+    }
+
     @Override protected void onPause() { super.onPause(); web.onPause(); }
     @Override protected void onResume() { super.onResume(); web.onResume(); hideBars(); }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 
     private class Bridge {
+        /** Lets the player choose where a backup file goes. */
+        @JavascriptInterface
+        public void save(String name, String text) {
+            runOnUiThread(() -> {
+                pending = text;
+                pick(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
+            });
+        }
+
+        /** Lets the player choose a backup file to read. */
+        @JavascriptInterface
+        public void open() {
+            runOnUiThread(() -> pick(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), OPEN));
+        }
+
         @JavascriptInterface
         public void buzz(int ms) {
             Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);

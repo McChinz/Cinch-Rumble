@@ -14,9 +14,9 @@ Every push builds an APK with GitHub Actions. When the run is green, open Releas
 | X | Shoot for a double leg | Shown on screen | Crawl to the ropes (defending) |
 | Y | Taunt | Shown on screen | |
 | L / R | | Submissions | |
-| Right stick | Turn the camera | same | same |
+| Right stick | Turn the camera all the way round, up and down. Press it to zoom | same | same |
 
-During holds the camera cuts to close-ups as each stage locks in. Turning the camera yourself stops the cuts for 5 seconds, and Options > Hold camera > Steady turns them off. Skin presses in where bodies touch, sweat builds up as wrestlers tire, and faces and eyes follow the match.
+During holds the camera cuts to close-ups as each stage locks in. Turning it yourself (right stick, or drag the ring and pinch) keeps your view until 5 seconds after you let go, then it glides back.  Options > Hold camera > Steady turns the close-ups off. Skin presses in where bodies touch, sweat builds up as wrestlers tire, and faces and eyes follow the match.
 
 From the collar tie-up: X standing octopus bar (a kick to the gut, then a leap onto the bent-over opponent: legs locked round the neck in a figure four, far arm hauled straight up). The double leg is still on X when you are standing apart.
 From full mount: B reverse headscissor; Y mounted smother (pin the wrists, wrap the head, then haul it up off the mat; it drains stamina fastest).
@@ -51,6 +51,15 @@ Every hold tightens through stages. Fill the bar and it steps up; let it empty a
 ## Move maker
 
 Title menu, **Customize Mila**, **Move list**, **Move maker**. Up to 50 saved moves. Build moves for Mila by posing her and Dane; they appear in `Cinch.apk` matches (not the Godot viewer).
+
+
+**Screen.** Top: Mila or Dane, Move or Turn, undo, Ghosts, Highlight (clipping), hide the buttons, menu. Left: poses and quick views (press Front or Side twice for the opposite side). Right: only what fits the joint you picked. Bottom: playback, key settings and the timeline. The numbers along the top of the timeline always scrub; pinch or use the minus and plus to zoom it.
+
+**Controller.** D-pad hops between joints and on to the buttons, A selects, B goes back, X plays, Y switches wrestler, L and R step through keys, minus switches Move and Turn, plus opens the menu, left stick press hides the buttons, right stick looks around (press to fit). The left stick moves or turns the joint: a light push is slow, ZL is very fine, ZR moves nearer and further or twists. The same list is in the editor under Menu, Controller buttons.
+
+**Several keys.** Menu, Pick several keys: tap keys or drag across them, then move, copy, paste or delete them together. Pasting makes room by moving later keys back.
+
+**Backups.** Move maker, Back up or restore: writes one file with all moves, poses, outfits, characters and settings. Add from a backup never removes anything. Replace swaps everything and can be undone.
 
 1. **New move**: start from a position.
    **Edit moves** opens the 12 finished holds with all their key frames, stages and loops. The first change makes a version of yours that Mila uses in place of the original; **Restore original** brings the old one back.
