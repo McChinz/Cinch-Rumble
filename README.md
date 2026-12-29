@@ -8,19 +8,19 @@ Every push builds an APK with GitHub Actions. When the run is green, open Releas
 ## Controls
 | | Standing | In a position | In a submission |
 |---|---|---|---|
-| Left stick | Move | Drag toward the ropes or centre | Keep the marker in the band |
+| LS | Move | Drag toward the ropes or centre | Keep the marker in the band |
 | A | Lock up | Shown on screen | Squeeze or fight |
 | B | Defend (hold) | Shown on screen | |
 | X | Shoot for a double leg | Shown on screen | Crawl to the ropes (defending) |
 | Y | Taunt | Shown on screen | |
-| L / R | | Submissions | |
-| Right stick | Turn the camera all the way round, up and down. Press it to zoom | same | same |
+| LB / RB | | Submissions | |
+| RS | Turn the camera all the way round, up and down. Press it to zoom | same | same |
 
-During holds the camera cuts to close-ups as each stage locks in. Turning it yourself (right stick, or drag the ring and pinch) keeps your view until 5 seconds after you let go, then it glides back.  Options > Hold camera > Steady turns the close-ups off. Skin presses in where bodies touch, sweat builds up as wrestlers tire, and faces and eyes follow the match.
+During holds the camera cuts to close-ups as each stage locks in. Turning it yourself (RS, or drag the ring and pinch) keeps your view until 5 seconds after you let go, then it glides back. Options > Hold camera > Steady turns the close-ups off. Skin presses in where bodies touch, sweat builds up as wrestlers tire, and faces and eyes follow the match.
 
 From the collar tie-up: X standing octopus bar (a kick to the gut, then a leap onto the bent-over opponent: legs locked round the neck in a figure four, far arm hauled straight up). The double leg is still on X when you are standing apart.
 From full mount: B reverse headscissor; Y mounted smother (pin the wrists, wrap the head, then haul it up off the mat; it drains stamina fastest).
-From the bottom in guard: R figure four (three stages: both hands on the head with the free leg swaying, straight headscissor, then flat on the mat), L side headscissor.
+From the bottom in guard: RB figure four (three stages: both hands on the head with the free leg swaying, straight headscissor, then flat on the mat), LB side headscissor.
 
 When a big button appears, press the same button to counter. If A and B feel backwards, use Options, Swap buttons.
 
@@ -55,7 +55,9 @@ Title menu, **Customize Mila**, **Move list**, **Move maker**. Up to 50 saved mo
 
 **Screen.** Top: Mila or Dane, Move or Turn, undo, Ghosts, Highlight (clipping), hide the buttons, menu. Left: poses and quick views (press Front or Side twice for the opposite side). Right: only what fits the joint you picked. Bottom: playback, key settings and the timeline. The numbers along the top of the timeline always scrub; pinch or use the minus and plus to zoom it.
 
-**Controller.** D-pad hops between joints and on to the buttons, A selects, B goes back, X plays, Y switches wrestler, L and R step through keys, minus switches Move and Turn, plus opens the menu, left stick press hides the buttons, right stick looks around (press to fit). The left stick moves or turns the joint: a light push is slow, ZL is very fine, ZR moves nearer and further or twists. The same list is in the editor under Menu, Controller buttons.
+**Controller.** D-pad hops between joints and on to the buttons, A selects, B goes back, X plays, Y switches wrestler, LB and RB step through keys, Select switches Move and Turn, Start opens the menu, pressing LS hides the buttons, RS looks around (press to fit). LS moves or turns the joint: a light push is slow, LT is very fine, RT moves nearer and further or twists.
+
+**Help.** Hold Select anywhere for a help screen that covers every feature (`js/help.js`).
 
 **Several keys.** Menu, Pick several keys: tap keys or drag across them, then move, copy, paste or delete them together. Pasting makes room by moving later keys back.
 
