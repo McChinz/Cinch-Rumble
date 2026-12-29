@@ -57,7 +57,8 @@ Title menu, **Customize Mila**, **Move list**, **Move maker**. Up to 50 saved mo
 4. **Add key**, change the pose, **Play**. The game fills in the frames between keys. Dragging a limb between two keys adds a key there. Drag a key on the timeline to change its time.
 5. Holds: mark the key where each **hold stage** starts (1, 2, 3). Stage 1 is where the submission begins. To make a stage loop, put a later key on **Loop to stage**; the motion between them repeats until the hold moves on. Strikes: set an **Impact** on the key that lands, with the body part it hurts. Impacts work inside holds too.
    Hold your finger on a key to copy it, make it a stage, loop or delete it. Hold an empty spot on the timeline to paste.
-6. **Done**: **Put on move list** picks a grapple and one of its three slots, or **Try it**. Copy move code / Paste a move code backs moves up.
+   **Mirror to R leg** (or L leg, R arm, L arm) appears when a limb is chosen and gives the opposite limb the same pose. It is nudged only if it would go through a body or the mat.
+6. **Done**: **Put on move list** picks a grapple and one of its three slots, or **Try it**. A tryout ends with **Try again**, **Back to key frames** or trying it from the other side. Copy move code / Paste a move code backs moves up.
 
 Joints stop at human limits and limbs move out of a body they are pushed deep into (`Human` and `Solid` in `js/moves.js`). Poses that start past a limit, such as a wrenched arm, keep it but go no further.
 
@@ -67,6 +68,7 @@ Controller: right stick looks around, left stick moves the chosen dot, L/R previ
 
 - **Outfit** and **Body type** switch between the presets, your current custom one, and your saves. **Gloves** turns them off with any outfit.
 - **Edit outfit**: starts as a copy of what she has on. Top, bottoms, waist, legwear, shoes and gloves mix freely, with sliders for length and tightness. **Save this outfit** has five slots.
+- Skirts also have **Stiffness** (8 is ordinary cloth, 0 sways the most, 25 barely moves) and **Under skirt**: a matching lining, spandex shorts, bikini bottoms, high-waist briefs or briefs, with their own colors, material and pattern.
 - **Colors and materials**: each part has a color, and the main fabrics also have a material and a pattern with its own color and size. Lace and mesh are lined over the bust and hips. Parts are listed in `js/kit.js`.
 - **Edit body**: sliders from -25 to 25 for hands, feet, thighs, calves, hips, rear, waist, bust, chest, arms and muscle, with separate width and depth for thighs, calves and bust (`js/shape.js`). They reshape the finished mesh, so every outfit follows. **Save this body type** has five slots.
 - **Jiggle** (in Edit body): on or off for bust, rear and thighs, each with an amount from 0 to 25. It is saved with the body type. The springs are in `js/rig.js`.

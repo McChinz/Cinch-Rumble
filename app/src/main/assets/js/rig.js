@@ -86,16 +86,17 @@ class Cloth{
  settle(N){const{p,q,n,rest,rig:R}=this,s=R.s,u=Q.rot(R.q[0],[0,1,0]),w=[1,-1].map(g=>{const h=g>0?11:14,d=V.norm(V.sub(R.w[h+1],R.w[h]));return smooth((-V.dot(d,u)-.80)/.14)});if(!w[0]&&!w[1])return;
   for(let k=64;k<n;k++){const x=k*3,a=this.at(k),up=((p[x]-a[0])*u[0]+(p[x+1]-a[1])*u[1]+(p[x+2]-a[2])*u[2])/s,e=smooth((up-.030)/.045);if(e<=0)continue;const m=(1-Math.pow(.80,N))*e*lerp(w[1],w[0],smooth(rest[x]/.12+.5));for(let c=0;c<3;c++){const d=(a[c]-p[x+c])*m;p[x+c]+=d;q[x+c]+=d}}}
  // drape: a light pull towards the feet, so the skirt stays down when its wearer is face down on top of someone
- step(S,from,f,G0,G1){const{p,q,n,K,rest,reach}=this,g=this.drape?Q.rot(this.rig.q[0],[0,-.0036*this.drape,0]):[0,0,0];
+ step(S,from,f,G0,G1){const{p,q,n,K,rest,reach}=this,g=this.drape?Q.rot(this.rig.q[0],[0,-.0036*this.drape,0]):[0,0,0],sf=this.stiff===undefined?.32:this.stiff,hard=Math.max(0,(sf-.32)/.68),soft=Math.max(0,(.32-sf)/.32),dp=lerp(.975,.70,hard)+.017*soft,ks=1-.75*soft,hold=hard*hard*.30;
+  // stiffness: 8 of 25 is ordinary cloth. Below it the cloth folds more easily and swings longer; above it, it keeps its cut shape and moves with her
   for(let i=0;i<32;i++){const a=this.at(i),b=from?V.lerp(from[i],a,f):a;p.set(b,i*3);q.set(b,i*3)}
-  for(let k=32;k<n;k++){const x=k*3;let vx=(p[x]-q[x])*.975,vy=(p[x+1]-q[x+1])*.975,vz=(p[x+2]-q[x+2])*.975;const l=Math.hypot(vx,vy,vz);if(l>.07){const m=.07/l;vx*=m;vy*=m;vz*=m}q[x]=p[x];q[x+1]=p[x+1];q[x+2]=p[x+2];p[x]+=vx+g[0];p[x+1]+=vy-.0027+g[1];p[x+2]+=vz+g[2]}
+  for(let k=32;k<n;k++){const x=k*3;let vx=(p[x]-q[x])*dp,vy=(p[x+1]-q[x+1])*dp,vz=(p[x+2]-q[x+2])*dp;const l=Math.hypot(vx,vy,vz);if(l>.07){const m=.07/l;vx*=m;vy*=m;vz*=m}q[x]=p[x];q[x+1]=p[x+1];q[x+2]=p[x+2];p[x]+=vx+g[0];p[x+1]+=vy-.0027+g[1];p[x+2]+=vz+g[2];if(hold&&G1){const h=hold*(1-.75*this.lift[rest[x]>0?0:1]);for(let c=0;c<3;c++)p[x+c]+=(lerp(G0[x+c],G1[x+c],f)-p[x+c])*h}}
   if(this.tuck){const W=this.rig.w,s=this.rig.s,q0=this.rig.q[0],C=V.add(W[0],Q.rot(q0,[0,-.075*s,0])),dir=V.norm(V.sub(V.lerp(W[12],W[15],.5),V.lerp(W[11],W[14],.5)));
    // tuck: the middle of the front and back gathers down between the thighs close to the hips, so an open leg position stays covered
    for(let k=64;k<n;k++){const rx=rest[k*3]/.075,w=1-rx*rx;if(w<=0)continue;const j=k>>5,t=V.add(V.mad(C,dir,(.02+.015*j)*s),Q.rot(q0,[rest[k*3]*.6*s,0,(rest[k*3+2]>0?.02:-.02)*s])),m=w*Math.min(1,(j-1)/3)*.10*this.tuck,x=k*3;for(let c=0;c<3;c++)p[x+c]+=(t[c]-p[x+c])*m}}
   for(let it=0;it<6;it++){
    for(const[a,b,r,t]of K){const x=a*3,y=b*3;let dx=p[y]-p[x],dy=p[y+1]-p[x+1],dz=p[y+2]-p[x+2];const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let e;
     if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=this.tight||this.long?(l>r*1.9?(l-r*1.9)*.9+r*.18:(l-r)*(this.tight?.20:.12)):l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=this.tight||this.long?(l>r*1.7?(l-r*1.7)*.5:(l-r)*.10):l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;
-    const wa=a<32?0:b<32?1:.5,wb=1-wa;e/=l;dx*=e;dy*=e;dz*=e;if(wa){p[x]+=dx*wa;p[x+1]+=dy*wa;p[x+2]+=dz*wa}if(wb&&b>=32){p[y]-=dx*wb;p[y+1]-=dy*wb;p[y+2]-=dz*wb}}
+    if(soft&&t)e*=ks;const wa=a<32?0:b<32?1:.5,wb=1-wa;e/=l;dx*=e;dy*=e;dz*=e;if(wa){p[x]+=dx*wa;p[x+1]+=dy*wa;p[x+2]+=dz*wa}if(wb&&b>=32){p[y]-=dx*wb;p[y+1]-=dy*wb;p[y+2]-=dz*wb}}
    for(let k=32;k<n;k++){const x=k*3,y=(k&31)*3,dx=p[x]-p[y],dy=p[x+1]-p[y+1],dz=p[x+2]-p[y+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz);if(l>reach[k]){const m=reach[k]/l;p[x]=p[y]+dx*m;p[x+1]=p[y+1]+dy*m;p[x+2]=p[y+2]+dz*m}}
    // tether: how far a point may stray from where it would sit if it were sewn to her hip and thigh. Without it a leg moved by hand could sweep the whole skirt off one hip
    if(G1){const c0=this.tuck?1.7:1,hf=this.lift;for(let k=32;k<n;k++){const x=k*3,c=c0*(1+14*hf[rest[x]>0?0:1]*smooth(rest[x+2]/.06+1.1)),ex=lerp(G0[x],G1[x],f)-p[x],ey=lerp(G0[x+1],G1[x+1],f)-p[x+1],ez=lerp(G0[x+2],G1[x+2],f)-p[x+2],l=Math.sqrt(ex*ex+ey*ey+ez*ez),m=(.026+.42*reach[k])*c;if(l>m){const w=(l-m)/l*.5;p[x]+=ex*w;p[x+1]+=ey*w;p[x+2]+=ez*w;q[x]+=ex*w*.7;q[x+1]+=ey*w*.7;q[x+2]+=ez*w*.7}}}
