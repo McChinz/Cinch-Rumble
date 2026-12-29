@@ -65,7 +65,7 @@ const Clip={
  stages(c){const K=c.keys,A=K.filter(k=>k.m),o=[];for(const k of A.length?A:[K[K.length-1]]){const i=K.indexOf(k);let e=null;for(let j=i+1;j<K.length&&!K[j].m;j++)if(K[j].l)e=K[j];let back=0;if(e&&JSON.stringify([e.A,e.D])!==JSON.stringify([k.A,k.D]))back=clamp((e.t-k.t)/Math.max(1,K.indexOf(e)-i),.25,.8);o.push({k,n:k.m||1,S:k.t,E:e?e.t:k.t,e,back,T:e?e.t-k.t+back:0})}return o},
  // the pose some time into a stage. Returns where that is on the timeline
  hold(c,s,h,R){if(!s.e){const t=this.sway(c,s.k,h);this.at(c,t,R);return s.S}const u=h%s.T,L=s.E-s.S;if(u<=L){this.at(c,s.S+u,R);return s.S+u}
-  const W=this.bk||(this.bk=new WeakMap());let v=W.get(s.k);if(!v||v.keys[0].src!==s.e||v.back!==s.back)W.set(s.k,v={s:c.s,hl:c.hl,back:s.back,keys:[{...s.e,src:s.e,t:0,m:0},{...s.k,t:s.back,e:0}]});this.at(v,u-L,R);return s.E},
+  const W=this.bk||(this.bk=new WeakMap());let v=W.get(s.k);if(!v||v.keys[0].src!==s.e||v.back!==s.back)W.set(s.k,v={s:c.s,hl:c.hl,back:s.back,keys:[{...s.e,src:s.e,t:0,m:0,f:null},{...s.k,t:s.back,e:0,f:null}]});this.at(v,u-L,R);return s.E},
  // impacts passed between two moments
  hits:(c,a,b)=>c.keys.filter(k=>k.x&&k.t>a+1e-6&&k.t<=b+1e-6),
  // the motion between two keys, worked out once: the plain blend, with limbs and bodies moved out of each other, then smoothed so nothing jerks
@@ -78,17 +78,46 @@ const Clip={
   // clear, smooth, clear again: each round starts from its neighbours' answer, so limbs agree on which side to go round
   for(let z=0;z<5;z++){S=sm(S,(p,q,r)=>q.map((v,j)=>FK.mix(FK.mix(p[j],r[j],.5),v,z===4?.7:.45)));if(z<4)for(let i=1;i<N;i++){for(const j of[0,1])FK.put(R[j],S[i][j]);this.stick(c2,i/N,R);Solid.clear(R,free,O[i].al,3);Solid.floor(R,Y(i/N));S[i]=[FK.grab(R[0]),FK.grab(R[1])]}}
 W.set(b,e={id,S});return S},
- // poses both rigs for time t
- at(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[i+1];if(!b||t<=a.t+1e-6||EASES[b.e||0][0]==='Step'){this.base(c,t,R);return}
+ /* Every body part has its own timeline. k.f lists the joints a key leaves alone, for each wrestler: those pass straight through it, from the last key
+    that set them to the next one that does. A key without f sets the whole body, so moves from before this play exactly as they did.
+    The key still stores a full pose, with the passing joints filled in as they are at that moment. */
+ has:(k,n,js)=>!k.f||js.some(j=>!k.f[n].includes(j)),
+ trk(c,n,js,t){const K=c.keys;let a=K[0],b=null;for(const k of K){if(!this.has(k,n,js))continue;if(k.t<=t)a=k;else{b=k;break}}if(!b)b=a;return{a,b,u:a===b?0:EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1))}},
+ flow(c,t,R){const k=[0,1].map(j=>R[j].s/c.s[j]),hl=c.hl===undefined?.08:c.hl,dh=(R[0].heel-hl)*R[0].s;['A','D'].forEach((n,j)=>{const S={p:null,r:[],h:[0,0]},lt={};
+   for(let i=0;i<17;i++){const{a,b,u}=this.trk(c,n,[i],t);S.r[i]=Q.slerp(a[n].r[i],b[n].r[i],u);if(!i)S.p=V.lerp(a[n].p,b[n].p,u);if(i===7)S.h[0]=lerp(a[n].h[0],b[n].h[0],u);if(i===10)S.h[1]=lerp(a[n].h[1],b[n].h[1],u)}
+   for(const L of PINL)lt[L]=this.trk(c,n,LIMB[L],t);if(!j&&Math.abs(dh)>.0005&&S.p[1]>.55)S.p[1]+=dh*.9*['ll','rl'].reduce((v,L)=>v+lerp(lt[L].a.pin.A[L]?.5:0,lt[L].b.pin.A[L]?.5:0,lt[L].u),0);FK.put(R[j],S,k[j]);
+   for(const L of PINL){const{a,b,u}=lt[L],x=a.pin[n][L],y=b.pin[n][L];if(x&&y){const p=V.mul(V.lerp(x.p,y.p,u),k[j]);if(!j&&L[1]==='l'&&p[1]<.32)p[1]+=dh;FK.ik(R[j],L,p,Q.slerp(x.q,y.q,u))}}})},
+ // fills in the passing joints of every key again after something changed. The first and last key always set everything
+ fill(c,R){const K=c.keys,N=['A','D'],o=[];for(const k of K){if(!k.f)continue;this.base(c,k.t,R);this.stick(c,k.t,R);const G=[FK.grab(R[0]),FK.grab(R[1])],q={};N.forEach((n,j)=>{const S={p:k[n].p,r:[...k[n].r],h:[...k[n].h]},P={...k.pin[n]},H={...k.grab[n]};for(const i of k.f[n]){S.r[i]=G[j].r[i];if(!i)S.p=G[j].p;if(i===7)S.h[0]=G[j].h[0];if(i===10)S.h[1]=G[j].h[1]}
+    for(const L of PINL)if(!this.has(k,n,LIMB[L])){const{a,b,u}=this.trk(c,n,LIMB[L],k.t),x=a.pin[n][L],y=b.pin[n][L],g=a.grab[n][L],h=b.grab[n][L];delete P[L];delete H[L];if(x&&y)P[L]={p:V.lerp(x.p,y.p,u),q:Q.slerp(x.q,y.q,u)};if(g&&h&&g.b===h.b)H[L]={b:g.b,o:V.lerp(g.o,h.o,u),q:Q.slerp(g.q,h.q,u)}}q[n]=[S,P,H]});o.push([k,q])}
+  for(const[k,q]of o)for(const n of N){[k[n],k.pin[n],k.grab[n]]=rnd4(q[n])}for(const k of K)if(k.f&&(k===K[0]||k===K[K.length-1]||!k.f.A.length&&!k.f.D.length))delete k.f},
+ // the motion through a row of partial keys, worked out like span: from one full key to the next, in one go, so nothing stops along the way
+ run(c,lo,hi,R){const W=this.rn||(this.rn=new WeakMap()),K=c.keys.slice(lo,hi+1),Z=K[K.length-1],id=JSON.stringify([K.map(k=>[k.t,k.e,k.f,k.A,k.D,k.pin,k.grab]),R[0].s,R[1].s,R[0].heel]);let e=W.get(Z);if(e&&e.id===id)return e;
+  const c2={s:c.s,hl:c.hl,keys:K},N=['A','D'],pose=t=>{this.base(c2,t,R);this.stick(c2,t,R)},T=[],sg=[],tot=Z.t-K[0].t,dens=Math.min(30,72/Math.max(.1,tot));for(let i=0;i<K.length-1;i++){const n=clamp(Math.round((K[i+1].t-K[i].t)*dens),4,16);for(let q=0;q<n;q++){T.push(lerp(K[i].t,K[i+1].t,q/n));sg.push([i,q/n])}}T.push(Z.t);sg.push([K.length-2,1]);const M=T.length-1;
+  // what each key allows: how deep parts may press in, and how low they may go. A passing part goes by the full keys at either end
+  const lm=(x,y,u)=>{const m=new Map();for(const w of[x,y])for(const g of w.keys())m.set(g,lerp(x.get(g)||0,y.get(g)||0,u));return m},ys=()=>R.map(r=>r.w.slice(0,17).map(v=>v[1])),A=[];for(const k of[K[0],Z]){pose(k.t);A.push([Solid.depth(R),ys()])}
+  const al=K.map((k,i)=>{if(!i)return A[0];if(k===Z)return A[1];const u=(k.t-K[0].t)/tot,m=lm(A[0][0],A[1][0],u);pose(k.t);const Y=ys().map((h,j)=>h.map((v,q)=>this.has(k,N[j],[q])?v:lerp(A[0][1][j][q],A[1][1][j][q],u))),on=(j,p)=>this.has(k,N[j],p.l?LIMB[p.l]:[0,1,2,3,4]);for(const h of Solid.hits(R,null,.012))if(on(h[0],h[1])||on(h[2],h[3]))m.set(h[8],Math.max(m.get(h[8])||0,h[9]+.004));return[m,Y]});
+  const at=T.map((t,i)=>{const[g,u]=sg[i],a=al[g],b=al[g+1];return{al:lm(a[0],b[0],u),Y:a[1].map((h,j)=>h.map((v,q)=>lerp(v,b[1][j][q],u))),free:N.map(n=>PINL.filter(L=>{const{a,b}=this.trk(c2,n,LIMB[L],t);return!(a.pin[n][L]&&b.pin[n][L])&&!(a.grab[n][L]&&b.grab[n][L])}))}});
+  const sm=(A,f)=>A.map((v,i)=>i&&i<A.length-1?f(A[i-1],v,A[i+1],i):v),B=[];let P=T.map((t,i)=>{this.base(c2,t,R);B.push([FK.grab(R[0]),FK.grab(R[1])]);let o=[0,0,0];if(i&&i<M)for(let z=0;z<4;z++){let m=[0,0,0],n=0;for(const h of Solid.hits(R,at[i].al))if(h[0]!==h[2]&&!h[1].l&&!h[3].l){m=V.mad(m,h[5],h[4]);n++}if(!n)break;m=V.mul(m,1/n);o=V.add(o,m);for(const[j,g]of[[0,.5],[1,-.5]]){const T=FK.grab(R[j]);T.p=V.mad(T.p,m,g);T.p[1]=Math.max(T.p[1],.115*R[j].s);FK.put(R[j],T)}}return o});
+  for(let z=0;z<3;z++)P=sm(P,(p,q,r)=>V.add(V.mul(q,.5),V.mul(V.add(p,r),.25)));
+  let S=T.map((t,i)=>{this.base(c2,t,R);if(i&&i<M){[.5,-.5].forEach((g,j)=>{const T=FK.grab(R[j]);T.p=V.mad(T.p,P[i],g);T.p[1]=Math.max(T.p[1],.115*R[j].s);FK.put(R[j],T)});this.stick(c2,t,R);Solid.clear(R,at[i].free,at[i].al,5);Solid.floor(R,at[i].Y)}return[FK.grab(R[0]),FK.grab(R[1])]});
+  // only the corrections are smoothed, never the motion itself, so a sharp punch stays sharp
+  const mv=(s,b,o)=>({p:V.add(V.sub(s.p,b.p),o.p),r:s.r.map((q,i)=>Q.mul(Q.mul(q,Q.conj(b.r[i])),o.r[i])),h:o.h});
+  for(let z=0;z<5;z++){S=sm(S,(p,q,r,i)=>q.map((v,j)=>FK.mix(FK.mix(mv(p[j],B[i-1][j],B[i][j]),mv(r[j],B[i+1][j],B[i][j]),.5),v,z===4?.7:.45)));if(z<4)for(let i=1;i<M;i++){for(const j of[0,1])FK.put(R[j],S[i][j]);this.stick(c2,T[i],R);Solid.clear(R,at[i].free,at[i].al,3);Solid.floor(R,at[i].Y);S[i]=[FK.grab(R[0]),FK.grab(R[1])]}}
+  W.set(Z,e={id,T,S});return e},
+ // poses both rigs for time t. still = exactly the key pose when t is on a key
+ at(c,t,R,still){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[i+1];
+  if(a.f||b&&b.f){if(still&&t<=a.t+1e-6){this.base(c,t,R);this.stick(c,t,R);return}let lo=i,hi=i+1;while(K[lo].f&&lo)lo--;while(K[hi].f&&hi<K.length-1)hi++;const{T,S}=this.run(c,lo,hi,R);let n=0;while(n<T.length-2&&t>=T[n+1])n++;const u=clamp((t-T[n])/(T[n+1]-T[n]),0,1);for(const j of[0,1])FK.put(R[j],FK.mix(S[n][j],S[n+1][j],u));this.stick(c,t,R);return}
+  if(!b||t<=a.t+1e-6||EASES[b.e||0][0]==='Step'){this.base(c,t,R);return}
   const S=this.span(c,a,b,R),v=EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1))*(S.length-1),n=Math.min(S.length-2,Math.floor(v));for(const j of[0,1])FK.put(R[j],FK.mix(S[n][j],S[n+1][j],v-n));this.stick(c,t,R)},
- base(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=a===b?0:EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1)),N=['A','D'],k=N.map((n,j)=>R[j].s/c.s[j]);
+ base(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)];if(a.f||b.f){this.flow(c,t,R);return}const u=a===b?0:EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1)),N=['A','D'],k=N.map((n,j)=>R[j].s/c.s[j]);
   // Mila may be in taller shoes than when the move was made, or barefoot: planted feet follow the new heel, and so do the hips when she stands
   const hl=c.hl===undefined?.08:c.hl,dh=(R[0].heel-hl)*R[0].s,on=q=>(q.pin.A.ll?.5:0)+(q.pin.A.rl?.5:0);
   N.forEach((n,j)=>{const S=a===b?a[n]:FK.mix(a[n],b[n],u);FK.put(R[j],!j&&Math.abs(dh)>.0005&&S.p[1]>.55?{...S,p:[S.p[0],S.p[1]+dh*.9*lerp(on(a),on(b),u),S.p[2]]}:S,k[j])});
   N.forEach((n,j)=>{for(const L of PINL){const x=a.pin[n][L],y=b.pin[n][L];if(x&&y){const p=V.mul(V.lerp(x.p,y.p,u),k[j]);if(!j&&L[1]==='l'&&p[1]<.32)p[1]+=dh;FK.ik(R[j],L,p,Q.slerp(x.q,y.q,u))}}});
  },
  stick(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=a===b?0:EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1)),N=['A','D'];
-  N.forEach((n,j)=>{const r=R[j],o=R[1-j];for(const L of PINL){const x=a.grab[n][L],y=b.grab[n][L];if(!x&&!y)continue;const c1=LIMB[L][2];let g,w;
+  const part=a.f||b.f,a0=a,b0=b,u0=u;N.forEach((n,j)=>{const r=R[j],o=R[1-j];for(const L of PINL){const{a,b,u}=part?this.trk(c,n,LIMB[L],t):{a:a0,b:b0,u:u0},x=a.grab[n][L],y=b.grab[n][L];if(!x&&!y)continue;const c1=LIMB[L][2];let g,w;
    if(x&&y&&x.b===y.b){g=grabAt({b:x.b,o:V.lerp(x.o,y.o,u),q:Q.slerp(x.q,y.q,u)},o);w=1}else if(x&&y){const g0=grabAt(x,o),g1=grabAt(y,o);g={p:V.lerp(g0.p,g1.p,u),q:Q.slerp(g0.q,g1.q,u)};w=1}else{g=grabAt(x||y,o);w=x?1-u:u}
    if(w>.001)FK.ik(r,L,V.lerp(r.w[c1],g.p,w),Q.slerp(r.q[c1],g.q,w))}})},
  // time inside a hold: a gentle rock back towards the pose before it
@@ -140,5 +169,5 @@ Object.assign(Match.prototype,{
   const L=m.keys;let i=0;while(i<L.length-1&&at>=L[i+1].t-1e-6)i++;
   [A,D].forEach((f,j)=>{FK.place(f.rig,this.po,this.yaw);const br=Math.sin(this.time*(2.2+f.sweat*2)+j*2),n=(x,y)=>Math.sin(this.time*x+y)*f.shake,S=FK.grab(f.rig);S.r[2]=Q.mul(S.r[2],Q.axis([1,0,0],(br*1.1+n(11,j)*1.6)*D2R));S.r[4]=Q.mul(S.r[4],Q.mul(Q.axis([1,0,0],n(10,4+j)*3*D2R),Q.axis([0,0,1],n(9,5+j)*3*D2R)));
    FK.put(f.rig,c.b<1?FK.mix(c.snap[j],S,smooth(c.b)):S)});if(c.b<1)Solid.floor(R);
-  if(c.b>=1)['A','D'].forEach((n,j)=>{for(const l of PINL){const a=L[i].grab[n][l],b=L[i+1]&&L[i+1].grab[n][l];if(a&&(!L[i+1]||b&&b.b===a.b)){const u=b?EASES[L[i+1].e||0][1](clamp((at-L[i].t)/(L[i+1].t-L[i].t),0,1)):0,g=grabAt(b?{b:a.b,o:V.lerp(a.o,b.o,u),q:Q.slerp(a.q,b.q,u)}:a,R[1-j]);FK.ik(R[j],l,g.p,g.q)}}});
+  if(c.b>=1)['A','D'].forEach((n,j)=>{for(const l of PINL){const k=Clip.trk(m,n,LIMB[l],at+1e-6),u=k.u,a=k.a.grab[n][l],b=k.b.grab[n][l];if(a&&b&&b.b===a.b){const g=grabAt({b:a.b,o:V.lerp(a.o,b.o,u),q:Q.slerp(a.q,b.q,u)},R[1-j]);FK.ik(R[j],l,g.p,g.q)}}});
   c.now=[FK.grab(R[0]),FK.grab(R[1])];finishPair(A,D,dt,this.time,L[i].dr||1,L[i].tk||0)}});

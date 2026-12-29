@@ -1,6 +1,8 @@
 'use strict';
 const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
-const Save={d:{opt:{vol:.8,swap:false,gfx:1},car:null,wins:0,losses:0},load(){try{const s=JSON.parse(localStorage.getItem('cinch1'));if(s)this.d={...this.d,...s,opt:{...this.d.opt,...s.opt}}}catch(e){}},put(){try{localStorage.setItem('cinch1',JSON.stringify(this.d));this.full=false}catch(e){this.full=true}}};
+const Save={d:{opt:{vol:.8,swap:false,gfx:1},car:null,wins:0,losses:0},// a save that cannot be read is set aside and the spare copy is used, so moves and outfits are never written over by an empty one
+ load(){const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},raw=get('cinch1');let s=null;for(const t of[raw,get('cinch1_spare')]){try{s=JSON.parse(t)}catch(e){}if(s)break}try{if(raw&&s){let ok=true;try{JSON.parse(raw)}catch(e){ok=false}if(ok)localStorage.setItem('cinch1_spare',raw);else localStorage.setItem('cinch1_bad',raw)}}catch(e){}if(s)this.d={...this.d,...s,opt:{...this.d.opt,...s.opt}}},
+ put(){try{localStorage.setItem('cinch1',JSON.stringify(this.d));this.full=false}catch(e){try{localStorage.removeItem('cinch1_spare');localStorage.setItem('cinch1',JSON.stringify(this.d));this.full=false}catch(e){this.full=true}}}};
 const App={scr:null,sel:0,match:null,paused:false,bg:[],scale:1,ft:[],
  async boot(){Save.load();wearOutfit(Save.d.wear);const o=Save.d.opt;In.swap=o.swap;Snd.vol=o.vol;try{this.R=new Renderer($('#gl'))}catch(e){$('#load').innerHTML='<p>'+esc(e.message)+'</p>';return}this.size();
   for(let i=0;i<ROSTER.length;i++){$('#load i').style.width=(i/ROSTER.length*100)+'%';$('#load p').textContent=ROSTER[i].name+' is taping up';await new Promise(r=>setTimeout(r,16));this.actor(i)}
