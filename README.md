@@ -48,6 +48,14 @@ When a big button appears, press the same button to counter. If A and B feel bac
 
 Every hold tightens through stages. Fill the bar and it steps up; let it empty and it slips back. Each hold attacks one body part (head, arms, body or legs), and throws, grinding and time spent in a hold all wear that part down. A fresh fighter only taps in the last stage. The more hurt the part is, the earlier they tap; the stage marked TAP is the one that finishes it.
 
+## Bodies, squish and speed
+
+Only Mila and Dane are in the game for now (`roster.js`). Her five character, body and outfit slots are unchanged.
+
+**Squish.** Thighs, bust and rear flatten under pressure and swell to the sides. It is worked out from where the bodies touch while drawing, so it applies to every move, including saved ones, and never changes a pose. Softness is per body type: Customize Mila, Edit body, Squish, with pads to test it.
+
+**How a frame is drawn** (`render.js`). Each body is posed, squished and pressed once on the graphics chip (transform feedback) and that result is used for shadows, depth and the final picture. Every body part has its own small shader. Far away, a lighter set of triangles is used. The 3D picture shrinks a little when frames run late and grows back when there is room. Options, Show speed prints the numbers.
+
 ## Move maker
 
 Title menu, **Customize Mila**, **Move list**, **Move maker**. Up to 50 saved moves. Build moves for Mila by posing her and Dane; they appear in `Cinch.apk` matches (not the Godot viewer).

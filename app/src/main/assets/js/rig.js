@@ -31,9 +31,9 @@ class Rig{
  tail(dt){const s=this.s*this.hs,J=this.J,o=V.add(this.w[4],Q.rot(this.q[4],V.mul(V.sub(J[17],J[4]),s))),L=[V.dist(J[17],J[18])*s,.17*s],dn=Q.rot(this.q[4],[0,-1,0]),bk=Q.rot(this.q[4],[0,0,-1]),h=clamp(dt,0,.04);
   let T=this.tp;if(!T||V.dist(T[0],o)>.7){T=this.tp=[V.mad(o,dn,L[0]),V.mad(o,dn,L[0]+L[1])];this.tv=[[0,0,0],[0,0,0]]}
   const back=Q.rot(this.q[2],[0,0,-1]),sp=[[this.pt(4,[0,.1,-.005]),.09*s],[this.w[3],.055*s],[V.lerp(this.w[2],this.w[3],.8),.09*s],[V.lerp(this.w[2],this.w[3],.45),.122*s],[V.lerp(this.w[2],this.w[3],.1),.118*s],[this.w[5],.075*s],[this.w[8],.075*s]];
-  const N=T.map((p,i)=>V.mad(p,V.mul(V.add(this.tv[i],[0,-9.8*h,0]),Math.exp(-8*h)),h));
+  const N=T.map((p,i)=>V.mad(p,V.mul(V.add(this.tv[i],[0,-9.8*h,0]),Math.exp(-4.6*h)),h));
   for(let k=0;k<4;k++){N[0]=V.mad(o,V.norm(V.sub(N[0],o)),L[0]);N[1]=V.mad(N[0],V.norm(V.sub(N[1],N[0])),L[1]);for(let i=0;i<2;i++){for(const[c,r]of sp){const d=V.sub(N[i],c),l=V.len(d);if(l<r)N[i]=V.mad(c,V.norm(V.mad(d,i?back:bk,.03)),r)}N[i][1]=Math.max(N[i][1],.035)}}
-  if(h>.004)this.tv=N.map((p,i)=>V.mul(V.sub(p,T[i]),1/h).map(x=>clamp(x,-3,3)));this.tp=N;
+  if(h>.004)this.tv=N.map((p,i)=>V.mul(V.sub(p,T[i]),1/h).map(x=>clamp(x,-3,3)));this.tp=N;{const a=this.tv,q=this.hv||(this.hv=[0,0,0,0]),u=clamp(h*14,0,1);for(let i=0;i<3;i++)q[i]=lerp(q[i],clamp((a[0][i]*.35+a[1][i]*.65)*.030,-.055,.055),u);q[3]=.0045+Math.hypot(q[0],q[1],q[2])*.22}
   const f=Q.rot(this.q[4],[0,0,1]),al=Q.rot(this.q[4],[0,1,0]),ori=d=>{const y=V.mul(V.norm(d),-1);return Q.look(y,Math.abs(V.dot(y,f))>.95?al:f)};this.w[17]=o;this.q[17]=ori(V.sub(N[0],o));this.w[18]=N[0];this.q[18]=ori(V.sub(N[1],N[0]))}
  matrices(){const m=this.mat,s=this.s;for(const[h,a,b,j]of[[19,11,12,12],[20,14,15,15],[21,5,6,6],[22,8,9,9],[23,0,11,11],[24,0,14,14]]){this.q[h]=Q.slerp(this.q[a],this.q[b],.5);this.w[h]=this.w[j]}
   // A tightly folded knee or elbow squeezes flesh into the crook: thicken the half-angle bone towards the fold and slightly sideways.
@@ -55,11 +55,41 @@ function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;const v=Shap
   if(!s||!a||V.dist(A,s.a)>.35){S[i]={a:A,p:[...A],v:[0,0,0]};o[i*4]=o[i*4+1]=o[i*4+2]=0;continue}
   const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n,w=6.2832*lerp(4.8,2.4,a),c=2*w*lerp(.30,.11,a),va=V.mul(V.sub(A,s.a),1/dt);for(let k=1;k<=n;k++)for(let j=0;j<3;j++){const t=lerp(s.a[j],A[j],k/n);s.v[j]+=((t-s.p[j])*w*w-(s.v[j]-va[j])*c)*h;s.p[j]+=s.v[j]*h}s.a=A;
   const big=q===0?clamp(z.bust+(z.buw+z.bud)*.5,.6,1.6):q===1?1+.25*clamp(z.rear,-1,2):clamp(z.thigh+(z.thw+z.thd)*.5,.7,1.5),d=V.sub(s.p,A);d[0]*=.65;d[2]*=.65;const l=V.len(d),m=mx*(.25+a)*big,e=l>1e-6?m*Math.tanh(l*gn*big*(.5+a)/m)/l:0;for(let j=0;j<3;j++)o[i*4+j]=d[j]*e}}
+/* Squish: soft parts flatten under whatever presses on them and swell out to the sides, so no flesh disappears.
+   Works out eight pressure points a frame for the graphics chip (see squish() in render.js). It only changes how a body is drawn, never the pose.
+   Set per body type: qb, qr, qt = softness of bust, rear and thighs from 0 to 25. */
+const SQ=[['b','Chest'],['r','Rear'],['t','Thigh']],sqAmt=(v,k)=>(v['q'+k]===undefined?14:clamp(+v['q'+k]||0,0,25))/25;
+function soften(f,o,dt){const R=f.rig,J=R.J,s=R.s,me=f.def===MILA,v=me?Shape.v():null,z=f.look.shape||SH0,G=me?SQ.map(q=>sqAmt(v,q[0])*1.55):[0,.28,.30],U=R.sq||(R.sq=new Float32Array(128)),S=R.sqS||(R.sqS=Array.from({length:8},()=>new Float64Array(14))),so=R.soft||(R.soft=new Float32Array(3));for(let i=0;i<3;i++)so[i]=Math.min(1,G[i]*.8);
+ const near=o&&o.caps&&V.dist(R.w[0],o.rig.w[0])<2.2,P=[...(near?o.caps:[]),...(f.props||[])],own=f.caps.filter(c=>c.l&&c.l[1]==='l'&&c.n>0),at=(b,x,y,q)=>R.pt(b,[x-(b>10?J[b][0]:0),y-J[b][1],q-J[b][2]]),F=Q.rot(R.q[2],[0,0,1]),X2=Q.rot(R.q[2],[1,0,0]),X0=Q.rot(R.q[0],[1,0,0]);
+ const near1=(c,C)=>{const d=V.sub(c.q,c.p),t=clamp(V.dot(V.sub(C,c.p),d)/(V.dot(d,d)||1e-9),0,1),q=V.mad(c.p,d,t),e=V.sub(q,C),l=V.len(e);return[e,l,lerp(c.a,c.b,t)]};
+ const T=[];// for each place: [held at, flatten x direction, shove aside, along, length, spread]
+ for(let i=0;i<2;i++){const g=i?-1:1,big=clamp(z.bust+(z.buw+z.bud)*.5,.6,1.8),C=at(2,g*(.060+.012*(big-1)),1.314,.082+.034*(big-1)),A=at(2,g*.052,1.314,.012),rb=(.044+.020*(big-1))*s;let U1=[0,0,0],m=0,sum=0;
+  if(G[0])for(const c of P){let[e,l,rc]=near1(c,C),pen=rb+rc-l;if(pen<=0||l<1e-5)continue;let u=V.mul(e,1/l);const b=V.dot(u,F);if(b<.15)u=V.norm(V.mad(u,F,.15-b));pen=Math.min(pen,.075*s);U1=V.mad(U1,u,pen);sum+=pen;m=Math.max(m,pen)}
+  if(G[0]){const pen=rb-C[1]+.004;if(pen>0&&F[1]<-.2){U1=V.mad(U1,[0,-1,0],pen);sum+=pen;m=Math.max(m,pen)}}
+  if(m)U1=V.mul(U1,m/sum);const fz=Math.max(0,V.dot(U1,F)),side=V.mad(U1,F,-V.dot(U1,F)),k=Math.min(.66,fz/(rb*1.25)*.62*G[0]);
+  // straight on, both flatten and widen away from the middle. From between them, each is pushed to its own side
+  T.push([A,V.mul(F,k),V.add(V.mul(side,-1.05*G[0]),V.mul(X2,g*fz*.42*G[0])),F,0,.62])}
+ for(let i=0;i<2;i++){const g=i?-1:1,big=1+.32*clamp(z.rear,-1,2.4),C=at(0,g*.078,.905,-.078-.030*(big-1)),A=at(0,g*.058,.958,-.004),rb=.080*big*s;let U1=[0,0,0],m=0,sum=0;
+  if(G[1]){for(const c of P.concat(own)){const[e,l,rc]=near1(c,C);let pen=rb+rc-l-(c.l&&own.includes(c)?.012:0);if(pen<=0||l<1e-5)continue;pen=Math.min(pen,.075*s);U1=V.mad(U1,e,pen/l);sum+=pen;m=Math.max(m,pen)}
+   const pen=Math.min(.100*big*s-C[1]+.004,.08*s);if(pen>0){U1=V.mad(U1,[0,-1,0],pen);sum+=pen;m=Math.max(m,pen)}if(m)U1=V.mul(U1,m/sum)}
+  const l=V.len(U1),d=l>1e-6?V.mul(U1,1/l):[0,-1,0],out=V.mad(X0,d,-V.dot(X0,d));T.push([A,V.mul(d,Math.min(.60,l/(rb*.9)*.46*G[1])),V.mul(out,g*l*.40*G[1]),d,0,.58])}
+ const TH=[];for(let i=0;i<2;i++){const L=i?'rl':'ll',h=i?14:11,c=f.caps.find(c=>c.l===L&&c.n===0),ax=V.norm(V.sub(R.w[h+1],R.w[h])),ln=V.dist(R.w[h+1],R.w[h]);const X={p:V.lerp(R.w[h],R.w[h+1],.14),q:V.lerp(R.w[h],R.w[h+1],.88),a:c.a+.006*s,b:lerp(c.a,c.b,.8)};let U1=[0,0,0],m=0,sum=0,tt=0,rr=0;
+  if(G[2])for(const y of P){const pen=Math.min(-Solid.gap(X,y),.08*s);if(pen<=0)continue;const t=Solid.S,q=V.lerp(X.p,X.q,t);let e=V.sub(V.lerp(y.p,y.q,Solid.T),q);e=V.mad(e,ax,-V.dot(e,ax));const l=V.len(e);if(l<1e-4)continue;const w=pen*pen;U1=V.mad(U1,e,w/l);sum+=w;tt+=t*w;rr+=lerp(y.a,y.b,Solid.T)*w;m=Math.max(m,pen)}
+  const t=sum?tt/sum:.5,l0=sum?V.len(U1)/sum:0,d=l0>1e-4?V.norm(U1):F,k=Math.min(.60,m*Math.min(1,l0*1.3)/(.070*s)*.44*G[2]);TH.push([V.lerp(X.p,X.q,t),V.mul(d,k),[0,0,0],ax,(.090+.75*(sum?rr/sum:.05))*s,1.20]);
+  // the mat, a second pressure point on the same thigh
+  let pn=0,tn=.5;if(G[2])for(const q of[.15,.4,.65,.9]){const y=lerp(X.p[1],X.q[1],q),e=lerp(X.a,X.b,q)+.006-y;if(e>pn){pn=e;tn=q}}TH.push([V.lerp(X.p,X.q,tn),[0,-Math.min(.5,Math.min(pn,.07)/(.070*s)*.40*G[2]),0],[0,0,0],ax,.17*s,.95])}
+ T.push(TH[0],TH[2],TH[1],TH[3]);
+ // each one is a soft spring, so flesh gives way and comes back instead of snapping
+ const n=Math.max(1,Math.ceil(Math.min(dt,.05)/.008)),h=Math.min(dt,.05)/n;T.forEach(([A,D,O,ax,len,sp],i)=>{const q=S[i],I=i*16;for(let c=0;c<6;c++){const t=c<3?D[c]:O[c-3];if(!q[12]){q[c]=t;q[c+6]=0}else for(let j=0;j<n;j++){q[c+6]+=((t-q[c])*1150-q[c+6]*40)*h;q[c]+=q[c+6]*h}}q[12]=1;
+  const k=Math.hypot(q[0],q[1],q[2]),e=k>1e-5?1/k:0;U[I]=A[0];U[I+1]=A[1];U[I+2]=A[2];U[I+3]=Math.min(k,.68);U[I+4]=q[0]*e;U[I+5]=q[1]*e;U[I+6]=q[2]*e;U[I+7]=Math.min(k,.68)*sp;U[I+8]=q[3];U[I+9]=q[4];U[I+10]=q[5];U[I+11]=i>3?1:0;U[I+12]=ax[0];U[I+13]=ax[1];U[I+14]=ax[2];U[I+15]=len||1});
+ // how far the waist, hips and knees are bent, for wrinkles in what she wears
+ const an=(a,b)=>2*Math.acos(Math.min(1,Math.abs(R.q[a][0]*R.q[b][0]+R.q[a][1]*R.q[b][1]+R.q[a][2]*R.q[b][2]+R.q[a][3]*R.q[b][3]))),x=R.flex||(R.flex=new Float32Array(5));x[0]=clamp(an(0,2)/.8,0,1.3);x[1]=clamp(an(0,11)/1.6,0,1.3);x[2]=clamp(an(0,14)/1.6,0,1.3);x[3]=clamp(an(11,12)/1.7,0,1.3);x[4]=clamp(an(14,15)/1.7,0,1.3)}
 // Skirt cloth: a 32 x 7 sheet pinned at the waistband. Position-based: gravity, stretch limits, then pushed out of the bodies.
 class Cloth{
  constructor(rest,rig,th=1){this.th=.004+(th-1.36)*.05;this.rest=rest;this.rig=rig;const s=rig.s,n=rest.length/3;this.n=n;this.p=new Float32Array(n*3);this.q=new Float32Array(n*3);this.img=new Float32Array(n*4);this.acc=0;this.cold=true;this.C=[];this.prev=new Map();
   const id=(i,j)=>j*32+(i+32)%32,K=this.K=[],L=(a,b)=>Math.hypot(rest[a*3]-rest[b*3],rest[a*3+1]-rest[b*3+1],rest[a*3+2]-rest[b*3+2])*s,add=(a,b,t)=>K.push([a,b,L(a,b),t]);
   for(let j=0;j<7;j++)for(let i=0;i<32;i++){const a=id(i,j);if(j<6)add(a,id(i,j+1),0);if(j){add(a,id(i+1,j),1);add(a,id(i+2,j),3)}if(j<6){add(a,id(i+1,j+1),2);add(a,id(i-1,j+1),2)}if(j<5)add(a,id(i,j+2),4)}
+  {const m=K.length;this.kn=m;this.ka=new Uint16Array(m);this.kb=new Uint16Array(m);this.kr=new Float64Array(m);this.kt=new Uint8Array(m);K.forEach(([a,b,r,t],i)=>{this.ka[i]=a*3;this.kb[i]=b*3;this.kr[i]=r;this.kt[i]=t})}
   this.reach=new Float32Array(n);for(let j=1;j<7;j++)for(let i=0;i<32;i++)this.reach[id(i,j)]=this.reach[id(i,j-1)]+L(id(i,j),id(i,j-1))*1.03}
  at(k,o){const r=this.rest;return V.add(this.rig.w[0],Q.rot(this.rig.q[0],V.mul([r[k*3],r[k*3+1]-.98,r[k*3+2]],this.rig.s)))}
  // bodies as tapered capsules: [key, a, b, radius a, radius b]
@@ -93,10 +123,11 @@ class Cloth{
   if(this.tuck){const W=this.rig.w,s=this.rig.s,q0=this.rig.q[0],C=V.add(W[0],Q.rot(q0,[0,-.075*s,0])),dir=V.norm(V.sub(V.lerp(W[12],W[15],.5),V.lerp(W[11],W[14],.5)));
    // tuck: the middle of the front and back gathers down between the thighs close to the hips, so an open leg position stays covered
    for(let k=64;k<n;k++){const rx=rest[k*3]/.075,w=1-rx*rx;if(w<=0)continue;const j=k>>5,t=V.add(V.mad(C,dir,(.02+.015*j)*s),Q.rot(q0,[rest[k*3]*.6*s,0,(rest[k*3+2]>0?.02:-.02)*s])),m=w*Math.min(1,(j-1)/3)*.10*this.tuck,x=k*3;for(let c=0;c<3;c++)p[x+c]+=(t[c]-p[x+c])*m}}
+  const kn=this.kn,ka=this.ka,kb=this.kb,kr=this.kr,kt=this.kt,TL=this.tight||this.long,tg=this.tight?.20:.12;
   for(let it=0;it<6;it++){
-   for(const[a,b,r,t]of K){const x=a*3,y=b*3;let dx=p[y]-p[x],dy=p[y+1]-p[x+1],dz=p[y+2]-p[x+2];const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let e;
-    if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=this.tight||this.long?(l>r*1.9?(l-r*1.9)*.9+r*.18:(l-r)*(this.tight?.20:.12)):l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=this.tight||this.long?(l>r*1.7?(l-r*1.7)*.5:(l-r)*.10):l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;
-    if(soft&&t)e*=ks;const wa=a<32?0:b<32?1:.5,wb=1-wa;e/=l;dx*=e;dy*=e;dz*=e;if(wa){p[x]+=dx*wa;p[x+1]+=dy*wa;p[x+2]+=dz*wa}if(wb&&b>=32){p[y]-=dx*wb;p[y+1]-=dy*wb;p[y+2]-=dz*wb}}
+   for(let c=0;c<kn;c++){const x=ka[c],y=kb[c],r=kr[c],t=kt[c];let dx=p[y]-p[x],dy=p[y+1]-p[x+1],dz=p[y+2]-p[x+2];const l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6;let e;
+    if(t===0)e=(l-r)*(l>r?1:.5);else if(t===1)e=TL?(l>r*1.9?(l-r*1.9)*.9+r*.18:(l-r)*tg):l>r*1.25?(l-r*1.25)*.9+r*.03:(l-r)*.12;else if(t===2)e=TL?(l>r*1.7?(l-r*1.7)*.5:(l-r)*.10):l>r*1.2?(l-r*1.2)*.5:(l-r)*.05;else if(l<r)e=(l-r)*(t===3?.05:.10);else continue;
+    if(soft&&t)e*=ks;const wa=x<96?0:y<96?1:.5,wb=1-wa;e/=l;dx*=e;dy*=e;dz*=e;if(wa){p[x]+=dx*wa;p[x+1]+=dy*wa;p[x+2]+=dz*wa}if(wb&&y>=96){p[y]-=dx*wb;p[y+1]-=dy*wb;p[y+2]-=dz*wb}}
    for(let k=32;k<n;k++){const x=k*3,y=(k&31)*3,dx=p[x]-p[y],dy=p[x+1]-p[y+1],dz=p[x+2]-p[y+2],l=Math.sqrt(dx*dx+dy*dy+dz*dz);if(l>reach[k]){const m=reach[k]/l;p[x]=p[y]+dx*m;p[x+1]=p[y+1]+dy*m;p[x+2]=p[y+2]+dz*m}}
    // tether: how far a point may stray from where it would sit if it were sewn to her hip and thigh. Without it a leg moved by hand could sweep the whole skirt off one hip
    if(G1){const c0=this.tuck?1.7:1,hf=this.lift;for(let k=32;k<n;k++){const x=k*3,c=c0*(1+14*hf[rest[x]>0?0:1]*smooth(rest[x+2]/.06+1.1)),ex=lerp(G0[x],G1[x],f)-p[x],ey=lerp(G0[x+1],G1[x+1],f)-p[x+1],ez=lerp(G0[x+2],G1[x+2],f)-p[x+2],l=Math.sqrt(ex*ex+ey*ey+ez*ez),m=(.026+.42*reach[k])*c;if(l>m){const w=(l-m)/l*.5;p[x]+=ex*w;p[x+1]+=ey*w;p[x+2]+=ez*w;q[x]+=ex*w*.7;q[x+1]+=ey*w*.7;q[x+2]+=ez*w*.7}}}
