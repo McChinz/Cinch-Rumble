@@ -27,10 +27,12 @@ const Shape={v:()=>Save.d.body||(Save.d.body={}),
   if(y<.17&&ax<.3){const w=(k.foot-1)*(1-smooth((y-.045)/.11));X+=(ax-.112)*w*.92;Z+=(z+.028)*w;Y+=(y-FLOOR)*w*.42*smooth((z-.01)/.07)}
   O[0]=X*sg;O[1]=Y;O[2]=Z},
  // new points, normals, joints and skirt for a finished body
- body(b,k){const n=b.p.length/3,P=new Float32Array(n*3),N=new Float32Array(n*3),J=b.J,O=this.out,h=.0012,w=(x,y,z,m)=>this.warp(x,y,z,m,k,J);
+ body(b,k,look=MILA.look){const n=b.p.length/3,P=new Float32Array(n*3),N=new Float32Array(n*3),J=b.J,O=this.out,h=.0012,y0=look.sk0||1.045,y1=look.sk1||.80,w=(x,y,z,m)=>this.warp(x,y,z,m,k,J);
   for(let i=0;i<n;i++){const a=i*3,m=b.m[i],x=b.p[a],y=b.p[a+1],z=b.p[a+2],nx=b.n[a],ny=b.n[a+1],nz=b.n[a+2];if(m===1||m===3||m===4||m===5){N[a]=nx;N[a+1]=ny;N[a+2]=nz;continue}
    w(x,y,z,m);const X=O[0],Y=O[1],Z=O[2];P[a]=X-x;P[a+1]=Y-y;P[a+2]=Z-z;w(x+h,y,z,m);const A=O[0]-X,B=O[1]-Y,C=O[2]-Z;w(x,y+h,z,m);const D=O[0]-X,E=O[1]-Y,F=O[2]-Z;w(x,y,z+h,m);const G=O[0]-X,H=O[1]-Y,I=O[2]-Z;
-   const r=(E*I-F*H)*nx+(H*C-I*B)*ny+(B*F-C*E)*nz,s=(F*G-D*I)*nx+(I*A-G*C)*ny+(C*D-A*F)*nz,t=(D*H-E*G)*nx+(G*B-H*A)*ny+(A*E-B*D)*nz,l=Math.sqrt(r*r+s*s+t*t)||1;N[a]=r/l;N[a+1]=s/l;N[a+2]=t/l}
+   const r=(E*I-F*H)*nx+(H*C-I*B)*ny+(B*F-C*E)*nz,s=(F*G-D*I)*nx+(I*A-G*C)*ny+(C*D-A*F)*nz,t=(D*H-E*G)*nx+(G*B-H*A)*ny+(A*E-B*D)*nz,l=Math.sqrt(r*r+s*s+t*t)||1;// hips hidden by a skirt grow less than the skirt over them, so they never show through it
+   if(b.skirt&&m===0&&y>y1&&y<y0&&Math.abs(x)<.26&&Math.hypot(X,Z)>Math.hypot(x,z)){const q=1-.6*smooth((y-y1-.012)/.05)*(1-smooth((y-y0+.045)/.035));P[a]*=q;P[a+2]*=q}
+   N[a]=r/l;N[a+1]=s/l;N[a+2]=t/l}
   const dx=(k.chest-1)*.10,J2=J.map((v,i)=>[5,6,7,21,25].includes(i)?[v[0]+dx,v[1],v[2]]:[8,9,10,22,26].includes(i)?[v[0]-dx,v[1],v[2]]:[...v]);
   let sk=null;if(b.skirt){sk=[];for(let i=0;i<b.skirt.length;i+=3){w(b.skirt[i],b.skirt[i+1],b.skirt[i+2],5);sk.push(O[0],O[1],O[2])}
    // a skirt hangs from its widest point: no row may be narrower than the one above it
