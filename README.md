@@ -68,8 +68,8 @@ Controller: right stick looks around, left stick moves the chosen dot, L/R previ
 - **Outfit** and **Body type** switch between the presets, your current custom one, and your saves. **Gloves** turns them off with any outfit.
 - **Edit outfit**: starts as a copy of what she has on. Top, bottoms, waist, legwear, shoes and gloves mix freely, with sliders for length and tightness. **Save this outfit** has five slots.
 - **Colors and materials**: each part has a color, and the main fabrics also have a material and a pattern with its own color and size. Lace and mesh are lined over the bust and hips. Parts are listed in `js/kit.js`.
-- **Edit body**: sliders for hands, feet, thighs, calves, hips, rear, waist, bust, chest, arms and muscle (`js/shape.js`). They reshape the finished mesh, so every outfit follows. **Save this body type** has five slots.
-- **Jiggle** (in Edit body): on or off for bust, rear and thighs, each with an amount from 0 to 10. It is saved with the body type. The springs are in `js/rig.js`.
+- **Edit body**: sliders from -25 to 25 for hands, feet, thighs, calves, hips, rear, waist, bust, chest, arms and muscle, with separate width and depth for thighs, calves and bust (`js/shape.js`). They reshape the finished mesh, so every outfit follows. **Save this body type** has five slots.
+- **Jiggle** (in Edit body): on or off for bust, rear and thighs, each with an amount from 0 to 25. It is saved with the body type. The springs are in `js/rig.js`.
 - **Hair** and **Makeup**: type and colors. They stay the same whatever she wears.
 - **Saved characters**: five slots for everything together. **Reset to default** brings back the original and keeps your saves.
 - Whatever is chosen here is used in every match, whether you play Mila or the CPU does. **Quick match** shows the same outfit, body type and glove rows when she is in the match. The CPU picks from her whole move list, including saved moves and edited holds.

@@ -305,9 +305,12 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
    // split a two-bone blend through a half-angle bone, which keeps the bend round
    const pair=(a,h,b,u,w)=>{if(u<.5){add(a,(1-2*u)*w);add(h,2*u*w)}else{add(h,(2-2*u)*w);add(b,(2*u-1)*w)}};
    const at=(ax-J[5][0])*ARMD[0]+(p[1]-J[5][1])*ARMD[1];
-   if(p[1]<.78&&ax<.3){const y=p[1];if(y>.3)pair(k('th'),k('kn'),k('sh'),smooth((.60-y)/.19),1);else pair(k('sh'),k('an'),k('ft'),smooth((.185-y)/.145),1)}
+   // hip: the front of the thigh stays whole right up to the crease, so it folds against her belly at full thickness; the back stretches over a longer way
+   const hipU=(y,z)=>lerp(smooth((1.035-y)/.32),smooth((1.000-y)/.105),smooth((z+.045)/.075))*lerp(smooth(ax/.055),1,smooth((.865-y)/.05));
+   if(p[1]<.78&&p[1]>.66&&ax<.3){pair(0,k('hi'),k('th'),Math.max(.5,hipU(p[1],p[2])),1)}
+   else if(p[1]<.78&&ax<.3){const y=p[1];if(y>.3)pair(k('th'),k('kn'),k('sh'),smooth((.60-y)/.19),1);else pair(k('sh'),k('an'),k('ft'),smooth((.185-y)/.145),1)}
    else if(at>.16&&ax>.235)pair(k('ua'),k('el'),k('fa'),smooth((at-.215)/.14),1);
-   else{const a=(L?SL:SR).map(s=>[s[0],Math.pow(seg(s[1],s[2],p)/s[3]+.02,-6)]);const t=a.reduce((s,v)=>s+v[1],0);let hp=0,ht=0;for(const[b,v]of a){if(b===0)hp=v/t;else if(b===k('th'))ht=v/t;else add(b,v/t)}const s=hp+ht;if(s>1e-4)pair(0,k('hi'),k('th'),lerp(smooth(ht/s),1,ax<.3?smooth((.90-p[1])/.12):0),s)}
+   else{const a=(L?SL:SR).map(s=>[s[0],Math.pow(seg(s[1],s[2],p)/s[3]+.02,-6)]);const t=a.reduce((s,v)=>s+v[1],0);let hp=0,ht=0;for(const[b,v]of a){if(b===0)hp=v/t;else if(b===k('th'))ht=v/t;else add(b,v/t)}const s=hp+ht;if(s>1e-4)pair(0,k('hi'),k('th'),ax<.3&&p[1]<1.08?hipU(p[1],p[2]):smooth(ht/s),s)}
    const e=[...W].sort((x,y)=>y[1]-x[1]).slice(0,4),t=e.reduce((s,v)=>s+v[1],0);while(e.length<4)e.push([0,0]);return[e.map(v=>v[0]),e.map(v=>v[1]/t)]};
  const parts=[],fresh=()=>({p:[],n:[],b:[],w:[],m:[],i:[]});
  // with a kit, each piece of the mesh is kept, so changing the shoes does not rebuild her face

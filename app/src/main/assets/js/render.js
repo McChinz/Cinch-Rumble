@@ -85,12 +85,13 @@ void main(){vec3 r=vR,n=normalize(vN),v=normalize(uEye-vP);float ax=abs(r.x),px=
    else if(m==7){al=c*(.92+.12*w1);cloth=1.;ro=.30;shn=.75;h=(w1*.7+w2*.3-.5)*.0010*(g(r.y,.5,.04)+.25);if(!full)h-=.0008*g(e,.012,.0012);}
    else{float v0=1.-abs(dot(n,v));float o=mix(.50,.93,pow(v0,1.4));if(!full&&e<.045)o=max(o,.88);if(full&&r.y>.86)o=max(o,.80);al=mix(al,c,o);shn=.4;ro=.42;if(o>.75)cloth=1.;h*=.4;}
    if(uK.z==9&&e<.012)al=mix(al,uKc[5],.9);if(m<4||m==7)fabric(2,lA,r.y,.42,0.,skn,r,ndv,px,near,al,ro,shn,h,met);}
-  // ---- bottoms, or plain black briefs under a skirt
+  // ---- bottoms, or the lining of a skirt
   float cut=.842+max(ax-.02,0.)*mix(.66,.86,smoothstep(-.05,.05,r.z));
+  if(skirt)cut=min(clamp(uSk.x+.020,.790,.900),.842+max(ax-.02,0.)*.22); // a fitted lining in the skirt's own colour, so the hip always runs into the thigh
   float d2=skirt?min(1.043-r.y,r.y-cut):min(1.043-r.y,r.y-hemB);if(uK.y==5){float yt=.984+.10*max(ax-.05,0.);d2=min(yt-r.y,r.y-(.842+max(ax-.02,0.)*mix(.74,.98,smoothstep(-.05,.05,r.z))));d2=max(d2,min(.0062-abs(r.y-.990-.05*(ax-.14)),ax-.120));}if(uK.y==6)d2=min(1.074-r.y,r.y-cut);if(uK.y==3)d2=min(1.043-r.y,r.y-hemB-.004*ns(vec3(r.x*260.,1.,r.z*260.)));if(!leg)d2=-1.;
   if(leg&&!skirt&&d2<0.&&d2>-.016&&r.y<.95)al*=1.-.45*uKb.y*smoothstep(-.016,0.,d2)-.18*smoothstep(-.004,0.,d2);
   if(d2>0.){cloth=1.;vec3 c=uKc[2],sk2=al;
-   if(skirt){al=vec3(.016,.016,.019);ro=.7;shn=0.;h=wv(r,px)*.00006;}
+   if(skirt){al=uKc[2]*(.74+.10*w1);ro=.7;shn=.05;h=wv(r,px)*.00006;fabric(1,tA,r.y,1.25,0.,sk2,r,ndv,px,near,al,ro,shn,h,met);}
    else if(uK.y==3){ // denim: twill, faded thighs, seams, fly, pockets, belt loops and a frayed hem
     float tw=sin((r.y*1.1+ax*.9+r.z*.9)*1500.)*clamp(1.4-px*1500.,0.,1.),fd=.5*g(ax,.10,.05)*smoothstep(.0,.06,r.z)*g(r.y,.88,.07);al=c*(.80+.10*tw+.26*w1+.5*fd)+.018*w2;ro=.86;shn=0.;h=tw*.00010+(w1*.7+w2*.3-.5)*.0018*(.5+g(r.y,.90,.05));
     vec3 st=uKc[3];float sm=0.,ln=0.;sm=max(sm,g(r.y,1.006,.0011));ln=max(ln,g(r.y,1.0025,.0008)+g(r.y,1.0395,.0008));

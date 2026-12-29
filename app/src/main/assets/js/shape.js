@@ -1,12 +1,14 @@
 'use strict';
 /* Body sliders for Mila. The finished mesh is reshaped in its resting pose, so it is instant and whatever she wears stretches with her.
-   Every slider runs from -10 to 10 with 0 as her own body. */
-const SLIDE=[['hand','Hand size',.5,2.5],['foot','Foot size',.6,2.1],['thigh','Thigh size',.62,1.75],['calf','Calf size',.60,2.0],['hip','Hip width',-1,1,,1],['rear','Rear size',-1,2.4,,1],['waist','Waist size',.66,1.9],['bust','Bust size',.6,1.75],['chest','Chest size',.76,1.7],['arm','Arm size',.6,2.6],['mus','Muscle',0,1.25,0,1]];
+   Every slider runs from -25 to 25 with 0 as her own body. */
+const SLIDE=[['hand','Hand size',.5,2.5],['foot','Foot size',.6,2.1],['thigh','Thigh size',.62,1.75],['thw','Thigh width',-.34,.60,,1],['thd','Thigh depth',-.32,.60,,1],['calf','Calf size',.60,2.0],['caw','Calf width',-.36,.80,,1],['cad','Calf depth',-.36,.80,,1],['hip','Hip width',-1,1,,1],['rear','Rear size',-1,2.4,,1],['waist','Waist size',.66,1.9],['bust','Bust size',.6,1.75],['buw','Bust width',-.34,.55,,1],['bud','Bust depth',-.38,.65,,1],['chest','Chest size',.76,1.7],['arm','Arm size',.6,2.6],['mus','Muscle',0,1.25,0,1]];
 // her hips as built run straight down from the waistband. This takes off the corners, so they curve out from the waist and in again to the thigh
 const HIPC=curve([[.48,0],[.55,.007],[.62,.016],[.68,.021],[.74,.024],[.80,.025],[.84,.025],[.88,.029],[.92,.034],[.955,.040],[.985,.041],[1.012,.034],[1.04,.022],[1.07,.012],[1.10,.005],[1.13,0]]);
-const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.calf=b.leg;delete b.leg}return b},
+const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.calf=b.leg;delete b.leg}
+  // saves from when the sliders went to 10: same body, finer steps
+  if(!b.u){for(const id of[...SLIDE.map(s=>s[0]),'jb','jr','jt'])if(b[id])b[id]=clamp(Math.round(b[id]*2.5),-25,25);b.u=25}return b},
  // slider values as factors. The rear is an amount instead: 0 is unchanged
- k(v=this.v()){const o={};for(const[id,,lo,hi,,z]of SLIDE){const x=clamp(+v[id]||0,-10,10)/10,m=z?0:1;o[id]=x>=0?m+x*(hi-m):m+x*(m-lo)}return o},
+ k(v=this.v()){const o={};for(const[id,,lo,hi,,z]of SLIDE){const x=clamp(+v[id]||0,-25,25)/25,m=z?0:1;o[id]=x>=0?m+x*(hi-m):m+x*(m-lo)}return o},
  plain:k=>SLIDE.every(([id,,,,,z])=>Math.abs(k[id]-(z?0:1))<1e-4),
  out:[0,0,0],
  // moves one point of the resting body. m = which part of the mesh it belongs to
@@ -20,9 +22,9 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
   // waist
   {const t=(y-1.115)/.072,w=(k.waist-1)*Math.exp(-t*t)*(1-smooth((ax-.22)/.06));X+=ax*w;Z+=(z+.002)*w}
   // bust: grows out from the ribs
-  if(z>-.02&&y>1.15&&y<1.47){const u=ax-.056,v=y-1.312,w=z-.012,q=(u*u+v*v)/.0072,g=(k.bust-1)*Math.exp(-q*q*.55)*smooth((z-.005)/.05);X+=u*g*.72*(u<0?smooth(ax/.045):1);Y+=(v-.012*(k.bust-1))*g*.72;Z+=w*g}
+  if(z>-.02&&y>1.15&&y<1.47){const u=ax-.056,v=y-1.312,w=z-.012,q=(u*u+v*v)/.0072,G=Math.exp(-q*q*.55)*smooth((z-.005)/.05),g=k.bust-1,gx=(g+k.buw)*G,gy=(g+k.buw*.45+k.bud*.15)*G;X+=u*gx*.72*(u<0?smooth(ax/.045):1);Y+=(v-.012*g)*gy*.72;Z+=w*(g+k.bud)*G}
   // legs: thicken outwards from the inside of the thigh, and fade out at the ankle strap
-  if(y<1.13&&ax<.32){const cf=smooth((y-.115)/.13),kn=smooth((y-.455)/.20),w=((k.thigh-1)*kn+(k.calf-1)*(1-kn)*(.45+.55*Math.exp(-Math.pow((y-.36)/.105,2))))*smooth((1.125-y)/.36)*cf,pin=y>.5?lerp(.088,.012,smooth((y-.5)/.33))*(1+1.2*smooth((y-.93)/.12)):lerp(.106,.088,smooth((y-.3)/.2));if(ax>pin)X+=(ax-pin)*w;Z+=(z+.002)*w}
+  if(y<1.13&&ax<.32){const cf=smooth((y-.115)/.13),kn=smooth((y-.455)/.20),cp=(1-kn)*(.45+.55*Math.exp(-Math.pow((y-.36)/.105,2))),fd=smooth((1.125-y)/.36)*cf,w=((k.thigh-1+k.thw)*kn+(k.calf-1+k.caw)*cp)*fd,wz=((k.thigh-1+k.thd)*kn+(k.calf-1+k.cad)*cp)*fd,pin=y>.5?lerp(.088,.012,smooth((y-.5)/.33))*(1+1.2*smooth((y-.93)/.12)):lerp(.106,.088,smooth((y-.3)/.2));if(ax>pin)X+=(ax-pin)*w;Z+=(z+.002)*wz}
   // hips
   if(ax<.30&&y>.48&&y<1.24){if(k.base)X-=HIPC(y)*smooth((ax-.050)/.110);if(k.hip){const t=(y-.885)/(y>.885?.105:.150);X+=k.hip*(k.hip>0?.046:.034)*Math.exp(-t*t)*smooth((ax-.035)/.115)}}
   // muscle on the trunk and legs
@@ -54,7 +56,7 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
    w(x,y,z,m);const X=O[0],Y=O[1],Z=O[2];P[a]=X-x;P[a+1]=Y-y;P[a+2]=Z-z;w(x+h,y,z,m);const A=O[0]-X,B=O[1]-Y,C=O[2]-Z;w(x,y+h,z,m);const D=O[0]-X,E=O[1]-Y,F=O[2]-Z;w(x,y,z+h,m);const G=O[0]-X,H=O[1]-Y,I=O[2]-Z;
    const r=(E*I-F*H)*nx+(H*C-I*B)*ny+(B*F-C*E)*nz,s=(F*G-D*I)*nx+(I*A-G*C)*ny+(C*D-A*F)*nz,t=(D*H-E*G)*nx+(G*B-H*A)*ny+(A*E-B*D)*nz,l=Math.sqrt(r*r+s*s+t*t)||1;// hips hidden by a skirt grow less than the skirt over them, so they never show through it
    if(b.skirt&&m===0&&y>y1&&y<y0&&Math.abs(x)<.26&&Math.hypot(X,Z)>Math.hypot(x,z)){const q=1-.6*smooth((y-y1-.012)/.05)*(1-smooth((y-y0+.045)/.035));P[a]*=q;P[a+2]*=q}
-   if(m===8&&K.top===15&&k.bust>1)P[a+2]+=(k.bust-1)*.070;
+   if(m===8&&K.top===15&&k.bust+k.bud>1)P[a+2]+=(k.bust+k.bud-1)*.070;
    let p=r/l,q=s/l,u=t/l;if(K&&m===7&&K.tt!==3){const f=(3-K.tt)*(K.tt<3?.0055:.0006)*smooth((1.40-y)/.10);P[a]+=p*f;P[a+1]+=q*f*.3;P[a+2]+=u*f}
    if(K&&m===0){const f=this.fab(x,y,z,look,J);if(f){P[a]+=p*f;P[a+1]+=q*f;P[a+2]+=u*f}if(loose){const g=.003,gx=(this.fab(x+g,y,z,look,J)-f)/g,gy=(this.fab(x,y+g,z,look,J)-f)/g,gz=(this.fab(x,y,z+g,look,J)-f)/g,d=gx*nx+gy*ny+gz*nz,c=v=>clamp(v,-1.2,1.2);p-=c(gx-d*nx);q-=c(gy-d*ny);u-=c(gz-d*nz);const L=Math.sqrt(p*p+q*q+u*u)||1;p/=L;q/=L;u/=L}}
    N[a]=p;N[a+1]=q;N[a+2]=u}
