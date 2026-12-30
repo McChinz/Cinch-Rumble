@@ -182,10 +182,13 @@ class Match{
  hitMark(i,part,k){const w=this.f[i].a.wr;if(!w)return;const B={head:[4,3],arms:[6,9,5,8],body:[1,2,0],legs:[11,12,14,15]}[part]||[];B.forEach((b,j)=>w[b]=Math.min(b===4?.6:1,w[b]+k*(j<2?1:.6)));this.bruise()}
  // the player's own camera: all the way round, up and down, three zoom steps. Five seconds after the last touch it glides back to the set angles
  look(dt,h,m,r,b){const cx=h.cx||0,cy=h.cy||0,dg=h.drag,z=h.hit&&h.hit.R3;if(dg)h.drag=null;let c=this.fc;
-  if((Math.hypot(cx,cy)>.15||dg||z)&&this.state!=='intro'){if(!c)c=this.fc={y:this.camA,p:this.camP,z:1,vy:0,vp:0};c.i=0;this.sh=null}
-  if(!c)return false;c.i+=dt;const u=clamp(dt*11,0,1);c.vy=lerp(c.vy,cx*2.7,u);c.vp=lerp(c.vp,cy*1.7,u);if(z)c.z=c.z===1?.68:c.z<1?1.35:1;if(dg){c.y-=dg[0]*.008;c.p+=dg[1]*.006;c.z=clamp(c.z*dg[2],.45,1.6)}
+  const hd=!!this.sub&&(this.state==='sub'||this.state==='tap'||this.state==='hum');this.zoomH(dt,h,hd,dg);
+  if((Math.hypot(cx,cy)>.15||dg&&(!hd||Math.hypot(dg[0],dg[1])>1e-3)||z)&&this.state!=='intro'){if(!c)c=this.fc={y:this.camA,p:this.camP,z:1,vy:0,vp:0};c.i=0;this.sh=null}
+  if(!c)return false;c.i+=dt;const u=clamp(dt*11,0,1);c.vy=lerp(c.vy,cx*2.7,u);c.vp=lerp(c.vp,cy*1.7,u);if(z)c.z=c.z===1?.68:c.z<1?1.35:1;if(dg){c.y-=dg[0]*.008;c.p+=dg[1]*.006;if(!hd)c.z=clamp(c.z*dg[2],.45,1.6)}
   c.y+=c.vy*dt;c.p=clamp(c.p+c.vp*dt,.04,1.35);this.camY=c.y;this.camP=lerp(this.camP,c.p,clamp(dt*16,0,1));this.camR=lerp(this.camR,r*c.z,clamp(dt*6,0,1));this.camT=V.lerp(this.camT,m,clamp(dt*5,0,1));
   if(c.i>5){this.fc=null;this.shT=2.5;this.shA=b?b.at:0;this.camY=wrap(this.camY)}this.lens();return true}
- lens(){this.camA=this.camY+this.camOff;const s=this.shake*.05,t=V.add(this.camT,[Math.sin(this.time*71)*s,Math.sin(this.time*83)*s,Math.sin(this.time*67)*s]),c=Math.cos(this.camP);this.cam={e:[t[0]+Math.sin(this.camA)*c*this.camR,t[1]+Math.sin(this.camP)*this.camR,t[2]+Math.cos(this.camA)*c*this.camR],t,fov:.66}}
+ /* zoom while a hold is on: hold a trigger, or pinch. The angles stay automatic, and the zoom stays where you left it until the hold is over */
+ zoomH(dt,h,hd,dg){const H=h.held||{},w=hd?(H.ZL?1:0)-(H.ZR?1:0):0;this.zv=lerp(this.zv||0,w,clamp(dt*9,0,1));let z=this.zm||1;if(hd){z*=Math.exp(this.zv*dt*1.15);if(dg)z*=dg[2];z=clamp(z,.3,2.1)}else z=lerp(z,1,clamp(dt*2.2,0,1));if(Math.abs(z-1)<.004&&!w)z=1;this.zm=z;if(z!==1&&hd){this.sh=null;this.shT=2}}
+ lens(){this.camA=this.camY+this.camOff;const s=this.shake*.05,t=V.add(this.camT,[Math.sin(this.time*71)*s,Math.sin(this.time*83)*s,Math.sin(this.time*67)*s]),c=Math.cos(this.camP),zm=this.zm||1,D=zm===1?this.camR:clamp(this.camR*zm,Math.min(this.camR,.8),Math.max(this.camR,7));this.cam={e:[t[0]+Math.sin(this.camA)*c*D,t[1]+Math.sin(this.camP)*D,t[2]+Math.cos(this.camA)*c*D],t,fov:.66}}
 }
 const wrap=d=>{d%=2*Math.PI;return d>Math.PI?d-2*Math.PI:d<-Math.PI?d+2*Math.PI:d};

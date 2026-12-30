@@ -40,7 +40,7 @@ const Limp={
 const layLimb=(r,o,L,ref,sc)=>Limp.rest(r,o,L,ref,sc);
 const aliveOf=g=>Math.max(0,...(g.br||[]),...(g.mo||[]));
 const Live={
- on:g=>!!g&&(g.s>0||g.p>0||aliveOf(g)>0),
+ on:g=>!!g&&(g.s>0||g.p>0||aliveOf(g)>0||!!g.fa||g.fd>0),
  // slow wandering between -1 and 1 that never quite repeats
  n:(t,f,p)=>Math.sin(t*f+p)*.62+Math.sin(t*f*1.73+p*2.3)*.38,
  fresh:()=>({s:[0,0],p:[0,0],ph:3,pp:1,T:0,pl:{},pm:{},br:[0,0],mo:[0,0],bp:[0,1.9],fp:null,fq:null,lp:{A:{},D:{}},wr:{},dr:{},tw:{},cx:[0,0]}),
@@ -52,20 +52,22 @@ const Live={
     a limb that is let go starts to tremble gradually, and one that takes hold comes to rest */
  ease(st,tie,dt){for(const j of[0,1])for(const L of PINL){const y=tie[j][L],w=st.tw[j+L],v=[y.pin?1:0,y.grab?1:0,y.lie?1:0],o=st.tw[j+L]=w||{v,b:0};if(w){const u=clamp(dt*9,0,1);o.v=v.map((x,i)=>{const n=lerp(w.v[i],x,u);return Math.abs(n-x)<.004?x:n})}if(y.grab)o.b=y.grab.b;[y.pw,y.gw,y.lw]=o.v;y.gb=o.b;y.fr=1-Math.max(y.pw,y.gw);y.sw=y.fr*(1-y.lw)}},
  // moves both rigs on from the pose they are in. st = memory between frames, g = the settings of this stage (or nothing: it fades out)
- step(c,t,R,st,g,dt){const u=clamp(dt*3.2,0,1),G={...SG0,...(g||{})},live=this.on(g),S0=live?G.s/25:0,P0=live&&G.p>0?1:0;for(const j of[0,1]){const n='AD'[j];st.br[j]=lerp(st.br[j],live&&G.br?G.br[j]/25:0,u);st.mo[j]=lerp(st.mo[j],live&&G.mo?G.mo[j]/25:0,u);st.s[j]=lerp(st.s[j],G.w===n||G.w==='B'?S0:0,u);st.p[j]=lerp(st.p[j],G.pw===n||G.pw==='B'?P0:0,u)}
+ step(c,t,R,st,g,dt){const u=clamp(dt*3.2,0,1),G={...SG0,...(g||{})},live=this.on(g),S0=live?(G.s||0)/25:0,P0=live&&G.p>0?1:0;for(const j of[0,1]){const n='AD'[j];st.br[j]=lerp(st.br[j],live&&G.br?G.br[j]/25:0,u);st.mo[j]=lerp(st.mo[j],live&&G.mo?G.mo[j]/25:0,u);st.s[j]=lerp(st.s[j],(G.w===n||G.w==='B'?S0:0)*(j?1-.85*(st.fd||0):1),u);st.p[j]=lerp(st.p[j],G.pw===n||G.pw==='B'?P0:0,u)}Fight.ease(st,live?G:null,dt);const fy=Fight.busy(st);
   const N=['A','D'],tie=N.map(n=>Object.fromEntries(PINL.map(L=>[L,this.tie(c,n,L,t)]))),B=R.map(r=>({w:r.w.slice(0,17).map(v=>[...v]),q:r.q.slice(0,17),S:FK.grab(r)})),
-   turned=(j,b)=>Q.mul(R[j].q[b],Q.conj(B[j].q[b])),carry=(j,b,p)=>V.add(R[j].w[b],Q.rot(turned(j,b),V.sub(p,B[j].w[b])));this.ease(st,tie,dt);
-  if(this.sum(st)>=.006)this.move(R,st,G,dt,u,{B,tie,turned,carry});
-  if(this.sum(st)>=.006)for(const j of[0,1])this.cross(R[j],B[j],tie[j],turned(j,0),st,j,dt);else st.cx=[0,0];
-  let any=false;for(const j of[0,1])for(const L of PINL){const M=st.lp[N[j]];if(tie[j][L].lie){any=true;Limp.swing(R[j],R[1-j],L,M,dt)}else delete M[L]}
+   turned=(j,b)=>Q.mul(R[j].q[b],Q.conj(B[j].q[b])),carry=(j,b,p)=>V.add(R[j].w[b],Q.rot(turned(j,b),V.sub(p,B[j].w[b])));this.ease(st,tie,dt);if(st.fd>.004)Fight.letGo(R,st,tie,dt);
+  if(this.sum(st)>=.006||fy)this.move(R,st,G,dt,u,{B,tie,turned,carry});if(fy)Fight.tug(R,st,tie,G,dt);
+  if(this.sum(st)>=.006||fy)for(const j of[0,1])this.cross(R[j],B[j],tie[j],turned(j,0),st,j,dt);else st.cx=[0,0];
+  if(fy){Fight.loose(R,st,tie,B,dt);Fight.hand(R,st,tie,G,B,dt,true)}
+  let any=false;for(const j of[0,1])for(const L of PINL){if(j===1&&(st.fw[L]||0)>.004){delete st.lp.D[L];continue}const M=st.lp[N[j]];if(tie[j][L].lie){any=true;Limp.swing(R[j],R[1-j],L,M,dt)}else delete M[L]}
   // grips last, on both sides, because what they hold may have moved
-  if(any||this.sum(st)>=.006)for(let z=0;z<2;z++)for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw<.004)continue;const c1=LIMB[L][2],b=y.gb;this.ik(R[j],L,V.lerp(R[j].w[c1],carry(1-j,b,B[j].w[c1]),y.gw),Q.slerp(R[j].q[c1],Q.mul(turned(1-j,b),B[j].q[c1]),y.gw))}
+  if(any||fy||this.sum(st)>=.006)for(let z=0;z<2;z++)for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw<.004||j===1&&(st.fw[L]||0)>.004)continue;const c1=LIMB[L][2],b=y.gb;this.ik(R[j],L,V.lerp(R[j].w[c1],carry(1-j,b,B[j].w[c1]),y.gw),Q.slerp(R[j].q[c1],Q.mul(turned(1-j,b),B[j].q[c1]),y.gw))}
+  if(fy)Fight.hand(R,st,tie,G,B,dt,false);R[1].fade=st.fd;
   // grips that come up short calm things down until arms and legs can reach again
-  let er=0;for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw>.97){const c1=LIMB[L][2];er=Math.max(er,V.dist(R[j].w[c1],carry(1-j,y.gb,B[j].w[c1])))}}st.lim=clamp((st.lim===undefined?1:st.lim)*(er>.014?Math.exp(-dt*5*Math.min(3,er/.014)):1)+(er<.009?dt*.22:0),.12,1);
+  let er=0;for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw>.97&&!(j===1&&(st.fw[L]||0)>.004)){const c1=LIMB[L][2];er=Math.max(er,V.dist(R[j].w[c1],carry(1-j,y.gb,B[j].w[c1])))}}st.lim=clamp((st.lim===undefined?1:st.lim)*(er>.014?Math.exp(-dt*5*Math.min(3,er/.014)):1)+(er<.009?dt*.22:0),.12,1);
+  // nobody ends up inside the mat
+  if(R.some((r,j)=>r.w.slice(0,17).some((v,i)=>v[1]<Math.min(B[j].w[i][1],.03)-.004)))Solid.floor(R,B.map(b=>b.w.map(v=>v[1])));
   // whatever was added on top of the keys can only change so fast, so no joint ever snaps: a sudden change is spread over a few frames
-  if(dt>0){const D=st.dq||(st.dq=[[],[]]),mx=2.6*Math.min(dt,.05);for(const j of[0,1]){const S=FK.grab(R[j]),S0=B[j].S;let cut=false;for(let k=1;k<17;k++){const l=PINL.find(L=>LIMB[L].includes(k));let d=Q.mul(S.r[k],Q.conj(S0.r[k]));const o=D[j][k];if(o&&!(l&&tie[j][l].lw>.004)){const c=Math.min(1,Math.abs(d[0]*o[0]+d[1]*o[1]+d[2]*o[2]+d[3]*o[3])),a=2*Math.acos(c);if(a>mx){d=QN(Q.slerp(o,d,mx/a));S.r[k]=Q.mul(d,S0.r[k]);cut=true}}D[j][k]=d}if(cut)FK.put(R[j],S)}}
-  // and nobody ends up inside the mat
-  if(R.some((r,j)=>r.w.slice(0,17).some((v,i)=>v[1]<Math.min(B[j].w[i][1],.03)-.004)))Solid.floor(R,B.map(b=>b.w.map(v=>v[1])))},
+  if(dt>0){const D=st.dq||(st.dq=[[],[]]),mx=2.6*Math.min(dt,.05);for(const j of[0,1]){const S=FK.grab(R[j]),S0=B[j].S;let cut=false;for(let k=1;k<17;k++){const l=PINL.find(L=>LIMB[L].includes(k));let d=Q.mul(S.r[k],Q.conj(S0.r[k]));const o=D[j][k];if(o&&!(l&&tie[j][l].lw>.004&&!(j===1&&st.fw[l]>.004))){const c=Math.min(1,Math.abs(d[0]*o[0]+d[1]*o[1]+d[2]*o[2]+d[3]*o[3])),a=2*Math.acos(c);const V1=st.dv||(st.dv=[{},{}]),v=V1[j][k];/* catching up: it speeds up, runs, and slows down again */if(a>mx||v!==undefined&&a>mx*.25){const w=Math.min(mx,(v===undefined?mx*.35:v)+mx*.16,Math.max(a*.34,mx*.25));V1[j][k]=w;d=QN(Q.slerp(o,d,Math.min(1,w/a)));S.r[k]=Q.mul(d,S0.r[k]);cut=true}else if(v!==undefined)delete V1[j][k]}D[j][k]=d}if(cut){const r=R[j],h=r.op;FK.put(r,S);/* an arm or leg on its way slides over the mat, not through it */let up=false;for(const L of PINL){const[a,b,c]=LIMB[L],lb=Math.min(B[j].w[b][1],.05),lc=Math.min(B[j].w[c][1],.04);if(r.w[b][1]>=lb-.002&&r.w[c][1]>=lc-.002)continue;up=true;const e=[...r.w[c]],q=r.q[c];e[1]=Math.max(e[1],lc);const H=r.w[a],d=V.norm(V.sub(e,H)),x=V.sub(r.w[b],H),P=V.mad(x,d,-V.dot(x,d));P[1]+=Math.max(0,lb-r.w[b][1])*1.4;FK.ik(r,L,e,q,V.len(P)>.01?P:[0,1,0])}if(up){const S2=FK.grab(r);for(let k=5;k<17;k++)D[j][k]=Q.mul(S2.r[k],Q.conj(S0.r[k]))}r.op=h}}}},
  sum:st=>st.s[0]+st.s[1]+st.p[0]+st.p[1]+st.br[0]+st.br[1]+st.mo[0]+st.mo[1],
  // breathing, and the small shifts of a body that is never quite still. Every joint wanders on its own slow clock. Anchors and grips are put back afterwards
  alive(R,st,S0,dt,{B,tie,carry}){const X=(v,d)=>Q.axis(v,d*D2R);for(const j of[0,1]){const sf=x=>x*(1-.42*x),b=sf(st.br[j]),m=sf(st.mo[j]),r=R[j],S=S0[j],t=st.T;
@@ -78,6 +80,7 @@ const Live={
  move(R,st,G,dt,u,{B,tie,turned,carry}){const PA=partsOf(G);for(const k of PPART)st.pl[k]=lerp(st.pl[k]===undefined?PA[k]/25:st.pl[k],PA[k]/25,u);for(const k of['shake','tight','move'])st.pm[k]=lerp(st.pm[k]||0,G.pm.includes(k)?1:0,u);
   st.ph+=dt*lerp(.55,2.1,G.sp/25);st.pp+=dt*lerp(.5,2.0,G.ps/25);st.T+=dt;
   const C=R.map(r=>Solid.caps(r)),T=B.map(b=>({p:[...b.S.p],r:[...b.S.r],h:[...b.S.h]})),live0=st.br[0]+st.br[1]+st.mo[0]+st.mo[1]>.004,trunk=x=>!x.l,bone=x=>x.l?LIMB[x.l][x.n]:{p:0,w:1,r:2,n:3,h:4}[x.k],ax=(v,d)=>Q.axis(v,d*D2R);
+  if(st.fd>.004)Fight.slack(R,st,T[1],dt,B[1],tie[1]);
   if(live0)this.alive(R,st,T,dt,{B,tie,carry});
   // closest parts of two bodies: [gap, the other body's bone]
   const near=(j,f,h)=>{let m=9,b=0;for(const x of C[j])if(f(x))for(const y of C[1-j])if(h(y)){const d=Solid.gap(x,y);if(d<m){m=d;b=bone(y)}}return[m,b]},touch=(d,w)=>smooth(clamp(1-d/w,0,1));

@@ -417,12 +417,18 @@ class Renderer{
  constructor(cv){this.cv=cv;const gl=this.gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:!!window.__shot});if(!gl)throw Error('WebGL2 is not available on this device');
   this.hdr=!!gl.getExtension('EXT_color_buffer_float')||!!gl.getExtension('EXT_color_buffer_half_float');gl.getExtension('OES_texture_float_linear');this.quality=2;this.aa=1;this.occ=new Float32Array(96);this.flash=0;
   // step 1: pose, squish and press every point once, and keep the result on the graphics chip
-  this.pT=this.prog(HDR+SKIN+`uniform float uJaw;uniform vec4 uOcc[24];uniform int uMe,uBob;uniform vec3 uBb[32];uniform float uWr[29];out vec3 tP;flat out uvec3 tQ;
+  this.pT=this.prog(HDR+SKIN+`uniform float uJaw;uniform vec4 uOcc[24];uniform int uMe,uBob;uniform vec3 uBb[32];uniform vec4 uGr[2];uniform float uWr[29];out vec3 tP;flat out uvec3 tQ;
 float occl(vec3 p,vec3 n,int a,int b){float o=1.;for(int i=a;i<b;i++){vec3 d=uOcc[i].xyz-p;float l2=dot(d,d),r=uOcc[i].w;if(l2>1.4)continue;float l=sqrt(l2);
  float c=dot(n,d)/l;o*=1.-clamp(c*.6+.4,0.,1.)*clamp(r*r/l2,0.,1.)*.8;}return o;}
 vec2 oct(vec3 n){n/=abs(n.x)+abs(n.y)+abs(n.z);vec2 e=n.xy;if(n.z<0.)e=(1.-abs(e.yx))*vec2(e.x<0.?-1.:1.,e.y<0.?-1.:1.);return e;}
 void main(){mat3x4 m=bone();vec3 q=aP+aD;q.y-=uNk*(abs(aM-3.5)<.6?1.:clamp((q.y-1.47)/.115,0.,1.));if((aM==1.||aM==3.)&&aP.z>-.02&&aP.y<1.64)q.y-=uJaw*.0125*smoothstep(1.6345,1.6295,aP.y)*smoothstep(-.02,.06,aP.z)*smoothstep(1.55,1.585,aP.y);
- vec3 p=vec4(q,1.)*m+jig(),n=aN*mat3x3(m[0].xyz,m[1].xyz,m[2].xyz);float ct,sf;squish(p,n,sf);press(p,n,sf,ct);
+ vec3 aN1=aN;
+ // a hand that takes hold: the open hand curls its fingers and thumb round what it grabs
+ {int h=int(aB.x+.5)-25;if(h>=0&&h<2&&uGr[h].w>.01){float K=uGr[h].w,S=h==0?1.:-1.;vec3 F=vec3(.72197*S,-.69189,0.),N=vec3(-.69189*S,-.72197,0.),d=q-uGr[h].xyz;N.y=-F.x*S;N.x=F.y*S;vec3 l=vec3(dot(d,F),d.z,dot(d,N)),nl=vec3(dot(aN,F),aN.z,dot(aN,N));
+  float X=l.x-.064;if(X>0.){float a=min(X*K,2.6),r=X-a/K,c=cos(a),s=sin(a);l.x=.064+s/K-l.z*s+r*c;l.z=(1.-c)/K+l.z*c+r*s;nl.xz=vec2(nl.x*c-nl.z*s,nl.x*s+nl.z*c);}
+  float Y=l.y-.034,w=1.-smoothstep(.072,.090,X+.064);if(Y>0.&&w>0.){float a=Y*K*1.25*w,c=cos(a),s=sin(a),k=max(K*1.25*w,.01);l.y=.034+s/k-l.z*s;l.z=(1.-c)/k+l.z*c;nl.yz=vec2(nl.y*c-nl.z*s,nl.y*s+nl.z*c);}
+  q=uGr[h].xyz+F*l.x+vec3(0.,0.,l.y)+N*l.z;aN1=F*nl.x+vec3(0.,0.,nl.y)+N*nl.z;}}
+ vec3 p=vec4(q,1.)*m+jig(),n=aN1*mat3x3(m[0].xyz,m[1].xyz,m[2].xyz);float ct,sf;squish(p,n,sf);press(p,n,sf,ct);
  // loose hair trails behind the swing, the ends most of all, and fans out a little
  if(uBob>0&&abs(aM-3.5)<.6&&aP.y<1.72){float a=atan(aP.x,aP.z+.012),f=fract(a/6.2831853+1.)*16.,s=clamp((1.70-aP.y)/.155,0.,1.12),fw=aM>3.5?1.:smoothstep(.50,.85,abs(a))*(1.-smoothstep(1.35,1.65,abs(a)));int i=int(f)%16,j=(i+1)%16;float u=f-floor(f);vec3 g=mix(uBb[i*2],uBb[j*2],u),e=mix(uBb[i*2+1],uBb[j*2+1],u);p+=(g*4.*s*(1.-s)+e*s*(2.*s-1.))*fw;}
  else if(aM>3.5&&aM<4.5){float t=clamp((1.74-aP.y)/.42,0.,1.),h=fract(sin(dot(floor(aP.xz*140.),vec2(12.99,78.23)))*43758.5);p-=uHv.xyz*t*t*(.6+.8*h);p+=vec3(h-.5,0.,fract(h*7.3)-.5)*uHv.w*t*t;}
@@ -597,7 +603,7 @@ void main(){vec3 n=normalize(vN),v=normalize(uEye-vP);bool back=dot(n,v)<0.;if(b
   const TH=Props.scene(fs);this.contacts(fs);const T=(i,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)};
   // pose both bodies
   {const u=this.pT.u;gl.useProgram(this.pT.p);gl.enable(gl.RASTERIZER_DISCARD);gl.uniform4fv(u.uOcc,this.occ);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,this.tfo);
-   fs.forEach((f,i)=>{const hv=f.rig.hv||HV0;gl.uniform4fv(u.uB,f.rig.mat);gl.uniform4fv(u.uJg,f.rig.jig||JG0);gl.uniform4fv(u.uQ,f.rig.sq||SQ0);gl.uniform1fv(u.uSo,f.rig.soft||SO0);gl.uniform1fv(u.uWr,f.wr||WR0);gl.uniform4f(u.uHv,hv[0],hv[1],hv[2],hv[3]);{const bo=f.rig.bobOn&&f.rig.bb;gl.uniform1i(u.uBob,bo?1:0);if(bo)gl.uniform3fv(u.uBb,bo.off)}this.touch(u,i);gl.uniform1f(u.uNk,f.body.nk||0);gl.uniform1f(u.uJaw,f.jaw||0);gl.uniform1i(u.uMe,i);this.clothTex(f,u);
+   fs.forEach((f,i)=>{const hv=f.rig.hv||HV0;gl.uniform4fv(u.uB,f.rig.mat);gl.uniform4fv(u.uJg,f.rig.jig||JG0);gl.uniform4fv(u.uQ,f.rig.sq||SQ0);gl.uniform1fv(u.uSo,f.rig.soft||SO0);gl.uniform1fv(u.uWr,f.wr||WR0);gl.uniform4f(u.uHv,hv[0],hv[1],hv[2],hv[3]);{const bo=f.rig.bobOn&&f.rig.bb;gl.uniform1i(u.uBob,bo?1:0);if(bo)gl.uniform3fv(u.uBb,bo.off)}this.touch(u,i);gl.uniform1f(u.uNk,f.body.nk||0);gl.uniform1f(u.uJaw,f.jaw||0);gl.uniform1i(u.uMe,i);{const G=this.gr||(this.gr=new Float32Array(8)),o=f.rig.op||[0,0];for(const h of[0,1]){G.set(f.rig.J[h?10:7],h*4);G[h*4+3]=Math.max(0,o[h]-1)*24}gl.uniform4fv(u.uGr,G)}this.clothTex(f,u);
     gl.bindVertexArray(f.mesh.v);gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,f.mesh.tb);gl.beginTransformFeedback(gl.POINTS);gl.drawArrays(gl.POINTS,0,f.mesh.nv);gl.endTransformFeedback()});
    gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER,0,null);gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK,null);gl.disable(gl.RASTERIZER_DISCARD)}
   const pads=fs.flatMap(f=>f.props||[]);if(this.pm){this.drop(this.pm);this.pm=null}if(pads.length)this.pm=this.padMesh(pads);
