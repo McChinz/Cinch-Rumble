@@ -94,6 +94,7 @@ Controller: right stick looks around, left stick moves the chosen dot, L/R previ
 
 - **Outfit** and **Body type** switch between the presets, your current custom one, and your saves. **Gloves** turns them off with any outfit.
 - **Edit outfit**: starts as a copy of what she has on. Top, bottoms, waist, legwear, shoes and gloves mix freely, with sliders for length and tightness. **Save this outfit** has five slots.
+- The **Frilled crop top** has **Frill length** and the **Loose crop top** has **Top length** (10 is as designed, 0 is shortest, 25 reaches the waist).
 - Skirts also have **Stiffness** (8 is ordinary cloth, 0 sways the most, 25 barely moves) and **Under skirt**: a matching lining, spandex shorts, bikini bottoms, high-waist briefs or briefs, with their own colors, material and pattern.
 - **Colors and materials**: each part has a color, and the main fabrics also have a material and a pattern with its own color and size. Lace and mesh are lined over the bust and hips. Parts are listed in `js/kit.js`.
 - **Edit body**: sliders from -25 to 25 for hands, feet, thighs, calves, hips, rear, waist, bust, chest, arms and muscle, with separate width and depth for thighs, calves and bust (`js/shape.js`). They reshape the finished mesh, so every outfit follows. **Save this body type** has five slots.
