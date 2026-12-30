@@ -73,7 +73,7 @@ const Clip={
  // impacts passed between two moments
  hits:(c,a,b)=>c.keys.filter(k=>k.x&&k.t>a+1e-6&&k.t<=b+1e-6),
  // the motion between two keys, worked out once: the plain blend, with limbs and bodies moved out of each other, then smoothed so nothing jerks
- span(c,a,b,R){const W=this.sp||(this.sp=new WeakMap()),id=JSON.stringify([a.lie,b.lie,a.A,a.D,a.pin,a.grab,b.A,b.D,b.pin,b.grab,R[0].s,R[1].s,R[0].heel]);let e=W.get(b);if(e&&e.id===id)return e.S;
+ span(c,a,b,R){const W=this.sp||(this.sp=new WeakMap()),id=JSON.stringify([a.kc,b.kc,a.lie,b.lie,a.A,a.D,a.pin,a.grab,b.A,b.D,b.pin,b.grab,R[0].s,R[1].s,R[0].heel]);let e=W.get(b);if(e&&e.id===id)return e.S;
   const N=16,c2={s:c.s,hl:c.hl,keys:[{...a,t:0,e:1},{...b,t:1,e:1}]},free=['A','D'].map(n=>PINL.filter(L=>!(lieOf(a,n,L)&&lieOf(b,n,L))&&!(a.pin[n][L]&&b.pin[n][L])&&!(a.grab[n][L]&&b.grab[n][L]))),dp=k=>{this.base(c2,k,R);return Solid.depth(R)},x=dp(0),y=dp(1);const hy=k=>{this.base(c2,k,R);return R.map(r=>r.w.slice(0,17).map(v=>v[1]))},h0=hy(0),h1=hy(1),Y=u=>h0.map((h,j)=>h.map((v,i)=>lerp(v,h1[j][i],u)));let S=[],O=[];
   // how far the two bodies have to stay apart along the way
   for(let i=0;i<=N;i++){const u=i/N,al=new Map();for(const m of[x,y])for(const g of m.keys())al.set(g,lerp(x.get(g)||0,y.get(g)||0,u));this.base(c2,u,R);let o=[0,0,0];if(i&&i<N)for(let z=0;z<4;z++){let m=[0,0,0],n=0;for(const h of Solid.hits(R,al))if(h[0]!==h[2]&&!h[1].l&&!h[3].l){m=V.mad(m,h[5],h[4]);n++}if(!n)break;m=V.mul(m,1/n);o=V.add(o,m);for(const[j,g]of[[0,.5],[1,-.5]]){const T=FK.grab(R[j]);T.p=V.mad(T.p,m,g);T.p[1]=Math.max(T.p[1],.115*R[j].s);FK.put(R[j],T)}}O.push({o,al})}
@@ -96,7 +96,7 @@ W.set(b,e={id,S});return S},
     for(const L of PINL)if(!this.has(k,n,LIMB[L])){const{a,b,u}=this.trk(c,n,LIMB[L],k.t),x=a.pin[n][L],y=b.pin[n][L],g=a.grab[n][L],h=b.grab[n][L];delete P[L];delete H[L];delete Y[L];const l0=lieOf(a,n,L),l1=lieOf(b,n,L);if(l0&&l1)Y[L]={k:V.lerp(l0.k,l1.k,u),f:V.lerp(l0.f,l1.f,u),h:V.lerp(l0.h,l1.h,u)};if(x&&y)P[L]={p:V.lerp(x.p,y.p,u),q:Q.slerp(x.q,y.q,u)};if(g&&h&&g.b===h.b)H[L]={b:g.b,o:V.lerp(g.o,h.o,u),q:Q.slerp(g.q,h.q,u)}}q[n]=[S,P,H,Y]});o.push([k,q])}
   for(const[k,q]of o)for(const n of N){let Y;[k[n],k.pin[n],k.grab[n],Y]=rnd4(q[n]);if(k.lie||Object.keys(Y).length)(k.lie||(k.lie={A:{},D:{}}))[n]=Y}for(const k of K)if(k.f&&(k===K[0]||k===K[K.length-1]||!k.f.A.length&&!k.f.D.length))delete k.f},
  // the motion through a row of partial keys, worked out like span: from one full key to the next, in one go, so nothing stops along the way
- run(c,lo,hi,R){const W=this.rn||(this.rn=new WeakMap()),K=c.keys.slice(lo,hi+1),Z=K[K.length-1],id=JSON.stringify([K.map(k=>[k.t,k.e,k.f,k.A,k.D,k.pin,k.grab,k.lie]),R[0].s,R[1].s,R[0].heel]);let e=W.get(Z);if(e&&e.id===id)return e;
+ run(c,lo,hi,R){const W=this.rn||(this.rn=new WeakMap()),K=c.keys.slice(lo,hi+1),Z=K[K.length-1],id=JSON.stringify([K.map(k=>[k.t,k.e,k.f,k.A,k.D,k.pin,k.grab,k.lie,k.kc]),R[0].s,R[1].s,R[0].heel]);let e=W.get(Z);if(e&&e.id===id)return e;
   const c2={s:c.s,hl:c.hl,keys:K},N=['A','D'],pose=t=>{this.base(c2,t,R);this.stick(c2,t,R)},T=[],sg=[],tot=Z.t-K[0].t,dens=Math.min(30,72/Math.max(.1,tot));for(let i=0;i<K.length-1;i++){const n=clamp(Math.round((K[i+1].t-K[i].t)*dens),4,16);for(let q=0;q<n;q++){T.push(lerp(K[i].t,K[i+1].t,q/n));sg.push([i,q/n])}}T.push(Z.t);sg.push([K.length-2,1]);const M=T.length-1;
   // what each key allows: how deep parts may press in, and how low they may go. A passing part goes by the full keys at either end
   const lm=(x,y,u)=>{const m=new Map();for(const w of[x,y])for(const g of w.keys())m.set(g,lerp(x.get(g)||0,y.get(g)||0,u));return m},ys=()=>R.map(r=>r.w.slice(0,17).map(v=>v[1])),A=[];for(const k of[K[0],Z]){pose(k.t);A.push([Solid.depth(R),ys()])}
@@ -123,7 +123,8 @@ W.set(b,e={id,S});return S},
  stick(c,t,R){const K=c.keys;let i=0;while(i<K.length-1&&t>=K[i+1].t)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],u=a===b?0:EASES[b.e||0][1](clamp((t-a.t)/(b.t-a.t),0,1)),N=['A','D'];
   const part=a.f||b.f,a0=a,b0=b,u0=u;N.forEach((n,j)=>{const r=R[j],o=R[1-j];for(const L of PINL){const{a,b,u}=part?this.trk(c,n,LIMB[L],t):{a:a0,b:b0,u:u0},x=a.grab[n][L],y=b.grab[n][L];if(!x&&!y)continue;const c1=LIMB[L][2];let g,w;
    if(x&&y&&x.b===y.b){g=grabAt({b:x.b,o:V.lerp(x.o,y.o,u),q:Q.slerp(x.q,y.q,u)},o);w=1}else if(x&&y){const g0=grabAt(x,o),g1=grabAt(y,o);g={p:V.lerp(g0.p,g1.p,u),q:Q.slerp(g0.q,g1.q,u)};w=1}else{g=grabAt(x||y,o);w=x?1-u:u}
-   if(w>.001)FK.ik(r,L,V.lerp(r.w[c1],g.p,w),Q.slerp(r.q[c1],g.q,w))}})},
+   if(w>.001)FK.ik(r,L,V.lerp(r.w[c1],g.p,w),Q.slerp(r.q[c1],g.q,w))}
+   if(a0.kc&&b0.kc&&a0.kc[n]&&b0.kc[n]&&!['ll','rl'].some(L=>a0.pin[n][L]||b0.pin[n][L]||a0.grab[n][L]||b0.grab[n][L]))Ankles.keep(r,V.lerp(a0.kc[n],b0.kc[n],u0))})},
  // time inside a hold: a gentle rock back towards the pose before it
  sway(c,k,time){const i=c.keys.indexOf(k);if(!k.w||i<1)return k.t;return k.t-(k.t-c.keys[i-1].t)*[0,.10,.22][k.w]*(.5-.5*Math.cos(time*1.9))}};
 /* ---- in a match ---- */
@@ -166,8 +167,8 @@ Object.assign(Match.prototype,{
  // replaces the normal animator while a custom move runs
  animate(dt){const c=this.cm;if(!c){const b=this.bl;if(b&&(b.t+=dt)>=b.d)this.bl=null;/* into a hold from an unusual position: every joint turns the short way round */const l=this.bl;animatePair(this.tF().a,this.bF().a,dt,this.time,l&&(()=>{const R=l.s.map(([a,s])=>{const S=FK.grab(a.rig),W=FK.mix({...s,h:S.h},S,smooth(l.t/l.d));FK.put(a.rig,W);return a.rig});Solid.floor(R)}));return}
   const A=this.f[c.i].a,D=this.f[1-c.i].a,R=[A.rig,D.rig],go=c.to-c.t,m=c.c,hit=m.type==='hit',t0=c.t;let at;c.b=Math.min(1,c.b+dt/c.bd);
-  if(Math.abs(go)>1e-6||!c.s){c.t+=Math.abs(go)<=dt?go:Math.sign(go)*dt;if(Math.abs(c.to-c.t)<1e-6)c.t=c.to;if(c.t>t0)for(const k of Clip.hits(m,t0,c.t))this.cmHit(k.x,hit?m.dmg||1:4,hit?m.keys.filter(k=>k.x).length:1);if(c.last&&c.t>=c.to){c.last=null;this.cmHit(m.part,m.dmg||1,1)}Clip.at(m,at=c.t,R)}
-  else{const h0=c.h,s=c.s;c.h+=dt;if(s.e){const a=h0%s.T,b=a+dt;for(const k of Clip.hits(m,s.S+a,Math.min(s.S+b,s.E)))this.cmHit(k.x,1.2,1)}at=Clip.hold(m,s,c.h,R)}
+  if(Math.abs(go)>1e-6||!c.s){c.t+=Math.abs(go)<=dt?go:Math.sign(go)*dt;if(Math.abs(c.to-c.t)<1e-6)c.t=c.to;if(c.t>t0)FX.cross(m,c.f0===undefined?t0-1e-3:t0,c.t,[A,D]);c.f0=1;if(c.t>t0)for(const k of Clip.hits(m,t0,c.t))this.cmHit(k.x,hit?m.dmg||1:4,hit?m.keys.filter(k=>k.x).length:1);if(c.last&&c.t>=c.to){c.last=null;this.cmHit(m.part,m.dmg||1,1)}Clip.at(m,at=c.t,R)}
+  else{const h0=c.h,s=c.s;c.h+=dt;if(s.e){const a=h0%s.T,b=a+dt;FX.cross(m,s.S+a,Math.min(s.S+b,s.E),[A,D]);for(const k of Clip.hits(m,s.S+a,Math.min(s.S+b,s.E)))this.cmHit(k.x,1.2,1)}at=Clip.hold(m,s,c.h,R)}
   Live.step(m,at,R,c.lv||(c.lv=Live.fresh()),c.s&&c.s.k.sg,dt);
   // near the ropes the pair is eased back inside the ring
   const mid=V.add(this.po,Q.rot(Q.axis([0,1,0],this.yaw),V.lerp(R[0].w[0],R[1].w[0],.5))),x=[mid[0]-clamp(mid[0],-1.95,1.95),0,mid[2]-clamp(mid[2],-1.95,1.95)];if(x[0]||x[2]){this.po=V.mad(this.po,x,-Math.min(1,dt*4));A.o=D.o=this.po}
@@ -175,4 +176,5 @@ Object.assign(Match.prototype,{
   [A,D].forEach((f,j)=>{FK.place(f.rig,this.po,this.yaw);const br=Math.sin(this.time*(2.2+f.sweat*2)+j*2),n=(x,y)=>Math.sin(this.time*x+y)*f.shake,S=FK.grab(f.rig);S.r[2]=Q.mul(S.r[2],Q.axis([1,0,0],(br*1.1+n(11,j)*1.6)*D2R));S.r[4]=Q.mul(S.r[4],Q.mul(Q.axis([1,0,0],n(10,4+j)*3*D2R),Q.axis([0,0,1],n(9,5+j)*3*D2R)));
    FK.put(f.rig,c.b<1?FK.mix(c.snap[j],S,smooth(c.b)):S)});if(c.b<1)Solid.floor(R);
   if(c.b>=1)['A','D'].forEach((n,j)=>{for(const l of PINL){const k=Clip.trk(m,n,LIMB[l],at+1e-6),u=k.u,a=k.a.grab[n][l],b=k.b.grab[n][l];if(a&&b&&b.b===a.b){const g=grabAt({b:a.b,o:V.lerp(a.o,b.o,u),q:Q.slerp(a.q,b.q,u)},R[1-j]);FK.ik(R[j],l,g.p,g.q)}}});
-  c.now=[FK.grab(R[0]),FK.grab(R[1])];finishPair(A,D,dt,this.time,L[i].dr||1,L[i].tk||0)}});
+  [A,D].forEach((f,j)=>{const v=faceAt(m,'AD'[j],at);if(v)f.mood=[v,1]});
+  c.now=[FK.grab(R[0]),FK.grab(R[1])];finishPair(A,D,dt,this.time,L[i].dr||1,L[i].tk||0);if(c.pi===undefined)c.pi=Props.ids(m);Props.move=c.pi.length?{m,ids:c.pi,t:at,o:this.po,y:this.yaw,sw:c.i===1}:null}});

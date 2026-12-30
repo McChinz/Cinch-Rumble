@@ -127,3 +127,12 @@ const Ankles={
    for(let n=0,h=[9,10,.06,17];n<5;n++,h=h.map(v=>v*.55)){if(B&&b.e>B.e+(n?5:14))break;for(let i=0;i<5;i++)for(const q of[-1,1]){const p=[...b.p];p[i]+=q*h[Math.min(i,3)];p[2]=clamp(p[2],.4,.985);p[3]=clamp(p[3],-15,95);p[4]=clamp(p[4],-15,95);add(at(p,[[p[3]],[p[4]]]))}}
    if(!B||b.e<B.e)B=b}
   const S={p:S0.p,r:[...S0.r],h:S0.h};[B.x,B.y].forEach((z,i)=>J[i].forEach((j,n)=>S.r[j]=z.q[n]));FK.put(r,S);let deep=0;const C=Solid.caps(r).filter(c=>c.l&&c.l[1]==='l');for(const x of C)for(const y of E)deep=Math.max(deep,-Solid.gap(x,y));return{S,deep,round:near?wrap(B.x,B.y):0,e:B.e,p:B.p}}};
+
+// are the ankles of this body crossed? Close together, and not just two feet standing side by side
+Ankles.on=r=>{const a=r.w[13],b=r.w[16],d=V.dist(a,b);if(d>.17*r.s)return false;const flat=[13,16].every(j=>r.w[j][1]<.20*r.s&&Q.rot(r.q[j],[0,1,0])[1]>.85),X=Q.rot(r.q[0],[1,0,0]);return!(flat&&V.dot(V.sub(a,b),X)>.045*r.s)};
+// where the right ankle is from the left one, seen from the hips
+Ankles.rel=r=>V.mul(Q.rot(Q.conj(r.q[0]),V.sub(r.w[16],r.w[13])),1/r.s);
+// puts both ankles back together. lead = the leg that decides where they go; without one they meet halfway
+Ankles.keep=(r,rel,lead,B)=>{const R=V.mul(Q.rot(r.q[0],rel),r.s),len=L=>{const z=r.rest[L];return(z.l1+z.l2)*r.s*.996};let M=lead==='ll'?V.mad(r.w[13],R,.5):lead==='rl'?V.mad(r.w[16],R,-.5):V.lerp(r.w[13],r.w[16],.5);M[1]=Math.max(M[1],.055+Math.abs(R[1])/2);
+ for(let z=0;z<6;z++)for(const[L,k]of[['ll',-.5],['rl',.5]]){const H=r.w[LIMB[L][0]],v=V.sub(V.mad(M,R,k),H),D=V.len(v),m=len(L);if(D>m)M=V.mad(M,v,-(D-m)/D)}
+ for(const[L,k]of[['ll',-.5],['rl',.5]]){const t=V.mad(M,R,k);if(V.dist(t,r.w[LIMB[L][2]])<1e-4)continue;if(B)Human.ik(r,L,t,null,B);else FK.ik(r,L,t,null)}};
