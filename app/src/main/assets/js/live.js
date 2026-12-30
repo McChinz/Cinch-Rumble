@@ -61,7 +61,7 @@ const Live={
   let any=false;for(const j of[0,1])for(const L of PINL){if(j===1&&(st.fw[L]||0)>.004){delete st.lp.D[L];continue}const M=st.lp[N[j]];if(tie[j][L].lie){any=true;Limp.swing(R[j],R[1-j],L,M,dt)}else delete M[L]}
   // grips last, on both sides, because what they hold may have moved
   if(any||fy||this.sum(st)>=.006)for(let z=0;z<2;z++)for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw<.004||j===1&&(st.fw[L]||0)>.004)continue;const c1=LIMB[L][2],b=y.gb;this.ik(R[j],L,V.lerp(R[j].w[c1],carry(1-j,b,B[j].w[c1]),y.gw),Q.slerp(R[j].q[c1],Q.mul(turned(1-j,b),B[j].q[c1]),y.gw))}
-  if(fy)Fight.hand(R,st,tie,G,B,dt,false);R[1].fade=st.fd;
+  R[0].pull=null;if(fy)Fight.hand(R,st,tie,G,B,dt,false);R[1].fade=st.fd;
   this.tense(R,st,g);
   // grips that come up short calm things down until arms and legs can reach again
   let er=0;for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw>.97&&!(j===1&&(st.fw[L]||0)>.004)){const c1=LIMB[L][2];er=Math.max(er,V.dist(R[j].w[c1],carry(1-j,y.gb,B[j].w[c1])))}}st.lim=clamp((st.lim===undefined?1:st.lim)*(er>.014?Math.exp(-dt*5*Math.min(3,er/.014)):1)+(er<.009?dt*.22:0),.12,1);
