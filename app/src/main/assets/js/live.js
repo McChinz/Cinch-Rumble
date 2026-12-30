@@ -47,6 +47,7 @@ const Live={
   const N=['A','D'],tie=N.map(n=>Object.fromEntries(PINL.map(L=>[L,this.tie(c,n,L,t)]))),B=R.map(r=>({w:r.w.slice(0,17).map(v=>[...v]),q:r.q.slice(0,17),S:FK.grab(r)})),
    turned=(j,b)=>Q.mul(R[j].q[b],Q.conj(B[j].q[b])),carry=(j,b,p)=>V.add(R[j].w[b],Q.rot(turned(j,b),V.sub(p,B[j].w[b])));
   if(st.s[0]+st.s[1]+st.p[0]+st.p[1]>=.006)this.move(R,st,G,dt,u,{B,tie,turned,carry});
+  if(st.s[0]+st.s[1]+st.p[0]+st.p[1]>=.006)for(const j of[0,1])this.cross(R[j],B[j],tie[j],turned(j,0));
   let any=false;for(const j of[0,1])for(const L of PINL){const M=st.lp[N[j]];if(tie[j][L].lie){any=true;Limp.swing(R[j],R[1-j],L,M,dt)}else delete M[L]}
   // grips last, on both sides, because what they hold may have moved
   if(any||st.s[0]+st.s[1]+st.p[0]+st.p[1]>=.006)for(let z=0;z<2;z++)for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(!y.grab)continue;const c1=LIMB[L][2],b=y.grab.b;this.ik(R[j],L,carry(1-j,b,B[j].w[c1]),Q.mul(turned(1-j,b),B[j].q[c1]))}
@@ -86,9 +87,43 @@ const Live={
   for(const j of[0,1]){if(st.p[j]<.004)continue;const r=R[j],s=r.s;for(const L of PINL){const k=st.p[j]*st.pl[L];if(k<.004)continue;const[a,b,c1]=LIMB[L],y=tie[j][L],f=PINL.indexOf(L)*1.7+j,q=(w,p)=>Math.sin(st.T*w+p+f);let d=9,dir=null;const C2=Solid.caps(r).filter(x=>x.l===L);for(const x of C2)for(const z of C[1-j]){const e=Solid.gap(x,z);if(e<d){d=e;const v=V.sub(V.lerp(z.p,z.q,Solid.T),V.lerp(x.p,x.q,Solid.S)),l=V.len(v);dir=l>1e-4?V.mul(v,1/l):null}}
     {const id=j+L,g0=V.mul(dir||[0,0,0],touch(d,.12)),pv=st.dr[id];dir=st.dr[id]=pv?V.lerp(pv,g0,clamp(dt*7,0,1)):g0}
     const lm=st.lim===undefined?1:st.lim,tg=k*st.pm.tight*(.30+.95*pulse(j)),tr=k*st.pm.shake,mv=k*st.pm.move*lm,sh=V.mul([q(66,0)+.5*q(91,1),q(73,2)+.5*q(83,4),q(61,3)+.5*q(97,5)],.0042*tr*s),m=V.mul([this.n(st.pp,1.1,f),this.n(st.pp,1.3,f+2)*.7,this.n(st.pp,.95,f+4)],.052*mv*s),pull=dir?V.mul(dir,.034*tg*s):[0,0,0],knee=V.add(r.w[b],V.add(V.mul(sh,1.25),V.add(V.mul(m,.7),pull)));
-    if(y.lie)continue;const hold=y.pin||y.grab,e=hold?[...r.w[c1]]:V.add(r.w[c1],V.add(sh,V.add(m,V.mul(pull,.9))));if(!hold)e[1]=Math.max(e[1],Math.min(B[j].w[c1][1],L[1]==='l'?.07:.035));this.ik(r,L,e,hold?r.q[c1]:null,V.sub(knee,r.w[b]))}}},
+    if(y.lie)continue;/* legs squeeze by stretching out: the straighter a leg already is, the more it locks out, and both legs tremble with the same strain */
+    if(L[1]==='l'&&!y.pin&&!y.grab){const R0=r.rest[L],H=r.w[a],v=V.sub(r.w[c1],H),D=V.len(v),F=(R0.l1+R0.l2)*s,w=smooth((D/F-.70)/.16)*smooth((B[j].w[c1][1]-.085)/.05),to=D+(F*.996-D)*clamp(tg*1.5,0,1)*w,fl=V.mul(sh,.55),e=V.add(V.add(V.mad(H,v,to/D),fl),V.mul(m,.55)),kn=V.mad(r.w[b],V.sub(r.w[b],V.lerp(H,r.w[c1],.5)),-.5*clamp(tg*1.2,0,1)*w);e[1]=Math.max(e[1],Math.min(B[j].w[c1][1],.07));
+     this.ik(r,L,e,null,V.add(V.mul(sh,1.1),V.add(V.mul(pull,1-.6*w),V.sub(kn,r.w[b]))));/* the foot points as the calf tightens, and trembles a little */r.q[c1]=Q.mul(r.q[c1],ax([1,0,0],(9*tg+1.6*tr*q(77,1))*.8));continue}
+    const hold=y.pin||y.grab,e=hold?[...r.w[c1]]:V.add(r.w[c1],V.add(sh,V.add(m,V.mul(pull,.9))));if(!hold)e[1]=Math.max(e[1],Math.min(B[j].w[c1][1],L[1]==='l'?.07:.035));this.ik(r,L,e,hold?r.q[c1]:null,V.sub(knee,r.w[b]))}}},
+ // crossed ankles stay hooked together: whatever the legs did, the two feet keep their places against each other
+ cross(r,b,tie,T){const a=13,c=16,s=r.s,gap=V.dist(b.w[a],b.w[c]);if(gap>.24*s||['ll','rl'].some(L=>tie[L].pin||tie[L].lie||tie[L].grab)||V.dist(b.w[12],b.w[15])<gap*.6&&gap>.17*s||b.w[a][1]<.10&&b.w[c][1]<.10)return;const len=L=>{const R=r.rest[L];return(R.l1+R.l2)*s*.997},rel=Q.rot(T,V.sub(b.w[c],b.w[a]));let M=V.lerp(r.w[a],r.w[c],.5);
+  for(let z=0;z<4;z++)for(const[L,k]of[['ll',-.5],['rl',.5]]){const H=r.w[LIMB[L][0]],v=V.sub(V.mad(M,rel,k),H),D=V.len(v),m=len(L);if(D>m)M=V.mad(M,v,-(D-m)/D)}
+  // the feet turn as one with the pair, so the hooked shoes don't grind through each other
+  const f=[a,c].map(i=>Q.mul(r.q[i],Q.conj(b.q[i]))),d=Q.slerp(f[0],f[1],.5);this.ik(r,'ll',V.mad(M,rel,-.5),Q.slerp(Q.mul(d,b.q[a]),r.q[a],.35));this.ik(r,'rl',V.mad(M,rel,.5),Q.slerp(Q.mul(d,b.q[c]),r.q[c],.35))},
  // puts a changed body down properly: nothing through the mat, anchored limbs back on their spot, resting ones still resting
  keep(r,S,b,tie,tg){FK.put(r,S);let up=0;for(const i of[0,1,2,3,4,5,8,11,14])up=Math.max(up,Math.min(b.w[i][1],.115*r.s)-r.w[i][1]);if(up>0)S.p=V.add(S.p,[0,up,0]);
   for(let z=0;z<3;z++){FK.put(r,S);let far=false;for(const L of PINL){if(!tie[L].pin&&!(tg&&tie[L].grab))continue;const R=r.rest[L],[a,,c]=LIMB[L],d=V.sub(tie[L].pin?b.w[c]:tg(L),r.w[a]),D=V.len(d),m=(R.l1+R.l2)*r.s*.992;if(D>m){S.p=V.add(S.p,V.mul(d,(D-m)/D));far=true}}if(!far)break}
   FK.put(r,S);for(const L of PINL){const y=tie[L],c=LIMB[L][2];if(y.pin)this.ik(r,L,b.w[c],b.q[c]);else if(y.lie)continue;else if(!y.grab&&b.w[c][1]<.13){/* a hand or foot that happens to rest on the mat scrapes along a little */const t=V.lerp(b.w[c],r.w[c],.22);t[1]=Math.max(b.w[c][1],Math.min(r.w[c][1],b.w[c][1]+.02));this.ik(r,L,t,null)}}}
 };
+/* Cross ankles: a one-time shortcut in the move editor. The hips and the rest of the body stay where they are. It tries places where the feet could meet, bends the knees the way
+   hips and knees allow, and keeps the pose that goes round the other wrestler with the least pressing into them, into the mat or into herself. top = the leg that goes over */
+const Ankles={
+ seg:(p,q,a,b,c)=>{const d=V.sub(q,p),e1=V.sub(b,a),e2=V.sub(c,a),h=V.cross(d,e2),k=V.dot(e1,h);if(Math.abs(k)<1e-9)return false;const s=V.sub(p,a),u=V.dot(s,h)/k;if(u<0||u>1)return false;const g=V.cross(s,e1),v=V.dot(d,g)/k;if(v<0||u+v>1)return false;const t=V.dot(e2,g)/k;return t>=0&&t<=1},
+ solve(r,o,top){const s=r.s,LL=['ll','rl'],J=LL.map(L=>LIMB[L]),S0=FK.grab(r),q0=r.q[0],X=Q.rot(q0,[1,0,0]),Y=Q.rot(q0,[0,1,0]),Z=Q.rot(q0,[0,0,1]),H=J.map(j=>[...r.w[j[0]]]),hc=V.lerp(H[0],H[1],.5),w0=J.map(j=>j.map(i=>[...r.w[i]])),F=(r.rest.ll.l1+r.rest.ll.l2)*s,
+   E=Solid.caps(o),own=Solid.caps(r),body=own.filter(c=>!c.l),wt={p:1,w:1.2,r:.95,n:.9,h:.6,u:.22,f:.12,e:0},gate=E.map(c=>Math.min(...own.filter(x=>x.k==='p'||x.l&&x.l[1]==='l'&&x.n<2).map(x=>Solid.gap(x,c)))),near=E.some((c,i)=>!c.l&&gate[i]<.09||c.l&&c.l[1]==='l'&&gate[i]<.03),
+   stand=!near&&hc[1]>.55*s,foot=.075+(r.heel>.03?.03:0);
+  const pen=(x,y,a)=>{const g=-Solid.gap(x,y)-a;return g>0?g*g*900+g*6:0};
+  // one leg with the ankle at t and the knee turned out by g degrees: [cost, knee, ankle, capsules, joint rotations]
+  const leg=(i,t,g)=>{const[a,b,c]=J[i],L=LL[i],sx=i?-1:1,d=V.norm(V.sub(t,H[i]));let N=V.cross(d,X);N=V.len(N)<.05?Z:V.norm(N);let O=V.mul(X,sx);O=V.norm(V.mad(O,d,-V.dot(O,d)));const P=V.add(V.mul(N,Math.cos(g*D2R)),V.mul(O,Math.sin(g*D2R)));
+   FK.put(r,S0);FK.ik(r,L,t,null,P);r.q[c]=Q.mul(r.q[b],Q.axis([1,0,0],(r.point+8)*D2R));const S=FK.grab(r),x=Human.read(a,S.r[a]),bd=Human.bend(r,S,L).a;let e=Math.pow(V.dist(r.w[c],t)*30,2);e+=Math.max(0,x.k-.92)*14+Math.max(0,Math.abs(x.t)-45)*.12+x.k*.22+Math.abs(x.t)*.004+Math.max(0,bd-2.35)*9+Math.max(0,.12-bd)*2;
+   const C=Solid.caps(r).filter(c=>c.l===L);for(const z of C){for(const y of E)e+=pen(z,y,z.n===0?.020:.012);for(const y of body)if(z.n>0||y.k==='w'||y.k==='r')e+=pen(z,y,.02);const lo=Math.min(z.p[1]-z.a,z.q[1]-z.b)+(z.n===2?-.02:0);if(lo<0)e+=lo*lo*900-lo*8}
+   if(stand)e+=Math.pow((r.w[c][1]-Math.min(w0[0][2][1],w0[1][2][1]))*28,2);
+   if(r.w[c][1]<foot*s)e+=(foot*s-r.w[c][1])*30;
+   e+=(V.dist(r.w[b],w0[i][1])+V.dist(r.w[c],w0[i][2]))*(stand?1.2:.35);return{e,k:[...r.w[b]],f:[...r.w[c]],C,q:[a,b,c].map(j=>S.r[j]),g}};
+  // how much of the other body the closed loop of the legs goes round
+  const wrap=(A,D)=>{const R=[H[0],A.k,A.f,D.f,D.k,H[1]],m=V.mul(R.reduce((x,y)=>V.add(x,y),[0,0,0]),1/6);let v=0;E.forEach((c,i)=>{if(gate[i]>.12&&c.l)return;const d=V.sub(c.q,c.p),l=V.len(d)||1,u=V.mul(d,.05/l);for(let n=0;n<6;n++)if(this.seg(V.sub(c.p,u),V.add(c.q,u),R[n],R[(n+1)%6],m)){v=Math.max(v,wt[c.k]*(c.l&&c.l[1]==='a'?.2:1));break}});return v};
+  const tp=top==='ll'?0:1,had=near?wrap({k:w0[0][1],f:w0[0][2]},{k:w0[1][1],f:w0[1][2]}):0;
+  // p = [how far the hips fold, sideways, reach, left knee out, right knee out]
+  const at=(p,gs)=>{const f=p[0]*D2R,l=p[1]*D2R,d=V.norm(V.add(V.mul(V.add(V.mul(Y,-Math.cos(f)),V.mul(Z,Math.sin(f))),Math.cos(l)),V.mul(X,Math.sin(l)))),M=V.mad(hc,d,p[2]*F);let U=V.norm(V.cross(d,X));/* the leg on top lies on the upper side */if(Math.abs(U[1])>.25?U[1]<0:false)U=V.mul(U,-1);
+   const T=[0,1].map(i=>V.add(M,V.add(V.mul(U,(i===tp?1:-1)*.040*s),V.mul(X,(i?1:-1)*.030*s)))),A=gs.map((G,i)=>G.map(g=>leg(i,T[i],g)));let b=null;for(const x of A[0])for(const y of A[1]){let e=x.e+y.e;if(b&&e-8.5>b.e)continue;for(const u of x.C)for(const v of y.C)e+=pen(u,v,u.n+v.n>2?.022:.010);if(near){const v=wrap(x,y);e-=7*v;if(v<had-.4)e+=12}if(!b||e<b.e)b={e,x,y,p:[...p.slice(0,3),x.g,y.g]}}return b};
+  // the best start for each fold of the hips is refined on its own, so a good way round isn't lost to one that only looked better at first
+  let B=null;for(const f of stand?[-6,0,8]:[-15,0,15,32,50,68,86,104,120]){let b=null;const add=v=>{if(v&&(!b||v.e<b.e))b=v};for(const l of stand?[0]:[-20,0,20])for(const d of stand?[.86,.92,.97]:[.52,.66,.78,.88,.97])add(at([f,l,d],[[0,35,70],[0,35,70]]));
+   for(let n=0,h=[9,10,.06,17];n<5;n++,h=h.map(v=>v*.55)){if(B&&b.e>B.e+(n?5:14))break;for(let i=0;i<5;i++)for(const q of[-1,1]){const p=[...b.p];p[i]+=q*h[Math.min(i,3)];p[2]=clamp(p[2],.4,.985);p[3]=clamp(p[3],-15,95);p[4]=clamp(p[4],-15,95);add(at(p,[[p[3]],[p[4]]]))}}
+   if(!B||b.e<B.e)B=b}
+  const S={p:S0.p,r:[...S0.r],h:S0.h};[B.x,B.y].forEach((z,i)=>J[i].forEach((j,n)=>S.r[j]=z.q[n]));FK.put(r,S);let deep=0;const C=Solid.caps(r).filter(c=>c.l&&c.l[1]==='l');for(const x of C)for(const y of E)deep=Math.max(deep,-Solid.gap(x,y));return{S,deep,round:near?wrap(B.x,B.y):0,e:B.e,p:B.p}}};
