@@ -32,13 +32,36 @@ class Rig{
    q[25+i]=q[c];w[25+i]=w[c]}
   else{let r=Q.mul(q[b],Q.axis([1,0,0],this.point*D2R));if(flat>0){let f=Q.rot(q[b],[0,0,1]);f=V.norm([f[0],0,f[2]]);r=Q.slerp(r,Q.look([0,1,0],f),flat)}q[c]=r}}
  // long hair: a two-link chain with gravity that slides over the head, neck, back and mat
- tail(dt){const s=this.s*this.hs,J=this.J,o=V.add(this.w[4],Q.rot(this.q[4],V.mul(V.sub(J[17],J[4]),s))),L=[V.dist(J[17],J[18])*s,.17*s],dn=Q.rot(this.q[4],[0,-1,0]),bk=Q.rot(this.q[4],[0,0,-1]),h=clamp(dt,0,.04);
+ tail(dt){this.bobOn=!!(this.look&&bobOf(this.look));if(this.bobOn)this.bob(dt);const s=this.s*this.hs,J=this.J,o=V.add(this.w[4],Q.rot(this.q[4],V.mul(V.sub(J[17],J[4]),s))),L=[V.dist(J[17],J[18])*s,.17*s],dn=Q.rot(this.q[4],[0,-1,0]),bk=Q.rot(this.q[4],[0,0,-1]),h=clamp(dt,0,.04);
   let T=this.tp;if(!T||V.dist(T[0],o)>.7){T=this.tp=[V.mad(o,dn,L[0]),V.mad(o,dn,L[0]+L[1])];this.tv=[[0,0,0],[0,0,0]]}
   const back=Q.rot(this.q[2],[0,0,-1]),sp=[[this.pt(4,[0,.1,-.005]),.09*s],[this.w[3],.055*s],[V.lerp(this.w[2],this.w[3],.8),.09*s],[V.lerp(this.w[2],this.w[3],.45),.122*s],[V.lerp(this.w[2],this.w[3],.1),.118*s],[this.w[5],.075*s],[this.w[8],.075*s]];
   const N=T.map((p,i)=>V.mad(p,V.mul(V.add(this.tv[i],[0,-9.8*h,0]),Math.exp(-4.6*h)),h));
   for(let k=0;k<4;k++){N[0]=V.mad(o,V.norm(V.sub(N[0],o)),L[0]);N[1]=V.mad(N[0],V.norm(V.sub(N[1],N[0])),L[1]);for(let i=0;i<2;i++){for(const[c,r]of sp){const d=V.sub(N[i],c),l=V.len(d);if(l<r)N[i]=V.mad(c,V.norm(V.mad(d,i?back:bk,.03)),r)}N[i][1]=Math.max(N[i][1],.035)}}
   if(h>.004)this.tv=N.map((p,i)=>V.mul(V.sub(p,T[i]),1/h).map(x=>clamp(x,-3,3)));this.tp=N;{const a=this.tv,q=this.hv||(this.hv=[0,0,0,0]),u=clamp(h*14,0,1);for(let i=0;i<3;i++)q[i]=lerp(q[i],clamp((a[0][i]*.35+a[1][i]*.65)*.030,-.055,.055),u);q[3]=.0045+Math.hypot(q[0],q[1],q[2])*.22}
   const f=Q.rot(this.q[4],[0,0,1]),al=Q.rot(this.q[4],[0,1,0]),ori=d=>{const y=V.mul(V.norm(d),-1);return Q.look(y,Math.abs(V.dot(y,f))>.95?al:f)};this.w[17]=o;this.q[17]=ori(V.sub(N[0],o));this.w[18]=N[0];this.q[18]=ori(V.sub(N[1],N[0]))}
+ /* A bob: 16 strands round the head, each fixed at the temple line, with a point halfway and one at the tips. They hang by gravity, spring back to the cut, trail a little when the
+    head turns, and slide over the face, neck, shoulders, the other wrestler and the mat. The shader moves every hair by the strands nearest to it */
+ bob(dt){const NB=16,s=this.s*this.hs,q=this.q[4],o=this.w[4],J=this.J,j4=J[4],B=this.bb||(this.bb=(()=>{const R=[];for(let i=0;i<NB;i++){const a=i/NB*2*Math.PI,S=Math.sin(a),C=Math.cos(a);R.push([[S*.080,1.700,-.012+C*.098],[S*.088,1.622,-.014+C*.100],[S*.092,1.545,-.016+C*.102]].map(p=>V.sub(p,j4)))}
+   return{R,off:new Float32Array(NB*6),p:null,v:null,o:null,ok:null}})()),W=B.R.map(r=>r.map(p=>V.add(o,Q.rot(q,V.mul(p,s))))),h0=clamp(dt,0,.04);
+  // head and neck as balls that move with the head, and the body below
+  const hd=[[0,1.722,-.010,.079],[0,1.700,.012,.076],[0,1.664,.022,.062],[0,1.640,.040,.046]].map(([x,y,z,r])=>[V.add(o,Q.rot(q,V.mul(V.sub([x,y,z],j4),s))),r*s]),w=this.w,bd=[[V.lerp(w[3],w[4],.75),.050*s],[V.lerp(w[3],w[4],.25),.052*s],[w[3],.058*s],[V.lerp(w[2],w[3],.75),.080*s],[V.lerp(w[2],w[5],.72),.074*s],[V.lerp(w[2],w[8],.72),.074*s],[V.lerp(w[2],w[5],.95),.070*s],[V.lerp(w[2],w[8],.95),.070*s]],sp=[...hd,...bd];
+  if(!B.ok){/* what already touches when she just stands there is allowed */const z=(a,b,u)=>V.lerp(J[a],J[b],u),n=[[0,1.722,-.010],[0,1.700,.012],[0,1.664,.022],[0,1.640,.040],z(3,4,.75),z(3,4,.25),J[3],z(2,3,.75),z(2,5,.72),z(2,8,.72),z(2,5,.95),z(2,8,.95)];B.ok=B.R.map(r=>r.map(p=>n.map(c=>V.dist(V.add(p,j4),c)*s-.004)))}
+  if(!B.p||V.dist(B.o,o)>.5){B.p=W.map(r=>[[...r[1]],[...r[2]]]);B.v=W.map(()=>[[0,0,0],[0,0,0]]);B.w=W}B.o=[...o];
+  const foe=(this.foe||[]).filter(c=>{const u=V.sub(c.q,c.p),t=clamp(V.dot(V.sub(o,c.p),u)/(V.dot(u,u)||1e-9),0,1);return V.dist(o,V.mad(c.p,u,t))<.34+Math.max(c.a,c.b)}),L=.078*s,
+   // gravity only counts for how far the head is tipped, so standing up the cut hangs exactly as it was made
+   dh=Q.rot(q,[0,-1,0]),G=V.mul(V.sub([0,-1,0],dh),9.8),N=h0>0?Math.max(1,Math.ceil(h0/.0085)):0,h=N?h0/N:0;
+  for(let z=1;z<=N;z++){const u=z/N;for(let i=0;i<NB;i++){const r0=V.lerp(B.w[i][0],W[i][0],u);for(const k of[0,1]){const R=V.lerp(B.w[i][k+1],W[i][k+1],u),vr=V.mul(V.sub(W[i][k+1],B.w[i][k+1]),1/h0),p=B.p[i][k],v=B.v[i][k],K=k?150:420,c=k?13:24;for(let c0=0;c0<3;c0++)v[c0]+=(G[c0]+(R[c0]-p[c0])*K-(v[c0]-vr[c0])*c)*h;B.p[i][k]=V.mad(p,v,h)}
+     B.r0=B.r0||[];B.r0[i]=r0}
+   const old=B.p.map(r=>[[...r[0]],[...r[1]]]);
+   for(let it=0;it<3;it++){for(let i=0;i<NB;i++){const P=B.p[i],r0=B.r0[i];
+     // neighbours keep together, so the cut never opens like fingers
+     for(const k of[0,1]){const n=B.p[(i+1)%NB][k],d=V.sub(n,P[k]),l=V.len(d)||1e-6,g=V.dist(B.R[i][k+1],B.R[(i+1)%NB][k+1])*s,e=l>g*1.25?l-g*1.25:l<g*.55?l-g*.55:0;if(e){const m=e/l*.5;P[k]=V.mad(P[k],d,m);B.p[(i+1)%NB][k]=V.mad(n,d,-m)}}
+     P[0]=V.mad(r0,V.norm(V.sub(P[0],r0)),L);P[1]=V.mad(P[0],V.norm(V.sub(P[1],P[0])),L);
+     for(const k of[0,1]){let p=P[k];for(let c=0;c<sp.length;c++){const[C,R0]=sp[c],R=Math.min(R0+.012*s,B.ok[i][k+1][c]),d=V.sub(p,C),l=V.len(d);if(l<R&&l>1e-5)p=V.mad(C,d,R/l)}
+      for(const c of foe){const x=V.sub(c.q,c.p),t=clamp(V.dot(V.sub(p,c.p),x)/(V.dot(x,x)||1e-9),0,1),C=V.mad(c.p,x,t),R=lerp(c.a,c.b,t)+.006,d=V.sub(p,C),l=V.len(d);if(l<R&&l>1e-5)p=V.mad(C,d,R/l)}
+      if(p[1]<.014)p=[p[0],.014,p[2]];P[k]=p}}}
+   for(let i=0;i<NB;i++)for(const k of[0,1]){const d=V.sub(B.p[i][k],old[i][k]);B.v[i][k]=V.mad(B.v[i][k],d,.6/h).map(x=>clamp(x,-3.5,3.5))}}
+  B.w=W;for(let i=0;i<NB;i++)for(const k of[0,1])for(let c=0;c<3;c++)B.off[i*6+k*3+c]=B.p[i][k][c]-W[i][k+1][c]}
  // Feet and shoes rest on the mat instead of sinking into it. The toes point back until the toe box only presses in a little; if the ankle can't point any further, the
  // shin comes up by the rest. This only changes how a foot is drawn, never the pose, so saved moves stay as they are. A foot that stands flat is left alone.
  rest1(i){const[a,j]=i?[15,16]:[12,13],P=this.sole&&this.sole[i],s=this.s;this.fx=this.fx||[null,null];this.fx[i]=null;if(!P||!P.length)return;let qa=this.q[a],q0=this.q[j],wj=this.w[j];const p=[0,0,.020*s],K=this.w[a],
