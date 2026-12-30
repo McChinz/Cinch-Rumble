@@ -3,6 +3,7 @@
    s = how hard, w = who struggles ('D', 'A' or 'B' for both), sp = how fast
    p = pressure, pw = who applies it, ps = how fast, pa = how much each part does (la ra ll rl body head), p = the most of those, pm = kinds (shake, tight, move). Amounts run
    from 0 to 25. Older moves have pl, a list of parts that all share p.
+   br, mo = breathing and moving, as [Mila's, Dane's] amounts: the chest rises and falls, and the whole body keeps shifting a little, so no two passes over a key look the same.
    Nothing here is written back into the keys. Anchored limbs stay on their spot, attached ones keep their grip, and limp ones just fall and swing. */
 const SG0={s:0,w:'D',sp:12,p:0,pw:'A',ps:12,pl:['la','ra','ll','rl'],pm:['shake','tight']};
 const PPART=['la','ra','ll','rl','body','head'],PPN=['Left arm','Right arm','Left leg','Right leg','Core','Head'];
@@ -37,11 +38,12 @@ const Limp={
    v.vk=V.mul(V.sub(K,k0),air/h).map(lim);v.vf=V.mul(V.sub(F,f0),air/h).map(lim);/* rubbing on the mat or on someone takes the speed out */if(on[0])v.vk=V.mul(v.vk,Math.exp(-16*h));if(on[1])v.vf=V.mul(v.vf,Math.exp(-16*h));v.K=K;v.F=F}
   v.h=[...H];this.set(r,L,v.K,v.F)}};
 const layLimb=(r,o,L,ref,sc)=>Limp.rest(r,o,L,ref,sc);
+const aliveOf=g=>Math.max(0,...(g.br||[]),...(g.mo||[]));
 const Live={
- on:g=>!!g&&(g.s>0||g.p>0),
+ on:g=>!!g&&(g.s>0||g.p>0||aliveOf(g)>0),
  // slow wandering between -1 and 1 that never quite repeats
  n:(t,f,p)=>Math.sin(t*f+p)*.62+Math.sin(t*f*1.73+p*2.3)*.38,
- fresh:()=>({s:[0,0],p:[0,0],ph:3,pp:1,T:0,pl:{},pm:{},fp:null,fq:null,lp:{A:{},D:{}},wr:{},dr:{},tw:{},cx:[0,0]}),
+ fresh:()=>({s:[0,0],p:[0,0],ph:3,pp:1,T:0,pl:{},pm:{},br:[0,0],mo:[0,0],bp:[0,1.9],fp:null,fq:null,lp:{A:{},D:{}},wr:{},dr:{},tw:{},cx:[0,0]}),
  // what a limb is tied to at this moment
  tie(c,n,L,t){const{a,b}=Clip.trk(c,n,LIMB[L],t+1e-6),one=a===b||t<=a.t+1e-4,q=f=>{const x=f(a),y=one?x:f(b);return x&&y?x:null};return{pin:q(k=>k.pin[n][L]),lie:q(k=>lieOf(k,n,L)),grab:a.grab[n][L]||!one&&b.grab[n][L]||null}},
  // limb solve that starts from the pose the limb is in: the knee or elbow stays where it is and can be pushed a little. No push and no new place = no change at all
@@ -50,23 +52,33 @@ const Live={
     a limb that is let go starts to tremble gradually, and one that takes hold comes to rest */
  ease(st,tie,dt){for(const j of[0,1])for(const L of PINL){const y=tie[j][L],w=st.tw[j+L],v=[y.pin?1:0,y.grab?1:0,y.lie?1:0],o=st.tw[j+L]=w||{v,b:0};if(w){const u=clamp(dt*9,0,1);o.v=v.map((x,i)=>{const n=lerp(w.v[i],x,u);return Math.abs(n-x)<.004?x:n})}if(y.grab)o.b=y.grab.b;[y.pw,y.gw,y.lw]=o.v;y.gb=o.b;y.fr=1-Math.max(y.pw,y.gw);y.sw=y.fr*(1-y.lw)}},
  // moves both rigs on from the pose they are in. st = memory between frames, g = the settings of this stage (or nothing: it fades out)
- step(c,t,R,st,g,dt){const u=clamp(dt*3.2,0,1),G={...SG0,...(g||{})},live=this.on(g),S0=live?G.s/25:0,P0=live&&G.p>0?1:0;for(const j of[0,1]){const n='AD'[j];st.s[j]=lerp(st.s[j],G.w===n||G.w==='B'?S0:0,u);st.p[j]=lerp(st.p[j],G.pw===n||G.pw==='B'?P0:0,u)}
+ step(c,t,R,st,g,dt){const u=clamp(dt*3.2,0,1),G={...SG0,...(g||{})},live=this.on(g),S0=live?G.s/25:0,P0=live&&G.p>0?1:0;for(const j of[0,1]){const n='AD'[j];st.br[j]=lerp(st.br[j],live&&G.br?G.br[j]/25:0,u);st.mo[j]=lerp(st.mo[j],live&&G.mo?G.mo[j]/25:0,u);st.s[j]=lerp(st.s[j],G.w===n||G.w==='B'?S0:0,u);st.p[j]=lerp(st.p[j],G.pw===n||G.pw==='B'?P0:0,u)}
   const N=['A','D'],tie=N.map(n=>Object.fromEntries(PINL.map(L=>[L,this.tie(c,n,L,t)]))),B=R.map(r=>({w:r.w.slice(0,17).map(v=>[...v]),q:r.q.slice(0,17),S:FK.grab(r)})),
    turned=(j,b)=>Q.mul(R[j].q[b],Q.conj(B[j].q[b])),carry=(j,b,p)=>V.add(R[j].w[b],Q.rot(turned(j,b),V.sub(p,B[j].w[b])));this.ease(st,tie,dt);
-  if(st.s[0]+st.s[1]+st.p[0]+st.p[1]>=.006)this.move(R,st,G,dt,u,{B,tie,turned,carry});
-  if(st.s[0]+st.s[1]+st.p[0]+st.p[1]>=.006)for(const j of[0,1])this.cross(R[j],B[j],tie[j],turned(j,0),st,j,dt);else st.cx=[0,0];
+  if(this.sum(st)>=.006)this.move(R,st,G,dt,u,{B,tie,turned,carry});
+  if(this.sum(st)>=.006)for(const j of[0,1])this.cross(R[j],B[j],tie[j],turned(j,0),st,j,dt);else st.cx=[0,0];
   let any=false;for(const j of[0,1])for(const L of PINL){const M=st.lp[N[j]];if(tie[j][L].lie){any=true;Limp.swing(R[j],R[1-j],L,M,dt)}else delete M[L]}
   // grips last, on both sides, because what they hold may have moved
-  if(any||st.s[0]+st.s[1]+st.p[0]+st.p[1]>=.006)for(let z=0;z<2;z++)for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw<.004)continue;const c1=LIMB[L][2],b=y.gb;this.ik(R[j],L,V.lerp(R[j].w[c1],carry(1-j,b,B[j].w[c1]),y.gw),Q.slerp(R[j].q[c1],Q.mul(turned(1-j,b),B[j].q[c1]),y.gw))}
+  if(any||this.sum(st)>=.006)for(let z=0;z<2;z++)for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw<.004)continue;const c1=LIMB[L][2],b=y.gb;this.ik(R[j],L,V.lerp(R[j].w[c1],carry(1-j,b,B[j].w[c1]),y.gw),Q.slerp(R[j].q[c1],Q.mul(turned(1-j,b),B[j].q[c1]),y.gw))}
   // grips that come up short calm things down until arms and legs can reach again
   let er=0;for(const j of[0,1])for(const L of PINL){const y=tie[j][L];if(y.gw>.97){const c1=LIMB[L][2];er=Math.max(er,V.dist(R[j].w[c1],carry(1-j,y.gb,B[j].w[c1])))}}st.lim=clamp((st.lim===undefined?1:st.lim)*(er>.014?Math.exp(-dt*5*Math.min(3,er/.014)):1)+(er<.009?dt*.22:0),.12,1);
   // whatever was added on top of the keys can only change so fast, so no joint ever snaps: a sudden change is spread over a few frames
-  if(dt>0){const D=st.dq||(st.dq=[[],[]]),mx=4*Math.min(dt,.05);for(const j of[0,1]){const S=FK.grab(R[j]),S0=B[j].S;let cut=false;for(let k=1;k<17;k++){const l=PINL.find(L=>LIMB[L].includes(k));let d=Q.mul(S.r[k],Q.conj(S0.r[k]));const o=D[j][k];if(o&&!(l&&tie[j][l].lw>.004)){const c=Math.min(1,Math.abs(d[0]*o[0]+d[1]*o[1]+d[2]*o[2]+d[3]*o[3])),a=2*Math.acos(c);if(a>mx){d=QN(Q.slerp(o,d,mx/a));S.r[k]=Q.mul(d,S0.r[k]);cut=true}}D[j][k]=d}if(cut)FK.put(R[j],S)}}
+  if(dt>0){const D=st.dq||(st.dq=[[],[]]),mx=2.6*Math.min(dt,.05);for(const j of[0,1]){const S=FK.grab(R[j]),S0=B[j].S;let cut=false;for(let k=1;k<17;k++){const l=PINL.find(L=>LIMB[L].includes(k));let d=Q.mul(S.r[k],Q.conj(S0.r[k]));const o=D[j][k];if(o&&!(l&&tie[j][l].lw>.004)){const c=Math.min(1,Math.abs(d[0]*o[0]+d[1]*o[1]+d[2]*o[2]+d[3]*o[3])),a=2*Math.acos(c);if(a>mx){d=QN(Q.slerp(o,d,mx/a));S.r[k]=Q.mul(d,S0.r[k]);cut=true}}D[j][k]=d}if(cut)FK.put(R[j],S)}}
   // and nobody ends up inside the mat
   if(R.some((r,j)=>r.w.slice(0,17).some((v,i)=>v[1]<Math.min(B[j].w[i][1],.03)-.004)))Solid.floor(R,B.map(b=>b.w.map(v=>v[1])))},
+ sum:st=>st.s[0]+st.s[1]+st.p[0]+st.p[1]+st.br[0]+st.br[1]+st.mo[0]+st.mo[1],
+ // breathing, and the small shifts of a body that is never quite still. Every joint wanders on its own slow clock. Anchors and grips are put back afterwards
+ alive(R,st,S0,dt,{B,tie,carry}){const X=(v,d)=>Q.axis(v,d*D2R);for(const j of[0,1]){const sf=x=>x*(1-.42*x),b=sf(st.br[j]),m=sf(st.mo[j]),r=R[j],S=S0[j],t=st.T;
+   // no two breaths are the same length or depth. Hard work makes them quicker
+   st.bp[j]+=dt*(1.75+.75*b+.9*Math.max(st.s[j],st.p[j])+.35*this.n(t,.23,j*4));if(b+m<.004)continue;const n=(f,p)=>this.n(t,f,p+j*9.1),v=Math.sin(st.bp[j]),a=b*(1.05+.30*n(.31,1)),i=(v>0?Math.pow(v,.8):-Math.pow(-v,1.25))*a;
+   if(b>.004){S.r[1]=Q.mul(S.r[1],X([1,0,0],-2.2*i));S.r[2]=Q.mul(S.r[2],X([1,0,0],-6.0*i));S.r[3]=Q.mul(S.r[3],X([1,0,0],3.2*i));S.r[4]=Q.mul(S.r[4],X([1,0,0],3.4*i));for(const[k,g]of[[5,1],[8,-1]])S.r[k]=Q.mul(X([0,0,1],g*3.2*i),S.r[k])}
+   if(m>.004){const w=(f,p)=>m*n(f,p),e=(k,x,y,z)=>{S.r[k]=Q.mul(S.r[k],Q.mul(X([1,0,0],x),Q.mul(X([0,1,0],y),X([0,0,1],z))))};S.p=V.add(S.p,V.mul([w(.62,2),Math.max(-.3*m,w(.71,3))*.5,w(.55,4)],.022*r.s));e(0,3.2*w(.53,5),3.6*w(.47,6),3.0*w(.58,7));e(1,3.4*w(.66,8),3.6*w(.51,9),3.0*w(.61,10));e(2,3.8*w(.57,11),4.2*w(.63,12),3.2*w(.49,13));e(3,3.0*w(.83,14),5.0*w(.69,15),2.6*w(.74,16));e(4,4.5*w(.91,17),7.0*w(.77,18),4.0*w(.68,19));
+    for(const L of PINL){const y=tie[j][L],f=y.sw*smooth((B[j].w[LIMB[L][2]][1]-.10)/.07),q=PINL.indexOf(L)*2.3;if(f<.004)continue;const[c1,c2,c3]=LIMB[L],k=f*(L[1]==='a'?1.2:.8);e(c1,5*k*w(.64,20+q),2.5*k*w(.52,21+q),4.5*k*w(.59,22+q));S.r[c2]=Q.mul(S.r[c2],X(FK.hinge(r,L),-6*k*w(.72,23+q)));e(c3,4*k*w(.81,24+q),0,3*k*w(.88,25+q))}}
+   this.keep(r,S,B[j],tie[j],L=>carry(1-j,tie[j][L].gb,B[j].w[LIMB[L][2]]))}},
  move(R,st,G,dt,u,{B,tie,turned,carry}){const PA=partsOf(G);for(const k of PPART)st.pl[k]=lerp(st.pl[k]===undefined?PA[k]/25:st.pl[k],PA[k]/25,u);for(const k of['shake','tight','move'])st.pm[k]=lerp(st.pm[k]||0,G.pm.includes(k)?1:0,u);
   st.ph+=dt*lerp(.55,2.1,G.sp/25);st.pp+=dt*lerp(.5,2.0,G.ps/25);st.T+=dt;
-  const C=R.map(r=>Solid.caps(r)),T=B.map(b=>({p:[...b.S.p],r:[...b.S.r],h:[...b.S.h]})),trunk=x=>!x.l,bone=x=>x.l?LIMB[x.l][x.n]:{p:0,w:1,r:2,n:3,h:4}[x.k],ax=(v,d)=>Q.axis(v,d*D2R);
+  const C=R.map(r=>Solid.caps(r)),T=B.map(b=>({p:[...b.S.p],r:[...b.S.r],h:[...b.S.h]})),live0=st.br[0]+st.br[1]+st.mo[0]+st.mo[1]>.004,trunk=x=>!x.l,bone=x=>x.l?LIMB[x.l][x.n]:{p:0,w:1,r:2,n:3,h:4}[x.k],ax=(v,d)=>Q.axis(v,d*D2R);
+  if(live0)this.alive(R,st,T,dt,{B,tie,carry});
   // closest parts of two bodies: [gap, the other body's bone]
   const near=(j,f,h)=>{let m=9,b=0;for(const x of C[j])if(f(x))for(const y of C[1-j])if(h(y)){const d=Solid.gap(x,y);if(d<m){m=d;b=bone(y)}}return[m,b]},touch=(d,w)=>smooth(clamp(1-d/w,0,1));
   const act=[0,1].filter(j=>st.s[j]>.004);
