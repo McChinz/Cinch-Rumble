@@ -11,7 +11,7 @@ const App={scr:null,sel:0,match:null,paused:false,bg:[],scale:1,ft:[],
   // every shader is made ready here, so changing outfits later never stops the game
   {const J=[];for(const f of ROSTER)for(const k of f.look.fem?[0,1,2,3,4,5,6,7,8]:[0,1,2,3])J.push([k,f.look]);for(const k of[0,1,2,3])J.push([k,{...DLOOK,fit:DANE.look.fit===11?1:11}]);for(let i=0;i<J.length;i++){$('#load i').style.width=(i/J.length*100)+'%';$('#load p').textContent='Setting up the lights';await new Promise(r=>setTimeout(r,0));this.R.part(...J[i])}}
   $('#load').remove();this.touch();Custom.touch();this.title();this.last=performance.now();requestAnimationFrame(t=>this.loop(t))},
- he:{},actors:{},actor(i,k=0){const id=i+'_'+k;return this.actors[id]||(this.actors[id]=new Actor(this.R,ROSTER[i]))},
+ he:{},actors:{},actor(i,k=0){const id=i+'_'+k,a=this.actors[id];/* her outfit changed since this body was built: build it again */if(a&&a.def===MILA&&a.w0!==(MILA.wear||''))delete this.actors[id];return this.actors[id]||(this.actors[id]=new Actor(this.R,ROSTER[i]))},
  size(){const w=innerWidth,h=innerHeight,q=Save.d.opt.gfx,d=Math.min(devicePixelRatio||1,[1.25,2,2.75][q]),lim=Math.min(1,1920/(Math.max(w,h)*d));this.R.quality=q===0?0:2;this.R.sc=1;this.ft=[];this.good=0;this.R.resize(Math.round(w*d*lim),Math.round(h*d*lim))},
  // ---- menus
  show(s){if(typeof s.sel==='string')s.sel=s.items.findIndex(i=>i.n===s.sel);this.scr=s;if(!s.sq)for(const k in this.actors)this.actors[k].props=null;this.sel=clamp(s.sel||0,0,s.items.length-1);$('#menu').hidden=false;$('#menu').className=s.cls||'';this.draw()},
