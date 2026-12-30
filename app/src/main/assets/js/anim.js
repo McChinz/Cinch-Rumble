@@ -1,7 +1,7 @@
 'use strict';
 // Pair animator: crossfades world-space pose targets, then solves both rigs.
 class Actor{
- constructor(R,def){this.R=R;this.def=def;this.look=def.look;this.body=getBody(def);this.mesh=def._mesh&&def._mesh.R===R?def._mesh.m:(def._mesh={R,m:R.fighter(this.body)}).m;if(def.meshes)def.meshes[def.wear]=def._mesh;this.rig=new Rig(this.body,def.h/1.8);this.rig.look=this.look;this.cloth=this.body.skirt?new Cloth(this.body.skirt,this.rig,this.look.thigh):null;
+ constructor(R,def){this.w0=def.wear||'';this.R=R;this.def=def;this.look=def.look;this.body=getBody(def);this.mesh=def._mesh&&def._mesh.R===R?def._mesh.m:(def._mesh={R,m:R.fighter(this.body)}).m;if(def.meshes)def.meshes[def.wear]=def._mesh;this.rig=new Rig(this.body,def.h/1.8);this.rig.look=this.look;this.cloth=this.body.skirt?new Cloth(this.body.skirt,this.rig,this.look.thigh):null;
   this.sweat=.25;this.red=0;this.cur=null;this.from=null;this.t=1;this.dur=1;this.shake=0;this.key='';this.o=[0,0,0];this.yaw=0;this.walk=0;this.v=[0,0,0];if(def===MILA)Shape.apply(this)}
  set(pose,slot,dur){const k=pose+slot;if(k===this.key)return;this.key=k;this.pose=POSES[pose][slot];this.poseName=pose;this.slot=slot;this.from=this.cur&&JSON.parse(JSON.stringify(this.cur));this.t=0;this.dur=dur||.35}
 }
