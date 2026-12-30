@@ -62,6 +62,7 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
 // hair, skirt and face, after the bodies are posed
 function finishPair(A,D,dt,time,drape=0,tuck=0){
  for(const f of[A,D]){f.caps=Solid.caps(f.rig);f.capT=f.rig}
+ A.rig.foe=V.dist(A.rig.w[0],D.rig.w[0])<1.9?D.caps:null;D.rig.foe=A.rig.foe&&A.caps;
  for(const f of[A,D]){f.rig.tail(dt);jiggle(f,dt);soften(f,f===A?D:A,dt);if(f.cloth)f.cloth.drape=drape||f.pose.drape||0,f.cloth.tuck=drape?tuck:f.pose.tuck||0,f.cloth.tuck?f.t>.8&&f.hung!==1&&(f.hung=1,f.cloth.cold=true):f.hung=0,f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));f.blink=clamp(Math.max(k,f.strain*.42),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12,0,1);express(f,f===A?D:A,dt,time)}}
 /* Faces. A match sets f.mood = [kind, strength]; brows, eyes and mouth ease towards that look, and the eyes keep finding the opponent.
    Numbers: inner brows (up when hurting, down when angry), whole brows, narrowed eyes, mouth pulled wide, smile */

@@ -2,8 +2,12 @@
 // Pose -> skeleton. A pose is torso placement plus four IK limb targets.
 const LIMB={la:[B.uaL,B.faL,B.haL],ra:[B.uaR,B.faR,B.haR],ll:[B.thL,B.shL,B.ftL],rl:[B.thR,B.shR,B.ftR]};
 const colsQ=(d,n)=>Q.fromCols(d,n,V.cross(d,n));
+// The outline of each foot with whatever shoe is on it: the outermost points of the real mesh in 66 directions, from the ankle joint
+const SOLE=new WeakMap();function solePts(b){if(!b.p||!b.b||!b.w)return null;let o=SOLE.get(b.p);if(o)return o;const D=[];for(let i=0;i<66;i++){const y=1-2*(i+.5)/66,a=i*2.39996,c=Math.sqrt(1-y*y);D.push([c*Math.cos(a),y,c*Math.sin(a)])}
+ o=[13,16].map(j=>{const best=D.map(()=>[-9,-1]),J=b.J[j];for(let v=0,n=b.p.length/3;v<n;v++){let w=0;for(let k=0;k<4;k++)if(b.b[v*4+k]===j)w+=b.w[v*4+k];if(w<.75)continue;const x=b.p[v*3]-J[0],y=b.p[v*3+1]-J[1],z=b.p[v*3+2]-J[2];for(let d=0;d<66;d++){const e=x*D[d][0]+y*D[d][1]+z*D[d][2];if(e>best[d][0]){best[d][0]=e;best[d][1]=v}}}
+  return[...new Set(best.map(e=>e[1]))].filter(v=>v>=0).map(v=>[b.p[v*3]-J[0],b.p[v*3+1]-J[1],b.p[v*3+2]-J[2]])});SOLE.set(b.p,o);return o}
 class Rig{
- constructor(body,scale){this.hs=body.hs;this.heel=body.heel||0;this.point=body.flat?24:body.heel?12:35;this.nk=body.nk||0;this.J=body.J;this.s=scale;this.q=[];this.w=[];for(let i=0;i<29;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
+ constructor(body,scale){this.hs=body.hs;this.heel=body.heel||0;this.point=body.flat?24:body.heel?12:35;this.nk=body.nk||0;this.J=body.J;this.sole=solePts(body);this.s=scale;this.q=[];this.w=[];for(let i=0;i<29;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
   this.mat=new Float32Array(29*12);this.rest={};
   for(const k in LIMB){const[a,b,c]=LIMB[k],J=this.J,arm=k[1]==='a',d1=V.norm(V.sub(J[b],J[a])),d2=V.norm(V.sub(J[c],J[b])),pole=arm?[0,0,-1]:[0,0,1];
    const n=V.norm(V.cross(d1,pole)),n2=V.norm(V.cross(d2,pole)),o=x=>V.norm(V.cross(V.cross(x[0],x[1]),x[0]));
@@ -35,7 +39,24 @@ class Rig{
   for(let k=0;k<4;k++){N[0]=V.mad(o,V.norm(V.sub(N[0],o)),L[0]);N[1]=V.mad(N[0],V.norm(V.sub(N[1],N[0])),L[1]);for(let i=0;i<2;i++){for(const[c,r]of sp){const d=V.sub(N[i],c),l=V.len(d);if(l<r)N[i]=V.mad(c,V.norm(V.mad(d,i?back:bk,.03)),r)}N[i][1]=Math.max(N[i][1],.035)}}
   if(h>.004)this.tv=N.map((p,i)=>V.mul(V.sub(p,T[i]),1/h).map(x=>clamp(x,-3,3)));this.tp=N;{const a=this.tv,q=this.hv||(this.hv=[0,0,0,0]),u=clamp(h*14,0,1);for(let i=0;i<3;i++)q[i]=lerp(q[i],clamp((a[0][i]*.35+a[1][i]*.65)*.030,-.055,.055),u);q[3]=.0045+Math.hypot(q[0],q[1],q[2])*.22}
   const f=Q.rot(this.q[4],[0,0,1]),al=Q.rot(this.q[4],[0,1,0]),ori=d=>{const y=V.mul(V.norm(d),-1);return Q.look(y,Math.abs(V.dot(y,f))>.95?al:f)};this.w[17]=o;this.q[17]=ori(V.sub(N[0],o));this.w[18]=N[0];this.q[18]=ori(V.sub(N[1],N[0]))}
- matrices(){const m=this.mat,s=this.s;for(const[h,a,b,j]of[[19,11,12,12],[20,14,15,15],[21,5,6,6],[22,8,9,9],[23,0,11,11],[24,0,14,14]]){this.q[h]=Q.slerp(this.q[a],this.q[b],.5);this.w[h]=this.w[j]}
+ // Feet and shoes rest on the mat instead of sinking into it. The toes point back until the toe box only presses in a little; if the ankle can't point any further, the
+ // shin comes up by the rest. This only changes how a foot is drawn, never the pose, so saved moves stay as they are. A foot that stands flat is left alone.
+ rest1(i){const[a,j]=i?[15,16]:[12,13],P=this.sole&&this.sole[i],s=this.s;this.fx=this.fx||[null,null];this.fx[i]=null;if(!P||!P.length)return;let qa=this.q[a],q0=this.q[j],wj=this.w[j];const p=[0,0,.020*s],K=this.w[a],
+   // turns the shin about the knee so the ankle moves by d
+   swing=d=>{const v=V.sub(wj,K),T=FK.between(v,V.add(v,d));qa=Q.mul(T,qa);q0=Q.mul(T,q0);wj=V.add(K,Q.rot(T,v))};
+  // out of the other wrestler first: sideways, away from whatever part of them the shoe is deepest in
+  {const E=this.foe,G=[0,0,0];if(E){const n0=[...wj],c0=E.filter(c=>!(c.l&&c.l[1]==='a')&&V.dist(V.lerp(c.p,c.q,.5),wj)<.55*s);if(c0.length){const Pw=P.map(v=>V.sub(V.add(wj,Q.rot(q0,V.mul(v,s))),n0));for(let z=0;z<4;z++){let m=.012*s,g=null;for(const v of Pw){const x=[v[0]+n0[0]+G[0],v[1]+n0[1]+G[1],v[2]+n0[2]+G[2]];for(const c of c0){const u=V.sub(c.q,c.p),t=clamp(V.dot(V.sub(x,c.p),u)/(V.dot(u,u)||1e-9),0,1),w=V.sub(x,V.mad(c.p,u,t)),l=V.len(w),e=lerp(c.a,c.b,t)-l;if(e>m){m=e;const h=[w[0],Math.max(0,w[1]),w[2]],y=V.len(h);g=y>1e-4?V.mul(h,(e-.012*s)/y):null}}}if(!g)break;for(let i=0;i<3;i++)G[i]+=g[i]}
+     const l=V.len(G);if(l>.065)for(let i=0;i<3;i++)G[i]*=.065/l}}
+   const S=this.fo=this.fo||[],h=S[i]=S[i]&&V.dist(S[i].w,wj)<.12?S[i]:{g:[...G],w:wj};h.g=V.lerp(h.g,G,.08);h.w=this.w[j];if(V.len(h.g)>.0008){swing(h.g);this.fx[i]={q:q0,qa,w:wj,t:0}}}
+  if(wj[1]>.24*s)return;const up=Q.rot(q0,[0,1,0])[1],k=1-smooth((up-.86)/.08);let o=V.add(wj,Q.rot(qa,p));const z=(this.look&&this.look.shape&&this.look.shape.foot)||1,low=q=>{const x=Q.rot(q,[1,0,0])[1]*s*z,y=Q.rot(q,[0,1,0])[1]*s*z,w=Q.rot(q,[0,0,1])[1]*s*z,b=o[1]-Q.rot(q,p)[1];let m=9;for(const v of P){const h=b+x*v[0]+y*v[1]+w*v[2];if(h<m)m=h}return m},press=-.004;
+  let d0=low(q0);if(d0>=press)return;/* a planted foot that sank a touch just comes up */if(k<.999&&d0>-.03)wj=V.add(wj,[0,(press-d0)*(1-k),0]);if(k<=0){this.fx[i]={q:q0,qa,w:wj,t:0};return}const rel=Q.mul(Q.conj(qa),q0),now=2*Math.atan2(rel[0],rel[3])/D2R,mx=Math.max(0,(this.heel>.03?46:62)-now),turn=t=>Q.mul(q0,Q.axis([1,0,0],t*D2R));let t=0,q=q0,d=d0;
+  if(mx>0){let hi=0,bd=d0;for(let e=4;e<=mx+3.99;e+=4){const g=Math.min(e,mx),v=low(turn(g));if(v>bd){bd=v;hi=g}if(v>=press)break;if(v<bd-.01)break}
+   if(hi){let lo=0;if(bd>=press)for(let n=0;n<8;n++){const c=(lo+hi)/2;if(low(turn(c))>=press)hi=c;else lo=c}t=hi*k;q=turn(t);d=low(q)}}
+  q0=q;for(let n=0;n<3;n++){o=V.add(wj,Q.rot(qa,p));const need=clamp(press-low(q0),-.03,.10)*k;if(need<.0005&&!n||Math.abs(need)<.0005)break;swing([0,need,0])}
+  this.fx[i]={q:q0,qa,w:wj,t}}
+ matrices(){const m=this.mat,s=this.s,keep=[];this.rest1(0);this.rest1(1);for(const[i,a,j]of[[0,12,13],[1,15,16]]){const x=this.fx[i];if(x){keep.push([a,this.q[a],this.w[a]],[j,this.q[j],this.w[j]]);this.q[a]=x.qa;this.q[j]=x.q;if(x.w)this.w[j]=x.w}}
+  try{return this.matrix(m,s)}finally{for(const[i,q,w]of keep){this.q[i]=q;this.w[i]=w}}}
+ matrix(m,s){for(const[h,a,b,j]of[[19,11,12,12],[20,14,15,15],[21,5,6,6],[22,8,9,9],[23,0,11,11],[24,0,14,14]]){this.q[h]=Q.slerp(this.q[a],this.q[b],.5);this.w[h]=this.w[j]}
   // A tightly folded knee or elbow squeezes flesh into the crook: thicken the half-angle bone towards the fold and slightly sideways.
   const fold=[0,0];for(const[n,h,a,b]of[[0,19,11,12],[1,20,14,15]]){const d=Math.min(1,Math.abs(this.q[a].reduce((t,v,i)=>t+v*this.q[b][i],0))),f=fold[n]=smooth((2*Math.acos(d)-.7)/1.3);this.w[h]=V.add(this.w[h],Q.rot(this.q[h],[0,-.004*f*s,-.021*f*s]))}
   // ankle: the foot swings about the front of the joint, so the instep runs straight on from the shin instead of humping up
