@@ -90,7 +90,7 @@ function makeShoe(X,leg,S){const FL=S.fl,R=(a,c,k)=>-smin(-a,-c,k),T=S.toe&&[ell
   const pz=(z-.036)/(.130),px=(x-X-.004)/(.0465+.004*smooth((z-.02)/.05)-.006*smooth((.03-Math.abs(z-.02))/.03)),side=(Math.pow(Math.pow(Math.abs(px),2.6)+Math.pow(Math.abs(pz),3.2),.37)-1)*.040,sole=R(Math.max(y-lerp(.013,.018,smooth((z-.09)/.05)),FL-y),side,.005);
   e=smin(e,sole,.0035);if(S.top>.2)e=Math.min(e,Math.max(d-S.th-.0022,Math.abs(y-S.top+.010)-.007));return Math.max(e,FL-y)};
  return(x0,y,z)=>{const x=Math.abs(x0),d=sdf(leg,x,y,z),bx=(x-X-.005)/.036,b=archY(z);let e=9;
-  if(S.shell==='pump'){const top=b+(S.low?lerp(.060,.013,smooth((z+.072)/.070)):lerp(.066,.021,smooth((z+.072)/.075))),thr=(S.low?.088:.093)-.030*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,.036);e=R(smin(d-S.th,sdf(T,x,y,z),.022),open,S.low?.004:.008)}
+  if(S.shell==='pump'){const top=b+(S.low?lerp(.060,.013,smooth((z+.072)/.070)):lerp(.066,.021,smooth((z+.072)/.075))),thr=S.cover?.088-.020*bx*bx:(S.low?.088:.093)-.030*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,S.cover?.060:.036);e=R(smin(d-S.th,sdf(T,x,y,z),.022),open,S.low?.004:.008)}
   else if(S.shell==='full'){e=R(smin(d-S.th-.0016*smooth((y-S.top+.06)/.06),sdf(T,x,y,z),.022),y-S.top-.010*smooth((z)/.05)*(S.top>.3?1:0),.003)}
   const pz=(z-.092)/(.0705+w+(S.toe?S.toe[2]-.119:0)),px=(x-X-.006)/(.0435+w),sw=lerp(.0255,.0435+w,smooth((z+.045)/.125)),under=lerp(S.wedge?FL:.002,FL,smooth((z+.034)/.092)),pw=S.toe&&S.toe[2]>.12?2.05:2.5,
    side=z>.092?(Math.pow(Math.pow(Math.abs(px),pw)+Math.pow(Math.abs(pz),pw),1/pw)-1)*.040:Math.abs(x-X-lerp(.003,.006,smooth((z+.045)/.125)))-sw,
