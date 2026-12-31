@@ -94,10 +94,10 @@ const SH0={hip:0,thw:0,thd:0,caw:0,cad:0,buw:0,bud:0,hand:1,foot:1,thigh:1,calf:
 // Jiggle for Mila's bust, rear and thighs. Each side is a weight on a spring that follows its bone, so it swings when she moves or gets hit and settles again.
 // Set per body type: jb, jr, jt = amount from 0 to 25, jbx, jrx, jtx = switched off
 const JG0=new Float32Array(24),JIG=[['b','Bust',.044,1.0],['r','Rear',.036,.9],['t','Thigh',.022,.6]],jigAmt=(v,k)=>v['j'+k+'x']?0:(v['j'+k]===undefined?10:clamp(+v['j'+k]||0,0,25))/25;
-function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;const v=Shape.v(),z=f.look.shape||SH0,J=R.J,o=R.jig||(R.jig=new Float32Array(24)),S=R.jigS||(R.jigS=[]),K=f.look.kit,sk=K&&isSkirt(K);o[3]=sk?f.look.sk1:9;o[7]=sk?f.look.sk0:9;
+function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;const v=Shape.v(),z=f.look.shape||SH0,J=R.J,o=R.jig||(R.jig=new Float32Array(24)),S=R.jigS||(R.jigS=[]),K=f.look.kit,sk=K&&isSkirt(K),jo=R.jolt;R.jolt=null;o[3]=sk?f.look.sk1:9;o[7]=sk?f.look.sk0:9;
  for(let i=0;i<6;i++){const q=i>>1,g=i&1?-1:1,[id,,mx,gn]=JIG[q],a=jigAmt(v,id),b=q===0?2:q===1?0:g>0?11:14,r=q===0?[g*.0618,1.321,.0765]:q===1?[g*.075,.915,-.085]:[g*.114,.735,0],A=R.pt(b,[r[0]-(q===2?J[b][0]:0),r[1]-J[b][1],r[2]-J[b][2]]);let s=S[i];
   if(!s||!a||V.dist(A,s.a)>.35){S[i]={a:A,p:[...A],v:[0,0,0]};o[i*4]=o[i*4+1]=o[i*4+2]=0;continue}
-  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n,w=6.2832*lerp(4.8,2.4,a),c=2*w*lerp(.30,.11,a),va=V.mul(V.sub(A,s.a),1/dt);for(let k=1;k<=n;k++)for(let j=0;j<3;j++){const t=lerp(s.a[j],A[j],k/n);s.v[j]+=((t-s.p[j])*w*w-(s.v[j]-va[j])*c)*h;s.p[j]+=s.v[j]*h}s.a=A;
+  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n,w=6.2832*lerp(4.8,2.4,a),c=2*w*lerp(.30,.11,a),va=V.mul(V.sub(A,s.a),1/dt);if(jo&&i>1)s.v=V.add(s.v,jo[i-2]);for(let k=1;k<=n;k++)for(let j=0;j<3;j++){const t=lerp(s.a[j],A[j],k/n);s.v[j]+=((t-s.p[j])*w*w-(s.v[j]-va[j])*c)*h;s.p[j]+=s.v[j]*h}s.a=A;
   const big=q===0?clamp(z.bust+(z.buw+z.bud)*.5,.6,1.6):q===1?1+.25*clamp(z.rear,-1,2):clamp(z.thigh+(z.thw+z.thd)*.5,.7,1.5),d=V.sub(s.p,A);d[0]*=.65;d[2]*=.65;const l=V.len(d),m=mx*(.25+a)*big,e=l>1e-6?m*Math.tanh(l*gn*big*(.5+a)/m)/l:0;for(let j=0;j<3;j++)o[i*4+j]=d[j]*e}}
 /* Squish: soft parts flatten under whatever presses on them and swell out to the sides, so no flesh disappears.
    Works out eight pressure points a frame for the graphics chip (see squish() in render.js). It only changes how a body is drawn, never the pose.

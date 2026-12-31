@@ -64,6 +64,8 @@ const Solid={
 // where a stuck hand or foot belongs, given the other wrestler's pose right now
 const grabAt=(g,o)=>({p:V.add(o.w[g.b],Q.rot(o.q[g.b],V.mul(g.o,o.s))),q:Q.mul(o.q[g.b],g.q)});
 /* Stages: 1 to 4 are the hold itself (finished holds use three), HUM is the humiliation after the tap. It is shown as H */
+// while he has her legs pried open, a hold hurts less
+const easeOf=c=>1-.6*clamp(c&&c.lv&&c.lv.open||0,0,1);
 const HUM=9,stN=n=>n===HUM?'H':n,hnOf=k=>k.hn===undefined?3:clamp(Math.round(+k.hn)||1,1,99),dmOf=k=>(k.dm===undefined?10:k.dm)/10;
 const Clip={
  end:c=>c.keys[c.keys.length-1].t,
@@ -229,7 +231,7 @@ Object.assign(Match.prototype,{
  humTick(dt){const c=this.cm,q=c&&c.hum;if(!q){this.finish();return}this.f[1-this.win].a.shake=.4;const at=Math.abs(c.to-c.t)<1e-6;if(q.p===0){if(at&&c.h>=q.T-1e-6){q.p=1;const z=c.s,K=c.c.keys,k=K[K.length-1];this.carry(.6);c.t=z.e?z.E:z.S;c.to=Math.max(c.t,k.t);c.h=0;c.s={k,n:HUM,S:k.t,E:k.t,e:null,back:0,T:0,still:false}}}else if(at&&(q.w+=dt)>=.35)this.finish()},
  endCm(){const c=this.cm;if(!c)return;this.cm=null;const a=this.f[c.i].a,b=this.f[1-c.i].a;for(const f of[a,b])rigToCur(f);const m=V.lerp(a.rig.w[0],b.rig.w[0],.5);this.po=[m[0],0,m[2]];this.clampPo()},
  cmTick(dt){const c=this.cm;if(c.t<c.to)return;const e=MEND[c.c.end||0][0];if(e)this.goPos(e,.6);else{this.state='free';this.setFree();this.cool=.7}},
- cmHit(part,w,n){const c=this.cm,D=this.f[1-c.i],A=this.f[c.i],hold=c.c.type!=='hit',d=hold?w*(c.s?dmOf(c.s.k):1):[0,6,12,20][w]/n*(.7+A.st.pow*.06);D.dmg[part]=clamp(D.dmg[part]+d,0,100);this.hitMark(1-c.i,part,hold?.02:.06+w*.03);D.use(hold?1.5:3+w*2);D.a.shake=1.6;const k=hold?(w>2?.5:.18):.25+w*.2;this.shake=Math.max(this.shake,k);if(k<.2)Snd.noise(300,.7,.35,.12,'lowpass');else Snd.slam(k+.1);this.buzz(k*120);if(hold)return;A.pts+=w;this.cheer(.08*w);if(--c.n===0)this.say(c.c.name.toUpperCase(),1,c.i?'r':'b')},
+ cmHit(part,w,n){const c=this.cm,D=this.f[1-c.i],A=this.f[c.i],hold=c.c.type!=='hit',d=hold?w*(c.s?dmOf(c.s.k):1)*easeOf(c):[0,6,12,20][w]/n*(.7+A.st.pow*.06);D.dmg[part]=clamp(D.dmg[part]+d,0,100);this.hitMark(1-c.i,part,hold?.02:.06+w*.03);D.use(hold?1.5:3+w*2);D.a.shake=1.6;const k=hold?(w>2?.5:.18):.25+w*.2;this.shake=Math.max(this.shake,k);if(k<.2)Snd.noise(300,.7,.35,.12,'lowpass');else Snd.slam(k+.1);this.buzz(k*120);if(hold)return;A.pts+=w;this.cheer(.08*w);if(--c.n===0)this.say(c.c.name.toUpperCase(),1,c.i?'r':'b')},
  // replaces the normal animator while a custom move runs
  animate(dt){const c=this.cm;for(const f of this.f)f.a.still=this.state==='sub'&&!c;if(!c){const b=this.bl;if(b&&(b.t+=dt)>=b.d)this.bl=null;/* into a hold from an unusual position: every joint turns the short way round */const l=this.bl;animatePair(this.tF().a,this.bF().a,dt,this.time,l&&(()=>{const R=l.s.map(([a,s])=>{const S=FK.grab(a.rig),W=FK.mix({...s,h:S.h},S,smooth(l.t/l.d));FK.put(a.rig,W);return a.rig});Solid.floor(R)}));return}
   const A=this.f[c.i].a,D=this.f[1-c.i].a,R=[A.rig,D.rig],m=c.c,hit=m.type==='hit',t0=c.t;if(c.wt&&(c.wt[0]-=dt)<=0)this.toCm(c.wt[1]);const go=c.to-c.t;let at;c.b=Math.min(1,c.b+dt/c.bd);
