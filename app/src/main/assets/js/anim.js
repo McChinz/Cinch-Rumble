@@ -60,7 +60,7 @@ const C={p:S.p,q:S.q,s:S.s,h:S.h};
    f.cur=C}}
  if(post)post();finishPair(A,D,dt,tm)}
 // hair, skirt and face, after the bodies are posed
-function finishPair(A,D,dt,time,drape=0,tuck=0){Fight.pulls(A,D);
+function finishPair(A,D,dt,time,drape=0,tuck=0){Fight.pulls(A,D,dt);
  for(const f of[A,D]){f.caps=Solid.caps(f.rig);f.capT=f.rig}
  A.rig.foe=V.dist(A.rig.w[0],D.rig.w[0])<1.9?D.caps:null;D.rig.foe=A.rig.foe&&A.caps;
  for(const f of[A,D]){f.rig.tail(dt);jiggle(f,dt);soften(f,f===A?D:A,dt);if(f.cloth)f.cloth.drape=drape||f.pose.drape||0,f.cloth.tuck=drape?tuck:f.pose.tuck||0,f.cloth.tuck?f.t>.8&&f.hung!==1&&(f.hung=1,f.cloth.cold=true):f.hung=0,f.cloth.update(dt,(f===A?D:A).rig);f.bl=(f.bl===undefined?1+Math.random()*2:f.bl)-dt;if(f.bl<-.16)f.bl=1.2+Math.random()*3.2;const k=f.bl<0?1-Math.abs(f.bl+.08)/.08:0,st=clamp((f.shake-.45)*.9,0,1);f.strain=lerp(f.strain||0,st,clamp(dt*6,0,1));const fd=f.rig.fade||0;f.rig.fade=0;f.strain*=1-.8*fd;/* fading: the lids get heavy, open once more, and close */f.blink=clamp(Math.max(k,f.strain*.42,smooth((fd-.18)/.62)*(1-.35*(1-smooth((fd-.7)/.25))*Math.max(0,Math.sin(time*.9)))),0,1);f.jaw=clamp(f.strain*(.55+.25*Math.sin(time*5+(f===A?0:2)))+f.sweat*.12+.30*smooth(fd),0,1);if(f.mood&&f.mood[0]==='chew')f.jaw=.17*Math.pow(.5+.5*Math.sin(time*7.5),2);if(f.frill){if(f.cloth&&f.cloth.cold)f.frill.cold=true;f.frill.update(dt,f===A?D:A)}express(f,f===A?D:A,dt,time)}}
