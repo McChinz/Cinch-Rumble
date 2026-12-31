@@ -87,7 +87,23 @@ class Rig{
   // forearm and wrist: half of the hand's turn already happens along the forearm, and the wrist joint sits halfway between the two
   for(const i of[0,1]){const a=6+i*3,qa=this.q[a],u=[i?-ARMD[0]:ARMD[0],ARMD[1],0],d=Q.mul(Q.conj(qa),this.q[a+1]);let an=2*Math.atan2(d[0]*u[0]+d[1]*u[1],d[3]);an=Math.atan2(Math.sin(an),Math.cos(an));const sw=QN(Q.mul(d,Q.axis(u,-an)));this.q[31+i]=Q.mul(qa,Q.axis(u,an*.5));this.q[29+i]=Q.mul(qa,Q.mul(Q.slerp([0,0,0,1],sw,.5),Q.axis(u,an*.8)));this.w[29+i]=this.w[31+i]=this.w[a+1]}
   for(let i=0;i<33;i++){const q=this.q[i],k=i===4||i===17||i===18?s*this.hs:i===7||i===10?s*Math.max(.001,1-Math.min(1,this.op[i===7?0:1])):i===25||i===26?s*Math.max(.001,Math.min(1,this.op[i-25])):s,fo=i===19?fold[0]:i===20?fold[1]:0,pu=pt[i]||0,x=Q.rot(q,[k*(1+.10*fo+.05*pu),0,0]),y=Q.rot(q,[0,k,0]),z=Q.rot(q,[0,0,k*(1+.68*fo+.16*pu)]),j=this.J[i],w=sh[i]||this.w[i],o=i*12;
-   for(let r=0;r<3;r++){m[o+r*4]=x[r];m[o+r*4+1]=y[r];m[o+r*4+2]=z[r];m[o+r*4+3]=w[r]-(x[r]*j[0]+y[r]*j[1]+z[r]*j[2])}}return m}
+   for(let r=0;r<3;r++){m[o+r*4]=x[r];m[o+r*4+1]=y[r];m[o+r*4+2]=z[r];m[o+r*4+3]=w[r]-(x[r]*j[0]+y[r]*j[1]+z[r]*j[2])}}if(this.kp)this.knees(m,fold);return m}
+ /* A bent knee. The skin over the joint gets pushed out to a point, and right above it the thigh dips in. Here the point is taken back until the kneecap is blunt and round, and the dip is
+    filled up to the line that runs straight from the knee to the thigh. It is worked out from her own outline, so it fits every body and every bend.
+    kf = for each leg, eight heights from the shin to the middle of the thigh: how far the front moves forward (metres in the resting body) */
+ knees(m,fold){const K=this.kf||(this.kf=new Float32Array(16)),Y=Shape.KY,Z=this.kp,n=Y.length;for(const g of[0,1]){const[a,b]=g?[14,15]:[11,12],h=g?20:19,qa=this.q[a],rl=Q.mul(Q.conj(qa),this.q[b]),bend=2*Math.acos(Math.min(1,Math.abs(rl[3]))),on=smooth((bend-.35)/.75),fo=fold[g];if(on<.002){for(let i=0;i<8;i++)K[g*8+i]=0;continue}
+   const x=this.J[b][0],up=Q.rot(qa,[0,1,0]),fw=Q.rot(qa,[0,0,1]),o=this.w[b],W=y=>{const u=smooth((.60-y)/.19);return u<.5?[[a,1-2*u],[h,2*u]]:[[h,2-2*u],[b,2*u-1]]},at=(y,z)=>{let p=0,q=0;for(const[k,w]of W(y)){if(w<=0)continue;const j=k*12;for(let r=0;r<3;r++){const v=(m[j+r*4]*x+m[j+r*4+1]*y+m[j+r*4+2]*z+m[j+r*4+3]-o[r])*w;p+=v*up[r];q+=v*fw[r]}}return[p,q]},
+    hb=y=>1-Math.abs(2*smooth((.60-y)/.19)-1),z0=Y.map((y,i)=>Z[i]+hb(y)*((Z[i]-(.004+.10*Math.max(0,Z[i]-.060))*on+.021*fo)/(1+.68*fo)-Z[i])),G=Y.map((y,i)=>{const p=at(y,z0[i]),q=at(y,z0[i]+.01);return{p,g:[(q[0]-p[0])*100,(q[1]-p[1])*100]}});
+   // round off the corner at the kneecap
+   let C=G.map(e=>[...e.p]);for(let k=0;k<9;k++){const c=C.map(v=>[...v]);for(let i=1;i<n-1;i++){const w=.25*on*(1-smooth((i-7)/4));for(const a of[0,1])C[i][a]=c[i][a]+w*(c[i-1][a]+c[i+1][a]-2*c[i][a])}}
+   // rounding takes the knee back. It gets that length again as a whole, so it is round and still reaches the mat
+   {const bf=Q.rot(this.q[h],[0,0,1]),B0=[V.dot(bf,up),V.dot(bf,fw)],far=S=>Math.max(...S.slice(1,8).map(v=>v[0]*B0[0]+v[1]*B0[1])),e=(far(G.map(e=>e.p))-far(C))-.002*on;for(let i=0;i<n;i++){const w=Math.max(0,e)*.72*Math.exp(-Math.pow((Y[i]-.510)/.135,2));C[i][0]+=B0[0]*w;C[i][1]+=B0[1]*w}}
+   // the outline from the kneecap up the thigh, and a full, slightly rounded line over it
+   const H=[];for(let i=5;i<n;i++){const p=[...C[i],i];while(H.length>1){const s=H[H.length-2],t=H[H.length-1];if((t[0]-s[0])*(p[1]-s[1])-(t[1]-s[1])*(p[0]-s[0])>=0)H.pop();else break}H.push(p)}
+   const a0=C[5][0],a1=C[n-1][0],L=C.map((c,i)=>{if(i<5)return 0;let s=H[0],t=H[H.length-1];for(let k=1;k<H.length;k++)if(i<=H[k][2]&&i>=H[k-1][2]){s=H[k-1];t=H[k];break}const w=clamp((c[0]-s[0])/((t[0]-s[0])||1e-6),0,1),u=clamp((c[0]-a0)/((a1-a0)||1),0,1);return Math.max(0,lerp(s[1],t[1],w)+.007*this.s*16*u*u*(1-u)*(1-u)-c[1])*on});for(let k=0;k<2;k++){const c=[...L];for(let i=1;i<n-1;i++)L[i]=(c[i-1]+2*c[i]+c[i+1])/4}
+   const d=Y.map((y,i)=>{const e=G[i],v=[C[i][0]-e.p[0],C[i][1]+L[i]-e.p[1]],l=e.g[0]*e.g[0]+e.g[1]*e.g[1];return z0[i]-Z[i]+(v[0]*e.g[0]+v[1]*e.g[1])/Math.max(l,.2)});
+   // eight places, closest together at the kneecap
+   for(let i=0;i<8;i++){const t=clamp((.505+.05*Math.sinh((i-3)/1.6)-Y[0])/.027,0,n-1.001),k=Math.floor(t);K[g*8+i]=i===0||i===7?0:clamp(lerp(d[k],d[k+1],t-k),-.045,.085)}}}
  spheres(){const W=this.w,s=this.s,mid=(a,b,t=.5)=>V.lerp(W[a],W[b],t);return[[...W[0],.15*s],[...mid(1,2),.14*s],[...mid(2,3,.45),.17*s],[...this.pt(4,[0,.11,0]),.11*s],
   [...mid(5,6),.07*s],[...mid(6,7,.6),.06*s],[...mid(8,9),.07*s],[...mid(9,10,.6),.06*s],[...mid(11,12,.6),.09*s],[...mid(12,13,.6),.07*s],[...mid(14,15,.6),.09*s],[...mid(15,16,.6),.07*s]]}
 }
@@ -96,7 +112,8 @@ const SH0={hip:0,thw:0,thd:0,caw:0,cad:0,buw:0,bud:0,hand:1,foot:1,thigh:1,calf:
 // Jiggle for Mila's bust, rear and thighs. Each side is a weight on a spring that follows its bone, so it swings when she moves or gets hit and settles again.
 // Set per body type: jb, jr, jt = amount from 0 to 25, jbx, jrx, jtx = switched off
 const JG0=new Float32Array(32),JIG=[['b','Bust',.044,1.0],['r','Rear',.036,.9],['t','Thigh',.022,.6]],jigAmt=(v,k)=>v['j'+k+'x']?0:(v['j'+k]===undefined?10:clamp(+v['j'+k]||0,0,25))/25;
-function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;const v=Shape.v(),z=f.look.shape||SH0,J=R.J,o=R.jig||(R.jig=new Float32Array(32)),S=R.jigS||(R.jigS=[]),K=f.look.kit,sk=K&&isSkirt(K),jo=R.jolt;R.jolt=null;o[3]=sk?f.look.sk1:9;o[7]=sk?f.look.sk0:9;
+const KNP=new WeakMap();
+function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;{let k=f.body.kp;if(!k&&!(k=KNP.get(f.body.p)))KNP.set(f.body.p,k=Shape.knee(f.body));R.kp=k}const v=Shape.v(),z=f.look.shape||SH0,J=R.J,o=R.jig||(R.jig=new Float32Array(32)),S=R.jigS||(R.jigS=[]),K=f.look.kit,sk=K&&isSkirt(K),jo=R.jolt;R.jolt=null;o[3]=sk?f.look.sk1:9;o[7]=sk?f.look.sk0:9;
  for(let i=0;i<8;i++){const q=i>>1,g=i&1?-1:1,/* the back of the calf swings along with the Thigh slider, but less */[id,,mx,gn]=JIG[q]||['t','',.013,.45],a=jigAmt(v,id),b=q===0?2:q===1?0:q===3?(g>0?12:15):g>0?11:14,r=q===3?[g*.112,.375,-.045]:q===0?[g*.0618,1.321,.0765]:q===1?[g*.075,.915,-.085]:[g*.114,.735,0],A=R.pt(b,[r[0]-(q>1?J[b][0]:0),r[1]-J[b][1],r[2]-J[b][2]]);let s=S[i];
   if(!s||!a||V.dist(A,s.a)>.35){S[i]={a:A,p:[...A],v:[0,0,0]};o[i*4]=o[i*4+1]=o[i*4+2]=0;continue}
   const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n,w=6.2832*lerp(4.8,2.4,a),c=2*w*lerp(.30,.11,a),va=V.mul(V.sub(A,s.a),1/dt);if(jo&&i>1&&i<6)s.v=V.add(s.v,jo[i-2]);for(let k=1;k<=n;k++)for(let j=0;j<3;j++){const t=lerp(s.a[j],A[j],k/n);s.v[j]+=((t-s.p[j])*w*w-(s.v[j]-va[j])*c)*h;s.p[j]+=s.v[j]*h}s.a=A;

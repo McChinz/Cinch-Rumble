@@ -66,7 +66,10 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
    for(let c=0;c<32;c++)for(let j=1;j<7;j++){const a=(j*32+c)*3,u=a-96,r0=Math.hypot(sk[u],sk[u+2])-(K&&(K.bot===1||K.bot===7)?.008:0),r1=Math.hypot(sk[a],sk[a+2]),q=Math.max(1,(r0+.002)/r1);sk[a]*=q;sk[a+2]*=q}}
   // her real outline from the ribs to the knee, for fitting skirts to: height, half width, inner edge, front, back
   let pf=null;if(K&&b.skirt){const Y=[1.035,.995,.95,.90,.83,.75,.63,.515],q=Y.map(()=>[0,9,-9,9]);for(let i=0;i<n;i++){if(b.m[i])continue;const y=b.p[i*3+1];if(y<.49||y>1.05)continue;const X=Math.abs(b.p[i*3]+P[i*3]),Z=b.p[i*3+2]+P[i*3+2];if(X>.40||Math.abs(b.p[i*3])>.27)continue;for(let j=0;j<Y.length;j++)if(Math.abs(y-Y[j])<.011){const c=q[j];if(X>c[0])c[0]=X;if(X<c[1])c[1]=X;if(Z>c[2])c[2]=Z;if(Z<c[3])c[3]=Z}}pf=Y.map((y,j)=>[y,...q[j]])}
-  return{P,N,b:{...b,J:J2,J0:J,skirt:sk||b.skirt,pf}}},
+  return{P,N,b:{...b,J:J2,J0:J,skirt:sk||b.skirt,pf,kp:this.knee(b,P)}}},
+ // the front of the leg in profile, from the shin to the middle of the thigh: how far it stands forward at each height
+ KY:Array.from({length:15},(_,i)=>.410+i*.027),
+ knee(b,P){const Y=this.KY,q=Y.map(()=>-9);for(let i=0,n=b.p.length/3;i<n;i++){if(b.m[i])continue;const y0=b.p[i*3+1];if(y0<.38||y0>.82)continue;const x=b.p[i*3];if(x<.085||x>.139)continue;const y=y0+(P?P[i*3+1]:0),z=b.p[i*3+2]+(P?P[i*3+2]:0);for(let j=0;j<Y.length;j++)if(Math.abs(y-Y[j])<.010&&z>q[j])q[j]=z}for(let j=1;j<Y.length;j++)if(q[j]<-1)q[j]=q[j-1];return q.map((v,j)=>j&&j<14?(q[j-1]+2*v+q[j+1])/4:v)},
  // puts the current sliders on one of her actors
  apply(f){const k=this.k(),base=getBody(f.def),K=f.look.kit,key=JSON.stringify(k)+(K?[K.top,K.cl,K.tl,K.tt,K.bot,K.len,K.bt,K.waist,K.sock,K.sm,K.shoe,K.glove]:''),M=f.mesh;f.heel=0;if(this.plain(k)&&!K){f.body=base;f.look.shape=null;if(M.shape){f.R.reshape(M,null,base.n);M.shape=''}}
   else{const c=M.shape===key&&M.sb?M.sb:(()=>{const r=this.body(base,k);f.R.reshape(M,r.P,r.N);M.off=r.P;M.shape=key;return M.sb=r.b})();f.body=c;f.look.shape=this.plain(k)?null:k}
