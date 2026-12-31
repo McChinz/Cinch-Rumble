@@ -64,6 +64,9 @@ uniform vec3 uEye;uniform highp sampler2DShadow uSh;uniform mat4 uSM;uniform flo
 const vec3 KEY=normalize(vec3(.28,1.,.34));
 float shadow(vec3 p,vec3 n){vec4 q=uSM*vec4(p+n*.012,1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;
  s.z-=.0012;float r=0.;if(uHi==0)return texture(uSh,s);float a=fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5)*6.2832;mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));for(int i=11;i>=0;i--){float f=(float(i)+.5)/12.,b=float(i)*2.39996;r+=texture(uSh,s+vec3(R*vec2(cos(b),sin(b))*sqrt(f)*.0021,0.));/* the four outermost samples agree almost everywhere: fully lit or fully dark needs no more */if(i==8&&(r<.01||r>3.99))return r*.25;}return r/12.;}
+// on a body: a wide, soft edge, and never fully dark. A hard edge that ends in the middle of a leg looks like a dent in it
+float shadowS(vec3 p,vec3 n){vec4 q=uSM*vec4(p+n*.026,1.);vec3 s=q.xyz*.5+.5;if(any(lessThan(s,vec3(0.)))||any(greaterThan(s,vec3(1.))))return 1.;s.z-=.0022;if(uHi==0)return mix(.30,1.,texture(uSh,s));
+ float a=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832,r=0.;mat2 R=mat2(cos(a),sin(a),-sin(a),cos(a));for(int i=19;i>=0;i--){float f=(float(i)+.5)/20.,b=float(i)*2.39996;r+=texture(uSh,s+vec3(R*vec2(cos(b),sin(b))*sqrt(f)*.0100,0.));if(i==14&&(r<.01||r>5.99))return mix(.30,1.,r/6.);}return mix(.30,1.,smoothstep(0.,1.,r/20.));}
 /* Creases: how closed-in every spot of the picture is, worked out from the depth of what is on screen. x = tight creases, where a hand or a thigh presses in,
    y = wider ones, between two bodies. Four neighbours are weighed by depth, so a crease never leaks over an edge */
 uniform sampler2D uSA;uniform vec4 uSz;
@@ -431,7 +434,7 @@ if(uPu==2&&vPw<=.006)discard;vec3 hr0=uHair;vec3 r=vR,n=normalize(vN),v=normaliz
  float sw=uSweat*sk;{float wet=smoothstep(.30,1.05,uSweat)*sk,pt=smoothstep(.40,.70,ns(r*vec3(30.,17.,30.)))*wet;ro=mix(ro,.3,sw*(.35+.65*smoothstep(.35,.75,ns(r*48.))));ro=mix(ro,.19,pt*.75);al*=1.-.07*pt;
   // beads of sweat once a match gets hard, more of them where skin faces up
   if(wet>.15&&near>0.){vec3 q=r*vec3(150.,120.,150.),c=floor(q);float b1=h3(c+3.),b2=h3(c+17.);float d=length(fract(q)-.5-.3*vec3(b1-.5,b2-.5,b1*b2-.25)),bd=smoothstep(.22+.14*b1,.10,d)*step(1.-.42*wet,b2)*near;ro=mix(ro,.10,bd);n=normalize(n+(vec3(b1,.6,b2)-.5)*bd*.55);al*=1.-.06*bd;}}
- vec2 cr2=uPu==2?mix(crease(),vec2(1.),smoothstep(.05,.30,vPw)):crease();if(cloth>1.5)cr2=mix(vec2(1.),cr2,.35);else if(cloth<.5)cr2=max(cr2,vec2(.45,.62));float s=shadow(vP,n)*mix(1.,cr2.x,.60);float ao=cr2.x*cr2.y*vAo*(.55+.45*clamp(vP.y*2.5+.6+n.y,0.,1.))*mix(1.,cav,.5);
+ vec2 cr2=uPu==2?mix(crease(),vec2(1.),smoothstep(.05,.30,vPw)):crease();if(cloth>1.5)cr2=mix(vec2(1.),cr2,.35);else if(cloth<.5)cr2=max(cr2,vec2(.45,.62));float s=shadowS(vP,n)*mix(1.,cr2.x,.60);float ao=cr2.x*cr2.y*vAo*(.55+.45*clamp(vP.y*2.5+.6+n.y,0.,1.))*mix(1.,cav,.5);
  float nl=dot(n,KEY);vec3 wrap=sk>.5?vec3(clamp((nl+.30)/1.30,0.,1.),clamp((nl+.12)/1.12,0.,1.),clamp((nl+.07)/1.07,0.,1.)):vec3(max(nl,0.));
  vec3 sh=mix(vec3(s),pow(vec3(s),vec3(.6,1.,1.1)),sk);ao*=1.-.62*vCt*(1.-.5*clamp(cloth,0.,1.));vec3 col=al*(wrap*sh*(1.-.46*vCt*vCt)*mix(vec3(1.30,1.10,.95),vec3(1.13,.965,.85),sk)+amb(n)*(sk>.5?pow(vec3(ao),vec3(.72,1.,1.08)):vec3(ao))*1.0);
  vec3 fl=normalize(uEye-vP+vec3(0,.8,0));col+=al*max(dot(n,fl),0.)*.17*ao;
