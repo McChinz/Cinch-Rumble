@@ -60,7 +60,7 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
    let p=r/l,q=s/l,u=t/l;if(K&&m===7&&K.tt!==3){const f=(3-K.tt)*(K.tt<3?.0055:.0006)*smooth((1.40-y)/.10);P[a]+=p*f;P[a+1]+=q*f*.3;P[a+2]+=u*f}
    if(K&&m===0){const f=this.fab(x,y,z,look,J);if(f){P[a]+=p*f;P[a+1]+=q*f;P[a+2]+=u*f}if(loose){const g=.003,gx=(this.fab(x+g,y,z,look,J)-f)/g,gy=(this.fab(x,y+g,z,look,J)-f)/g,gz=(this.fab(x,y,z+g,look,J)-f)/g,d=gx*nx+gy*ny+gz*nz,c=v=>clamp(v,-1.2,1.2);p-=c(gx-d*nx);q-=c(gy-d*ny);u-=c(gz-d*nz);const L=Math.sqrt(p*p+q*q+u*u)||1;p/=L;q/=L;u/=L}}
    N[a]=p;N[a+1]=q;N[a+2]=u}
-  const dx=(k.chest-1)*.10,J2=J.map((v,i)=>[5,6,7,21,25].includes(i)?[v[0]+dx,v[1],v[2]]:[8,9,10,22,26].includes(i)?[v[0]-dx,v[1],v[2]]:[...v]);
+  const dx=(k.chest-1)*.10,J2=J.map((v,i)=>[5,6,7,21,25,29,31].includes(i)?[v[0]+dx,v[1],v[2]]:[8,9,10,22,26,30,32].includes(i)?[v[0]-dx,v[1],v[2]]:[...v]);
   let sk=null;if(b.skirt){sk=[];for(let i=0;i<b.skirt.length;i+=3){w(b.skirt[i],b.skirt[i+1],b.skirt[i+2],5);sk.push(O[0],O[1],O[2])}
    // a skirt hangs from its widest point: no row may be narrower than the one above it
    for(let c=0;c<32;c++)for(let j=1;j<7;j++){const a=(j*32+c)*3,u=a-96,r0=Math.hypot(sk[u],sk[u+2])-(K&&(K.bot===1||K.bot===7)?.008:0),r1=Math.hypot(sk[a],sk[a+2]),q=Math.max(1,(r0+.002)/r1);sk[a]*=q;sk[a+2]*=q}}

@@ -1,6 +1,6 @@
 'use strict';
 // Builds a wrestler mesh from a signed distance field, then skins it to a 17 bone rig.
-const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,ftL:13,thR:14,shR:15,ftR:16,tail:17,tail2:18,knL:19,knR:20,elL:21,elR:22,hiL:23,hiR:24,opL:25,opR:26,anL:27,anR:28};
+const B={pel:0,spi:1,che:2,nec:3,hea:4,uaL:5,faL:6,haL:7,uaR:8,faR:9,haR:10,thL:11,shL:12,ftL:13,thR:14,shR:15,ftR:16,tail:17,tail2:18,knL:19,knR:20,elL:21,elR:22,hiL:23,hiR:24,opL:25,opR:26,anL:27,anR:28,wrL:29,wrR:30,twL:31,twR:32};
 const ARMD=V.norm([.72,-.69,0]);
 function makeSkel(o){ // rest joints, left side is +x
  const sw=o.fem?.147:.185*(.94+.06*o.bulk), hw=o.fem?.1:.095, r={};
@@ -8,7 +8,7 @@ function makeSkel(o){ // rest joints, left side is +x
  r.uaL=[sw,1.435,-.02];r.faL=V.mad(r.uaL,ARMD,.285);r.haL=V.mad(r.faL,ARMD,.255);
  r.thL=[hw,.94,0];r.shL=[hw+.012,.505,.005];r.ftL=[hw+.012,.085,-.012];
  for(const k of['ua','fa','ha','th','sh','ft'])r[k+'R']=[-r[k+'L'][0],r[k+'L'][1],r[k+'L'][2]];
- r.tail=o.hair==='long'?[0,1.655,-.075]:[0,1.772,o.face&&o.face.real?-.098:-.125];r.tail2=[0,r.tail[1]-.155,r.tail[2]-.012];for(const s of['L','R']){r['kn'+s]=r['sh'+s];r['el'+s]=r['fa'+s];r['hi'+s]=r['th'+s];r['op'+s]=r['ha'+s];r['an'+s]=r['ft'+s]}const J=[];for(const k in B)J[B[k]]=r[k];return J}
+ r.tail=o.hair==='long'?[0,1.655,-.075]:[0,1.772,o.face&&o.face.real?-.098:-.125];r.tail2=[0,r.tail[1]-.155,r.tail[2]-.012];for(const s of['L','R']){r['kn'+s]=r['sh'+s];r['el'+s]=r['fa'+s];r['hi'+s]=r['th'+s];r['op'+s]=r['wr'+s]=r['tw'+s]=r['ha'+s];r['an'+s]=r['ft'+s]}const J=[];for(const k in B)J[B[k]]=r[k];return J}
 const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
 // every primitive has the same fields in the same order, which keeps the hot loop in sdf() fast
 const Z3=[0,0,0],F0=new Float64Array(5),prim=o=>({t:o.t,cut:o.cut||0,k:+o.k,bc:o.bc,br:+o.br,c:o.c||Z3,r:o.r||Z3,m:o.m||0.5,a:o.a||Z3,d:o.d||Z3,l:o.l||0.5,ra:o.ra||0.5,rb:o.rb||0.5,F:o.F||F0,y0:o.y0||0.5,y1:o.y1||0.5,dy:o.dy||0.5,n:o.n||0,rm:o.rm||0.5});
@@ -306,6 +306,7 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
   [0,[-.06*1,.965,0],[.06,.965,0],.15],[1,[0,1.09,0],[0,1.14,0],.14],[2,[-.055,1.33,-.01],[.055,1.33,-.01],.165],[3,[0,1.5,-.02],[0,1.6,0],.07],
   [B['ua'+L],V.mad(g('ua'),ARMD,.03),V.mad(g('fa'),ARMD,-.02),.062],[B['fa'+L],V.mad(g('fa'),ARMD,.02),g('ha'),.05],
   [B['th'+L],V.add(g('th'),[0,-.07,0]),V.add(g('sh'),[0,.02,0]),.09],[B['sh'+L],V.add(g('sh'),[0,-.02,0]),V.add(g('ft'),[0,.04,0]),.062],[B['ft'+L],V.add(g('ft'),[0,-.02,-.01]),V.add(g('ft'),[0,-.045,.13]),.055]]};
+ const wrist=(d,L,h)=>{const s=L?'L':'R',t=smooth((d+.20)/.14),u=smooth((d+.060)/.080),v=h?smooth(d/.042):0;return[[B['fa'+s],(1-t)*(1-u)],[B['tw'+s],t*(1-u)],[B['wr'+s],u*(1-v)],[h||0,v]].filter(x=>x[1]>1e-4)};
  const SL=segs(1),SR=segs(-1),bw=p=>{const L=p[0]>=0,ax=Math.abs(p[0]),W=new Map(),add=(k,w)=>w>1e-4&&W.set(k,(W.get(k)||0)+w),k=n=>B[n+(L?'L':'R')];
    // split a two-bone blend through a half-angle bone, which keeps the bend round
    const pair=(a,h,b,u,w)=>{if(u<.5){add(a,(1-2*u)*w);add(h,2*u*w)}else{add(h,(2-2*u)*w);add(b,(2*u-1)*w)}};
@@ -314,6 +315,8 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
    const hipU=(y,z)=>lerp(smooth((1.035-y)/.32),smooth((1.000-y)/.105),smooth((z+.045)/.075))*lerp(smooth(ax/.055),1,smooth((.865-y)/.05));
    if(p[1]<.78&&p[1]>.66&&ax<.3){pair(0,k('hi'),k('th'),Math.max(.5,hipU(p[1],p[2])),1)}
    else if(p[1]<.78&&ax<.3){const y=p[1];if(y>.3)pair(k('th'),k('kn'),k('sh'),smooth((.60-y)/.19),1);else pair(k('sh'),k('an'),k('ft'),smooth((.185-y)/.145),1)}
+   // the lower forearm turns along with the hand, and the wrist bends in one smooth curve instead of at a joint
+   else if(at>.34&&ax>.235)for(const[b,w]of wrist(at-.54,L,0))add(b,w);
    else if(at>.16&&ax>.235)pair(k('ua'),k('el'),k('fa'),smooth((at-.215)/.14),1);
    else{const a=(L?SL:SR).map(s=>[s[0],Math.pow(seg(s[1],s[2],p)/s[3]+.02,-6)]);const t=a.reduce((s,v)=>s+v[1],0);let hp=0,ht=0;for(const[b,v]of a){if(b===0)hp=v/t;else if(b===k('th'))ht=v/t;else add(b,v/t)}const s=hp+ht;if(s>1e-4)pair(0,k('hi'),k('th'),ax<.3&&p[1]<1.08?hipU(p[1],p[2]):smooth(ht/s),s)}
    const e=[...W].sort((x,y)=>y[1]-x[1]).slice(0,4),t=e.reduce((s,v)=>s+v[1],0);while(e.length<4)e.push([0,0]);return[e.map(v=>v[0]),e.map(v=>v[1]/t)]};
@@ -328,7 +331,7 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
    if(a<.26&&y<1.05){if(wd[1]===1){const cf=.345;t=Math.max(t,(.0085+.010*step(cf+.02,cf+.11,y)*(1+.25*Math.sin(y*43+w*3+Math.sin(y*17))+.10*Math.sin(y*76-w*5))*lerp(.25,1,step(1.03,.88,y)))*step(cf-.004,cf+.003,y)*(1-step(1.036,1.044,y)))}else if(wd[1]===3)t=Math.max(t,(.004+.016*step(1.02,.66,y)*(1+.18*Math.sin(w*4+y*20)))*step(.602,.608,y)*(1-step(1.036,1.044,y)));else t=Math.max(t,.0022*step(wd[1]===2?.33:.785,wd[1]===2?.336:.792,y)*(1-step(1.036,1.044,y)))}return t},
   tee=wd&&(wd[0]===1||wd[0]===3)?[ell([0,1.18,-.004],[.172,.235,.128],.03),ell([0,1.02,.002],[.166,.16,.126],.05)]:null,
   bf=(x,y,z)=>{const a=Math.abs(x);let d0=sdf(bp,a,y,z)-(wd?cloth(a,y,z):0);if(tee&&y>.934&&y<1.44&&a<.24){const w=Math.atan2(z,a);d0=smin(d0,Math.max(sdf(tee,a,y,z)+.0022*Math.sin(w*7+y*19)*step(1.28,1.05,y)+.0016*Math.sin(y*47-w*5)*step(1.30,1.10,y),.937-y),.030)}return d0-(a<.24?gear(y,a):o.elbow&&y>.95?(at=>.005*step(.222,.236,at)*(1-step(.342,.356,at)))((a-J[5][0])*ARMD[0]+(y-J[5][1])*ARMD[1]):0)},xm=J[B.haL][0]+.05;const bridge=K&&!BARE.includes(K.top),bs=K?(x,y,z)=>bridge&&y>1.21&&y<1.42&&z>0&&Math.abs(x)<.075?smin(bf(x,y,z),sdf(SPORT,Math.abs(x),y,z),.030):bf(x,y,z):fit===9?(x,y,z)=>{const a=Math.abs(x);/* fabric thickness, a firm top that spans the middle instead of dipping in, and a waistband */return(y>1.21&&y<1.42&&a<.075&&z>0?smin(bf(x,y,z),sdf(SPORT,a,y,z),.030):bf(x,y,z))-(a<.235||y<1.0?.0022*step(1.222,1.230,y)*(1-step(1.40,1.43,y))+.0016*(1-step(1.040,1.046,y))*step(.118,.124,y):0)}:fit===5||fit===7||fit===8?(x,y,z)=>(fit===7&&o.bust&&y>1.21&&y<1.42&&Math.abs(x)<.075&&z>0?smin(bf(x,y,z),sdf(SPORT,Math.abs(x),y,z),.030):bf(x,y,z))+(fit===8&&y>1.19&&y<1.46&&Math.abs(x)<.17?.005*smooth((y-1.17)/.03)*(1-smooth((y-1.42)/.03)):0)+(y>.74&&y<1.05&&Math.abs(x)<.26?.006*smooth((y-(o.sk1||.8)+.012)/.13)*(1-smooth((y-.995)/.045)):0):bf;let g;const trim=keep=>{const I=[],P=g.P;for(let k=0;k<g.I.length;k+=3){const T=[0,1,2].map(q=>g.I[k+q]*3),R=T.map(a=>Math.hypot(P[a],P[a+2]+.02)),Y=T.map(a=>P[a+1]);if(keep(Math.min(...R),Math.max(...R),Math.min(...Y),Math.max(...Y)))I.push(g.I[k],g.I[k+1],g.I[k+2])}g.I=I};
- piece('core|'+(bridge?1:0)+'|'+(SH&&SH.flat?1:0),()=>{g=nets(bs,[-xm,o.heel&&!(SH&&SH.flat)?-.075:-.02,-.2],[xm,1.62,.24],o.res||.0098);if(o.fem)trim((r0,r1,y0)=>y0<1.532||r1>.052);if(o.heel)trim((r0,r1,y0,y1)=>y1>.150);push(bs,g.P,g.I,0,bw);});
+ piece('core|'+(bridge?1:0)+'|'+(SH&&SH.flat?1:0),()=>{g=nets(bs,[-xm,o.heel&&!(SH&&SH.flat)?-.075:-.02,-.2],[xm,1.62,.24],o.res||.0098);if(o.fem)trim((r0,r1,y0)=>y0<1.532||r1>.052);if(o.heel)trim((r0,r1,y0,y1)=>y1>.150);/* the forearm ends inside the hand */{const e=v=>(Math.abs(g.P[v*3])-J[5][0])*ARMD[0]+(g.P[v*3+1]-J[5][1])*ARMD[1]>.546&&Math.abs(g.P[v*3])>.24&&g.P[v*3+1]>.95,I=[];for(let i=0;i<g.I.length;i+=3)if(!(e(g.I[i])&&e(g.I[i+1])&&e(g.I[i+2])))I.push(g.I[i],g.I[i+1],g.I[i+2]);g.I=I}push(bs,g.P,g.I,0,bw);});
  piece('foot|'+(SH?(SH.flat?1:0)+(SH.toes?'t':''):''),()=>{if(!o.heel)return;const t=SH&&SH.toes;if(K)pair2(bf,[.040,SH.flat?-.012:-.074,-.09],[.186,.168,SH.flat||t?.182:.165],t?.0036:.0040,0,t?.0012:.003);else{g=nets(bf,[-.172,-.062,-.09],[.172,.168,.165],.0042);push(bf,g.P,g.I,0,bw,null,.003)}});
  const rig=k=>()=>[[k,0,0,0],[1,0,0,0]];
  let hf;const real=o.fem&&o.face.real,h0=real?realHead(o,bf):o.fem?femHead(o,bf):mir(headPrims(o));hf=o.fem?(x,y,z)=>{const t=smooth((y-1.518)/.062);return t>=1?h0(x,y,z):t<=0?bf(x,y,z)+.0010:lerp(bf(x,y,z)+.0010,h0(x,y,z),t)}:h0;
@@ -343,10 +346,11 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
   piece('shoe|'+(K?K.shoe:''),()=>{if(!o.heel||SH&&SH.shell==='bare')return;const mary=!SH||K.shoe===1,f=mary?heelShoe(J[B.ftL][0],bp):makeShoe(J[B.ftL][0],bp,SH),hi=SH&&SH.top?SH.top+.035:SH&&SH.lace?SH.lace+.025:.122;pair2(f,[hi>.6?.004:.034,mary?-.09:SH.fl-.010,-.125],[hi>.6?.225:.188,Math.max(.122,hi),.190],hi>.6?.0056:hi>.35?.0050:.0032,6,.001)});
  if(fit===5||fit===7||fit===8||K&&isSkirt(K))piece(K?'skirt|'+[K.bot,K.len,K.bt,o.belt,bridge?1:0].join():'',()=>skirt(o,out,J,bf));if(fit===8||K&&K.top===0)piece('tank',()=>tank(o,push,bw,bf));if(K&&(K.top===15||K.top===16))piece('front|'+K.top,()=>topFront(K.top,push,bw,bf));
  piece('hands',()=>{
- const hd=handPrims(),hsz=o.fem?.92:1.06,hdf=(x,y,z)=>sdf(hd,x,y,z);g=nets(hdf,[-.045,-.06,-.03],[.14,.075,.08],.0056);const hd2=openHandPrims(),hdf2=(x,y,z)=>sdf(hd2,x,y,z),g2=nets(hdf2,[-.045,-.07,-.03],[.19,.10,.03],.0056);
+ const hd=handPrims(),hsz=o.fem?.92:1.06,hdf=(x,y,z)=>sdf(hd,x,y,z);g=nets(hdf,[-.045,-.06,-.03],[.14,.075,.08],.0048);const hd2=openHandPrims(),hdf2=(x,y,z)=>sdf(hd2,x,y,z),g2=nets(hdf2,[-.045,-.07,-.03],[.19,.10,.03],.0048);
  for(const s of[1,-1]){const w=J[s>0?B.haL:B.haR],ax=[ARMD[0]*s,ARMD[1],0],ay=[0,0,1],az=[-ARMD[1]*-1*s,-ARMD[0],0];
+  const hw=h=>p=>{const a=wrist(((p[0]-w[0])*ax[0]+(p[1]-w[1])*ax[1]),s>0,h).sort((x,y)=>y[1]-x[1]);while(a.length<4)a.push([0,0]);const t=a.reduce((q,v)=>q+v[1],0);return[a.map(v=>v[0]),a.map(v=>v[1]/t)]};
   const map=p=>[0,1,2].map(i=>w[i]+(ax[i]*(p[0]-.012)+ay[i]*p[1]+az[i]*p[2])*hsz);
-  const det=V.dot(V.cross(ax,ay),az)>0,I=det?g.I:g.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf,g.P,I,2,rig(s>0?B.haL:B.haR),map);const I2=det?g2.I:g2.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf2,g2.P,I2,2,rig(s>0?B.opL:B.opR),map)}
+  const det=V.dot(V.cross(ax,ay),az)>0,I=det?g.I:g.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf,g.P,I,2,hw(s>0?B.haL:B.haR),map);const I2=det?g2.I:g2.I.map((v,k,a)=>k%3==1?a[k+1]:k%3==2?a[k-1]:v);push(hdf2,g2.P,I2,2,hw(s>0?B.opL:B.opR),map)}
  });
  const nk=o.fem?.056:.012;J[3][1]-=nk*clamp((J[3][1]-1.47)/.115,0,1);for(const k of[4,17,18])J[k][1]-=nk; // the vertex shader shortens the neck the same way
  if(K){const N=(k,C)=>{const t=new C(parts.reduce((a,c)=>a+c[k].length,0));let q=0;for(const c of parts){t.set(c[k],q);q+=c[k].length}return t},I=new Uint32Array(parts.reduce((a,c)=>a+c.i.length,0));let q=0,v=0;for(const c of parts){for(let i=0;i<c.i.length;i++)I[q+i]=c.i[i]+v;q+=c.i.length;v+=c.m.length}

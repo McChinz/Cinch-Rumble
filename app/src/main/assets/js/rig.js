@@ -7,8 +7,8 @@ const SOLE=new WeakMap();function solePts(b){if(!b.p||!b.b||!b.w)return null;let
  o=[13,16].map(j=>{const best=D.map(()=>[-9,-1]),J=b.J[j];for(let v=0,n=b.p.length/3;v<n;v++){let w=0;for(let k=0;k<4;k++)if(b.b[v*4+k]===j)w+=b.w[v*4+k];if(w<.75)continue;const x=b.p[v*3]-J[0],y=b.p[v*3+1]-J[1],z=b.p[v*3+2]-J[2];for(let d=0;d<66;d++){const e=x*D[d][0]+y*D[d][1]+z*D[d][2];if(e>best[d][0]){best[d][0]=e;best[d][1]=v}}}
   return[...new Set(best.map(e=>e[1]))].filter(v=>v>=0).map(v=>[b.p[v*3]-J[0],b.p[v*3+1]-J[1],b.p[v*3+2]-J[2]])});SOLE.set(b.p,o);return o}
 class Rig{
- constructor(body,scale){this.hs=body.hs;this.heel=body.heel||0;this.point=body.flat?24:body.heel?12:35;this.nk=body.nk||0;this.J=body.J;this.sole=solePts(body);this.s=scale;this.q=[];this.w=[];for(let i=0;i<29;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
-  this.mat=new Float32Array(29*12);this.rest={};
+ constructor(body,scale){this.hs=body.hs;this.heel=body.heel||0;this.point=body.flat?24:body.heel?12:35;this.nk=body.nk||0;this.J=body.J;this.sole=solePts(body);this.s=scale;this.q=[];this.w=[];for(let i=0;i<33;i++){this.q[i]=[0,0,0,1];this.w[i]=[...this.J[i]]}
+  this.mat=new Float32Array(33*12);this.rest={};
   for(const k in LIMB){const[a,b,c]=LIMB[k],J=this.J,arm=k[1]==='a',d1=V.norm(V.sub(J[b],J[a])),d2=V.norm(V.sub(J[c],J[b])),pole=arm?[0,0,-1]:[0,0,1];
    const n=V.norm(V.cross(d1,pole)),n2=V.norm(V.cross(d2,pole)),o=x=>V.norm(V.cross(V.cross(x[0],x[1]),x[0]));
    this.rest[k]={l1:V.dist(J[a],J[b]),l2:V.dist(J[b],J[c]),q1:Q.conj(colsQ(d1,o([d1,n]))),q2:Q.conj(colsQ(d2,o([d2,n2])))}}}
@@ -84,7 +84,9 @@ class Rig{
   const fold=[0,0];for(const[n,h,a,b]of[[0,19,11,12],[1,20,14,15]]){const d=Math.min(1,Math.abs(this.q[a].reduce((t,v,i)=>t+v*this.q[b][i],0))),f=fold[n]=smooth((2*Math.acos(d)-.7)/1.3);this.w[h]=V.add(this.w[h],Q.rot(this.q[h],[0,-.004*f*s,-.021*f*s]))}
   // ankle: the foot swings about the front of the joint, so the instep runs straight on from the shin instead of humping up
   const sh=[],pt=[];for(const[h,a,b]of[[27,12,13],[28,15,16]]){this.q[h]=Q.slerp(this.q[a],this.q[b],.5);const rl=Q.mul(Q.conj(this.q[a]),this.q[b]),pb=2*Math.atan2(rl[0],rl[3])/D2R,u=smooth((pb-8)/30);/* pointed toes: the hinge sits right under the skin at the front, so the instep keeps its length and arches forward while the heel tucks up */pt[h]=u;const p=[0,0,(.020+.014*u)*s],o=V.add(this.w[b],V.add(Q.rot(this.q[a],[0,0,.020*s]),Q.rot(this.q[h],[0,.001*u*s,.014*u*s])));sh[h]=V.sub(o,Q.rot(this.q[h],p));sh[b]=V.sub(o,Q.rot(this.q[b],p))}
-  for(let i=0;i<29;i++){const q=this.q[i],k=i===4||i===17||i===18?s*this.hs:i===7||i===10?s*Math.max(.001,1-Math.min(1,this.op[i===7?0:1])):i===25||i===26?s*Math.max(.001,Math.min(1,this.op[i-25])):s,fo=i===19?fold[0]:i===20?fold[1]:0,pu=pt[i]||0,x=Q.rot(q,[k*(1+.10*fo+.05*pu),0,0]),y=Q.rot(q,[0,k,0]),z=Q.rot(q,[0,0,k*(1+.68*fo+.16*pu)]),j=this.J[i],w=sh[i]||this.w[i],o=i*12;
+  // forearm and wrist: half of the hand's turn already happens along the forearm, and the wrist joint sits halfway between the two
+  for(const i of[0,1]){const a=6+i*3,qa=this.q[a],u=[i?-ARMD[0]:ARMD[0],ARMD[1],0],d=Q.mul(Q.conj(qa),this.q[a+1]);let an=2*Math.atan2(d[0]*u[0]+d[1]*u[1],d[3]);an=Math.atan2(Math.sin(an),Math.cos(an));const sw=QN(Q.mul(d,Q.axis(u,-an)));this.q[31+i]=Q.mul(qa,Q.axis(u,an*.5));this.q[29+i]=Q.mul(qa,Q.mul(Q.slerp([0,0,0,1],sw,.5),Q.axis(u,an*.8)));this.w[29+i]=this.w[31+i]=this.w[a+1]}
+  for(let i=0;i<33;i++){const q=this.q[i],k=i===4||i===17||i===18?s*this.hs:i===7||i===10?s*Math.max(.001,1-Math.min(1,this.op[i===7?0:1])):i===25||i===26?s*Math.max(.001,Math.min(1,this.op[i-25])):s,fo=i===19?fold[0]:i===20?fold[1]:0,pu=pt[i]||0,x=Q.rot(q,[k*(1+.10*fo+.05*pu),0,0]),y=Q.rot(q,[0,k,0]),z=Q.rot(q,[0,0,k*(1+.68*fo+.16*pu)]),j=this.J[i],w=sh[i]||this.w[i],o=i*12;
    for(let r=0;r<3;r++){m[o+r*4]=x[r];m[o+r*4+1]=y[r];m[o+r*4+2]=z[r];m[o+r*4+3]=w[r]-(x[r]*j[0]+y[r]*j[1]+z[r]*j[2])}}return m}
  spheres(){const W=this.w,s=this.s,mid=(a,b,t=.5)=>V.lerp(W[a],W[b],t);return[[...W[0],.15*s],[...mid(1,2),.14*s],[...mid(2,3,.45),.17*s],[...this.pt(4,[0,.11,0]),.11*s],
   [...mid(5,6),.07*s],[...mid(6,7,.6),.06*s],[...mid(8,9),.07*s],[...mid(9,10,.6),.06*s],[...mid(11,12,.6),.09*s],[...mid(12,13,.6),.07*s],[...mid(14,15,.6),.09*s],[...mid(15,16,.6),.07*s]]}
@@ -93,18 +95,18 @@ class Rig{
 const SH0={hip:0,thw:0,thd:0,caw:0,cad:0,buw:0,bud:0,hand:1,foot:1,thigh:1,calf:1,mus:0,rear:0,waist:1,bust:1,chest:1,arm:1};
 // Jiggle for Mila's bust, rear and thighs. Each side is a weight on a spring that follows its bone, so it swings when she moves or gets hit and settles again.
 // Set per body type: jb, jr, jt = amount from 0 to 25, jbx, jrx, jtx = switched off
-const JG0=new Float32Array(24),JIG=[['b','Bust',.044,1.0],['r','Rear',.036,.9],['t','Thigh',.022,.6]],jigAmt=(v,k)=>v['j'+k+'x']?0:(v['j'+k]===undefined?10:clamp(+v['j'+k]||0,0,25))/25;
-function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;const v=Shape.v(),z=f.look.shape||SH0,J=R.J,o=R.jig||(R.jig=new Float32Array(24)),S=R.jigS||(R.jigS=[]),K=f.look.kit,sk=K&&isSkirt(K),jo=R.jolt;R.jolt=null;o[3]=sk?f.look.sk1:9;o[7]=sk?f.look.sk0:9;
- for(let i=0;i<6;i++){const q=i>>1,g=i&1?-1:1,[id,,mx,gn]=JIG[q],a=jigAmt(v,id),b=q===0?2:q===1?0:g>0?11:14,r=q===0?[g*.0618,1.321,.0765]:q===1?[g*.075,.915,-.085]:[g*.114,.735,0],A=R.pt(b,[r[0]-(q===2?J[b][0]:0),r[1]-J[b][1],r[2]-J[b][2]]);let s=S[i];
+const JG0=new Float32Array(32),JIG=[['b','Bust',.044,1.0],['r','Rear',.036,.9],['t','Thigh',.022,.6]],jigAmt=(v,k)=>v['j'+k+'x']?0:(v['j'+k]===undefined?10:clamp(+v['j'+k]||0,0,25))/25;
+function jiggle(f,dt){const R=f.rig;if(f.def!==MILA||!(dt>0))return;const v=Shape.v(),z=f.look.shape||SH0,J=R.J,o=R.jig||(R.jig=new Float32Array(32)),S=R.jigS||(R.jigS=[]),K=f.look.kit,sk=K&&isSkirt(K),jo=R.jolt;R.jolt=null;o[3]=sk?f.look.sk1:9;o[7]=sk?f.look.sk0:9;
+ for(let i=0;i<8;i++){const q=i>>1,g=i&1?-1:1,/* the back of the calf swings along with the Thigh slider, but less */[id,,mx,gn]=JIG[q]||['t','',.013,.45],a=jigAmt(v,id),b=q===0?2:q===1?0:q===3?(g>0?12:15):g>0?11:14,r=q===3?[g*.112,.375,-.045]:q===0?[g*.0618,1.321,.0765]:q===1?[g*.075,.915,-.085]:[g*.114,.735,0],A=R.pt(b,[r[0]-(q>1?J[b][0]:0),r[1]-J[b][1],r[2]-J[b][2]]);let s=S[i];
   if(!s||!a||V.dist(A,s.a)>.35){S[i]={a:A,p:[...A],v:[0,0,0]};o[i*4]=o[i*4+1]=o[i*4+2]=0;continue}
-  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n,w=6.2832*lerp(4.8,2.4,a),c=2*w*lerp(.30,.11,a),va=V.mul(V.sub(A,s.a),1/dt);if(jo&&i>1)s.v=V.add(s.v,jo[i-2]);for(let k=1;k<=n;k++)for(let j=0;j<3;j++){const t=lerp(s.a[j],A[j],k/n);s.v[j]+=((t-s.p[j])*w*w-(s.v[j]-va[j])*c)*h;s.p[j]+=s.v[j]*h}s.a=A;
+  const n=Math.max(1,Math.ceil(dt/.006)),h=dt/n,w=6.2832*lerp(4.8,2.4,a),c=2*w*lerp(.30,.11,a),va=V.mul(V.sub(A,s.a),1/dt);if(jo&&i>1&&i<6)s.v=V.add(s.v,jo[i-2]);for(let k=1;k<=n;k++)for(let j=0;j<3;j++){const t=lerp(s.a[j],A[j],k/n);s.v[j]+=((t-s.p[j])*w*w-(s.v[j]-va[j])*c)*h;s.p[j]+=s.v[j]*h}s.a=A;
   const big=q===0?clamp(z.bust+(z.buw+z.bud)*.5,.6,1.6):q===1?1+.25*clamp(z.rear,-1,2):clamp(z.thigh+(z.thw+z.thd)*.5,.7,1.5),d=V.sub(s.p,A);d[0]*=.65;d[2]*=.65;const l=V.len(d),m=mx*(.25+a)*big,e=l>1e-6?m*Math.tanh(l*gn*big*(.5+a)/m)/l:0;for(let j=0;j<3;j++)o[i*4+j]=d[j]*e}}
 /* Squish: soft parts flatten under whatever presses on them and swell out to the sides, so no flesh disappears.
    Works out eight pressure points a frame for the graphics chip (see squish() in render.js). It only changes how a body is drawn, never the pose.
    Set per body type: qb, qr, qt = softness of bust, rear and thighs from 0 to 25. */
 const SQ=[['b','Chest'],['r','Rear'],['t','Thigh']],sqAmt=(v,k)=>(v['q'+k]===undefined?14:clamp(+v['q'+k]||0,0,25))/25;
 function soften(f,o,dt){const R=f.rig,J=R.J,s=R.s,me=f.def===MILA,v=me?Shape.v():null,z=f.look.shape||SH0,G=me?SQ.map(q=>sqAmt(v,q[0])*1.55):[0,.28,.30],U=R.sq||(R.sq=new Float32Array(128)),S=R.sqS||(R.sqS=Array.from({length:8},()=>new Float64Array(14))),so=R.soft||(R.soft=new Float32Array(3));for(let i=0;i<3;i++)so[i]=Math.min(1,G[i]*.8);
- const near=o&&o.caps&&V.dist(R.w[0],o.rig.w[0])<2.2,P=[...(near?o.caps:[]),...(f.props||[])],own=f.caps.filter(c=>c.l&&c.l[1]==='l'&&c.n>0),at=(b,x,y,q)=>R.pt(b,[x-(b>10?J[b][0]:0),y-J[b][1],q-J[b][2]]),F=Q.rot(R.q[2],[0,0,1]),X2=Q.rot(R.q[2],[1,0,0]),X0=Q.rot(R.q[0],[1,0,0]);
+ const near=o&&o.caps&&V.dist(R.w[0],o.rig.w[0])<2.2,P=[...(near?Solid.skin(o.rig,o.caps):[]),...(f.props||[])],own=f.caps.filter(c=>c.l&&c.l[1]==='l'&&c.n>0),at=(b,x,y,q)=>R.pt(b,[x-(b>10?J[b][0]:0),y-J[b][1],q-J[b][2]]),F=Q.rot(R.q[2],[0,0,1]),X2=Q.rot(R.q[2],[1,0,0]),X0=Q.rot(R.q[0],[1,0,0]);
  const near1=(c,C)=>{const d=V.sub(c.q,c.p),t=clamp(V.dot(V.sub(C,c.p),d)/(V.dot(d,d)||1e-9),0,1),q=V.mad(c.p,d,t),e=V.sub(q,C),l=V.len(e);return[e,l,lerp(c.a,c.b,t)]};
  const T=[];// for each place: [held at, flatten x direction, shove aside, along, length, spread]
  for(let i=0;i<2;i++){const g=i?-1:1,big=clamp(z.bust+(z.buw+z.bud)*.5,.6,1.8),C=at(2,g*(.060+.012*(big-1)),1.314,.082+.034*(big-1)),A=at(2,g*.052,1.314,.012),rb=(.044+.020*(big-1))*s;let U1=[0,0,0],m=0,sum=0;

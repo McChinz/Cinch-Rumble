@@ -176,9 +176,9 @@ class Match{
  // background blur for entrances and finishes. 0 = off
  focus(dt){const st=this.state,on=this.fc?0:st==='tap'?1:this.ent&&st==='intro'?.9:st==='end'?.7:0;this.dof=lerp(this.dof||0,on,clamp(dt*(on?5:3),0,1));if(this.dof<.02)this.dof=0}
  // skin that has been squeezed or hit turns red and stays marked for the rest of the match. One value per bone
- marks(dt){this.mk=(this.mk||0)+dt;if(this.mk<.1)return;const t=this.mk,hold=this.state==='sub'||this.state==='cm';this.mk=0;for(const f of this.f)if(!f.a.wr)f.a.wr=new Float32Array(29);const[A,D]=this.f.map(f=>f.a);if(!A.caps||!D.caps||V.dist(A.rig.w[0],D.rig.w[0])>2.2)return;
+ marks(dt){this.mk=(this.mk||0)+dt;if(this.mk<.1)return;const t=this.mk,hold=this.state==='sub'||this.state==='cm';this.mk=0;for(const f of this.f)if(!f.a.wr)f.a.wr=new Float32Array(36);const[A,D]=this.f.map(f=>f.a);if(!A.caps||!D.caps||V.dist(A.rig.w[0],D.rig.w[0])>2.2)return;
   const bone=c=>c.l?LIMB[c.l][c.n]:{p:0,w:1,r:2,n:3,h:4}[c.k];for(let i=0;i<A.caps.length;i++)for(let j=0;j<D.caps.length;j++){const g=Solid.gap(A.caps[i],D.caps[j]);if(g>.008)continue;const k=t*(hold?.012:.004)*clamp(1-g*28,.4,2);for(const[f,c]of[[A,A.caps[i]],[D,D.caps[j]]]){const b=bone(c),mx=b===4?.6:1;f.wr[b]=Math.min(mx,f.wr[b]+k*(1-f.wr[b]*.6))}}this.bruise()}
- bruise(){for(const f of this.f){const w=f.a.wr;if(!w)continue;for(const[h,a,b]of[[19,11,12],[20,14,15],[21,5,6],[22,8,9],[23,0,11],[24,0,14],[25,7,7],[26,10,10],[27,12,13],[28,15,16]])w[h]=(w[a]+w[b])/2}}
+ bruise(){for(const f of this.f){const w=f.a.wr;if(!w)continue;for(const[h,a,b]of[[19,11,12],[20,14,15],[21,5,6],[22,8,9],[23,0,11],[24,0,14],[25,7,7],[26,10,10],[27,12,13],[28,15,16],[29,6,6],[30,9,9],[31,6,6],[32,9,9]])w[h]=(w[a]+w[b])/2}}
  hitMark(i,part,k){const w=this.f[i].a.wr;if(!w)return;const B={head:[4,3],arms:[6,9,5,8],body:[1,2,0],legs:[11,12,14,15]}[part]||[];B.forEach((b,j)=>w[b]=Math.min(b===4?.6:1,w[b]+k*(j<2?1:.6)));this.bruise()}
  // the player's own camera: all the way round, up and down, three zoom steps. Five seconds after the last touch it glides back to the set angles
  look(dt,h,m,r,b){const cx=h.cx||0,cy=h.cy||0,dg=h.drag,z=h.hit&&h.hit.R3;if(dg)h.drag=null;let c=this.fc;
