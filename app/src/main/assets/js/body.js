@@ -85,6 +85,9 @@ function heelShoe(X,leg){const toeBox=[ell([X+.006,-.040,.119],[.0425,.0235,.041
   if(x>X)e=Math.min(e,Math.max(d-.0072,Math.abs(ys)-.0085,Math.abs(z+.004)-.0085));
   return Math.max(e,FLOOR-y)}}
 // every other shoe, from the numbers in SHOES (kit.js)
+// a strap round the ankle, just above where leggings end, and a tab up the back that joins it to the heel of the shoe
+const STRY=.141;
+function ankStrap(X,leg,tab,y0=.030){return(x0,y,z)=>{const x=Math.abs(x0),d=sdf(leg,x,y,z),ys=y-STRY-z*.06;let e=Math.max(d-.0056,-d-.002,Math.abs(ys)-.0052);if(tab)e=smin(e,Math.max(d-.0056,-d-.002,Math.abs(x-X)-lerp(.0125,.0062,smooth((y-.085)/.035)),y-STRY,y0-y,z+.02),.004);return e}}
 function makeShoe(X,leg,S){const FL=S.fl,R=(a,c,k)=>-smin(-a,-c,k),T=S.toe&&[ell([X+S.toe[0],S.toe[1],S.toe[2]],S.toe.slice(3),.01)],[hx0,hx1,hz0,hz1,hp]=S.heel||[],w=S.wide||0;
  if(S.flat)return(x0,y,z)=>{const x=Math.abs(x0),d=sdf(leg,x,y,z);let e=smin(d-S.th,sdf(T,x,y,z),.022);e=R(e,y-S.top-.012*smooth((-z-.02)/.03),.004);e=Math.max(e,.004-y); // upper
   const pz=(z-.036)/(.130),px=(x-X-.004)/(.0465+.004*smooth((z-.02)/.05)-.006*smooth((.03-Math.abs(z-.02))/.03)),side=(Math.pow(Math.pow(Math.abs(px),2.6)+Math.pow(Math.abs(pz),3.2),.37)-1)*.040,sole=R(Math.max(y-lerp(.013,.018,smooth((z-.09)/.05)),FL-y),side,.005);
@@ -104,6 +107,7 @@ function makeShoe(X,leg,S){const FL=S.fl,R=(a,c,k)=>-smin(-a,-c,k),T=S.toe&&[ell
   if(S.lace){const th=Math.atan2(z+.012,x-X)/6.28319,q=(y-.095)/.082,p1=q+th,p2=q-th,f=v=>Math.abs(v-Math.floor(v)-.5)*.082;e=Math.min(e,Math.max(d-.0040,Math.min(f(p1),f(p2))-.0036,.078-y,y-S.lace),Math.max(d-.0044,Math.abs(y-S.lace)-.0050))}
   if(S.bands){const s1=z-.083-(y+.03)*.35,s2=z-.052+(y)*.10-.15*(x-X);e=Math.min(e,Math.max(d-.0042,Math.abs(s1)-.0085,b-.006-y,y-.085),Math.max(d-.0042,Math.abs(s2)-.0060,b-.006-y,y-.085),Math.max(d-.0045,z+.030-(.06-y)*.25,y-.070,b-.004-y))}
   if(S.strap){const ys=y-.101-z*.10;e=Math.min(e,Math.max(d-.0045,Math.abs(ys)-(S.bands?.0046:.0056)),Math.max(d-.0050,Math.abs(x-X)-.0065,y-.108,.045-y,z+.03));if(x>X)e=Math.min(e,Math.max(d-.0072,Math.abs(ys)-.0085,Math.abs(z+.004)-.0085))}
+  if(S.ank)e=smin(e,ankStrap(X,leg,1,.06)(x0,y,z),.003);
   return Math.max(e,FL-y)}}
 // Slim torso for the women: narrow waist, soft ribcage, no carved muscle. Hips and legs are built separately. Rows: height, centre x, centre z, half width, front, back.
 const torsoF=(bu=0)=>[loft([[1.485,0,-.022,.080,.047,.052],[1.465,0,-.021,.100,.058,.060],[1.43,0,-.020,.1175,.069,.070],[1.38,0,-.018,.1265,.077,.080],[1.32,0,-.014,.1250,.077,.077],[1.26,0,-.008,.1155,.074,.069],[1.20,0,-.003,.1060,.070,.061],[1.15,0,0,.1005,.0675,.056],[1.11,0,0,.0995,.0675,.056],[1.075,0,-.001,.1045,.070,.062],[1.04,0,-.002,.1150,.073,.072],[1.00,0,-.002,.1280,.077,.082],[.96,0,-.002,.140,.080,.089]],.03),
@@ -343,7 +347,8 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
  if(o.hair==='long'||o.hair==='pony'||K)hairLocks(o,out,J,hf,bf);
  const tp=tailPrims(o.hair,o.face&&o.face.real?-.095:-.122);if(tp){const f=mir(tp),r=(x,y,z)=>f(x,y,z)-(o.hair==='braids'?.0006*Math.sin((y+Math.abs(x))*900):.0013*Math.sin(Math.atan2(x,z+.16)*9+y*30));g=nets(r,[-.075,1.36,-.225],[.075,1.85,-.05],.0052);push(r,g.P,g.I,4,o.hair==='bun'?rig(4):p=>{const t=smooth((J[17][1]+.004-p[1])/.045);return[[17,4,0,0],[t,1-t,0,0]]},null,.0016)}
   });
-  piece('shoe|'+(K?K.shoe:''),()=>{if(!o.heel||SH&&SH.shell==='bare')return;const mary=!SH||K.shoe===1,f=mary?heelShoe(J[B.ftL][0],bp):makeShoe(J[B.ftL][0],bp,SH),hi=SH&&SH.top?SH.top+.035:SH&&SH.lace?SH.lace+.025:.122;pair2(f,[hi>.6?.004:.034,mary?-.09:SH.fl-.010,-.125],[hi>.6?.225:.188,Math.max(.122,hi),.190],hi>.6?.0056:hi>.35?.0050:.0032,6,.001)});
+  piece('shoe|'+(K?K.shoe:''),()=>{if(!o.heel||SH&&SH.shell==='bare')return;const mary=!SH||K.shoe===1,f=mary?heelShoe(J[B.ftL][0],bp):makeShoe(J[B.ftL][0],bp,SH),hi=SH&&SH.top?SH.top+.035:SH&&SH.lace?SH.lace+.025:SH&&SH.ank?.165:.122;pair2(f,[hi>.6?.004:.034,mary?-.09:SH.fl-.010,-.125],[hi>.6?.225:.188,Math.max(.122,hi),.190],hi>.6?.0056:hi>.35?.0050:.0032,6,.001)});
+ if(K&&K.as&&!noStrap(K))piece('astrap|'+[SH.shell==='pump'?1:0,K.shoe].join(),()=>pair2(ankStrap(J[B.ftL][0],bp,SH.shell==='pump',.060),[.034,.055,-.125],[.188,.165,.090],.0030,6,.001));
  if(fit===5||fit===7||fit===8||K&&isSkirt(K))piece(K?'skirt|'+[K.bot,K.len,K.bt,o.belt,bridge?1:0].join():'',()=>skirt(o,out,J,bf));if(fit===8||K&&K.top===0)piece('tank',()=>tank(o,push,bw,bf));if(K&&(K.top===15||K.top===16))piece('front|'+K.top,()=>topFront(K.top,push,bw,bf));
  piece('hands',()=>{
  const hd=handPrims(),hsz=o.fem?.92:1.06,hdf=(x,y,z)=>sdf(hd,x,y,z);g=nets(hdf,[-.045,-.06,-.03],[.14,.075,.08],.0048);const hd2=openHandPrims(),hdf2=(x,y,z)=>sdf(hd2,x,y,z),g2=nets(hdf2,[-.045,-.07,-.03],[.19,.10,.03],.0048);
