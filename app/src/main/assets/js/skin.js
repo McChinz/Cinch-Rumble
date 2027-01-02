@@ -2,12 +2,16 @@
 /* The wrestlers' skin. models.js holds one finished figure each for Mila and Dane, already in this game's resting pose and on its joints.
    Here it is unpacked, laid over the same body surface the holds are worked out against, and given the same skin weights as before. */
 const Skin={C:{},
- bytes(s){const b=atob(s),n=b.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=b.charCodeAt(i);return a.buffer},
+ // opens the packed models. The file is an index followed by plain numbers
+ async load(){if(MODEL)return;const b=atob(MODELZ),n=b.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=b.charCodeAt(i);this.open(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())},
+ open(B){const n=new Uint32Array(B,0,1)[0];MODEL=JSON.parse(new TextDecoder().decode(new Uint8Array(B,8,n)));this.B=B;this.o=8+n},
+ bytes(r){return this.B.slice(this.o+r[0],this.o+r[0]+r[1])},
  of(o){const k=o.fem?'f':'m';if(this.C[k])return this.C[k];const M=MODEL[k],F={k,eyes:M.eyes},pt=(m)=>{const q=new Uint16Array(this.bytes(m.p.d)),r=new Int16Array(this.bytes(m.nr)),P=new Float32Array(m.n*3),N=new Float32Array(m.n*3);for(let i=0;i<m.n*3;i++){P[i]=m.p.lo[i%3]+q[i]*m.p.s[i%3];N[i]=r[i]/32767}
-   const u=m.uv?new Uint16Array(this.bytes(m.uv)):null,U=u?Float32Array.from(u,v=>v/65535):null;return{n:m.n,P,N,I:new Uint32Array(this.bytes(m.i)),U}};
-  for(const p of['body','handO','handF','footF','footA','head','lash','brow','teeth','stache'])if(M[p])F[p]=pt(M[p]);
+   const u=m.uv?new Uint16Array(this.bytes(m.uv)):null,U=u?Float32Array.from(u,v=>v/65535):null;return{n:m.n,P,N,I:new Uint32Array(this.bytes(m.i)),U,at:m.at,row:m.row?new Uint32Array(this.bytes(m.row)):null}};
+  for(const p in M)if(/^(body|hand|foot|head|lash|brow|teeth|stache)/.test(p))F[p]=pt(M[p]);
   F.morph={n:M.morph.n,c:M.morph.c,s:M.morph.s,d:new Int16Array(this.bytes(M.morph.d)),dn:new Int16Array(this.bytes(M.morph.dn))};
-  for(const[a,b]of[['g','sdf'],['lF','legF'],['lA','legA']]){const g=M[b];if(g)F[a]={lo:g.lo,s:g.s,n:g.n,d:new Int16Array(this.bytes(g.d))}}return this.C[k]=F},
+  if(M.face)F.face={k:M.face.k,eye:M.face.eye,n:M.face.n,h:M.face.h,s:M.face.s,d:new Int8Array(this.bytes(M.face.d)),dn:new Int8Array(this.bytes(M.face.dn))};
+  for(const[a,b]of[['g','sdf'],['lF','legF'],['lA','legA'],['bd','figure']]){const g=M[b];if(g)F[a]={lo:g.lo,s:g.s,n:g.n,d:new Int16Array(this.bytes(g.d))}}return this.C[k]=F},
  // distance to the skin of the head, for fitting hair to it (g), or to the bare leg and foot, for fitting shoes (lF standing flat, lA on a raised heel)
  field(F,which='g'){const{lo,s,n,d}=F[which],[nx,ny,nz]=n,at=(i,j,k)=>d[(i*ny+j)*nz+k]*(.06/32767);return(x,y,z)=>{x=Math.abs(x);let a=(x-lo[0])/s,b=(y-lo[1])/s,c=(z-lo[2])/s,o=0;const cl=(v,m)=>{if(v<0){o+=v*v;return 0}if(v>m){o+=(v-m)*(v-m);return m}return v};a=cl(a,nx-1.001);b=cl(b,ny-1.001);c=cl(c,nz-1.001);const i=a|0,j=b|0,k=c|0,u=a-i,v=b-j,w=c-k;
   const q=(at(i,j,k)*(1-u)+at(i+1,j,k)*u)*(1-v)+(at(i,j+1,k)*(1-u)+at(i+1,j+1,k)*u)*v,r=(at(i,j,k+1)*(1-u)+at(i+1,j,k+1)*u)*(1-v)+(at(i,j+1,k+1)*(1-u)+at(i+1,j+1,k+1)*u)*v;return q*(1-w)+r*w+Math.sqrt(o)*s}},
@@ -29,4 +33,4 @@ const Skin={C:{},
  eyes(F){const P=[],N=[],I=[];for(const[x,y,z,r0]of F.eyes){const r=r0*.975,b=P.length/3,R=18,S=36;for(let j=0;j<=R;j++){const a=j/R*1.75,bu=1+.045*Math.exp(-Math.pow(a/.52,4));for(let i=0;i<S;i++){const t=i/S*6.28319,n=[Math.sin(a)*Math.cos(t),Math.sin(a)*Math.sin(t),Math.cos(a)];P.push(x+n[0]*r*bu,y+n[1]*r*bu,z+n[2]*r*bu);N.push(...n)}}
    for(let j=0;j<R;j++)for(let i=0;i<S;i++){const p=b+j*S+i,q=b+j*S+(i+1)%S;I.push(p,p+S,q+S,p,q+S,q)}}return{n:P.length/3,P:new Float32Array(P),N:new Float32Array(N),I:new Uint32Array(I),U:null}},
  // how strongly each expression shows: jaw, blink, narrowed, smile, pulled wide, inner brows up, brows down, brows up
- mood(f,w=new Float32Array(8)){const e=f.ex||[0,0,0,0],s=f.strain||0,g=f.gz||[0,0,0],c=v=>clamp(v,0,1);w[0]=c(((f.jaw||0)-.06)/.94);{const b=c(f.blink||0);w[1]=f.body&&f.body.skn&&f.body.skn.k==='f'?.13*(1-c((e[1]||0)*.9))+b*.87:b}/* her lids rest a little way down over the iris, and lift when the brows do */w[2]=c((e[2]||0)*.9+s*.25);w[3]=clamp((g[2]||0)*.9,-.45,1);w[4]=clamp((e[3]||0)*1.2+s*.18,0,1.2);w[5]=clamp(e[0]*1.35,0,1.6);w[6]=clamp(-e[1]*1.5-Math.min(0,e[0])*.95+s*(e[0]>0?.15:.85),0,1.6);w[7]=clamp(e[1]*1.5,0,1.7);return w}};
+ mood(f,w=new Float32Array(8)){const e=f.ex||[0,0,0,0],s=f.strain||0,g=f.gz||[0,0,0],c=v=>clamp(v,0,1);w[0]=c(((f.jaw||0)-.06)/.94);{const b=c(f.blink||0);w[1]=f.body&&f.body.skn&&f.body.skn.k==='f'?.13*(1-c((e[1]||0)*.9))+b*.87:b}/* her lids rest a little way down over the iris, and lift when the brows do */w[2]=c((e[2]||0)*.9+s*.25);w[3]=clamp((g[2]||0)*.9,-.45,1);w[4]=clamp(((e[3]||0)-.06)*1.28+s*.18,0,1.2);w[5]=clamp(e[0]*1.35,0,1.6);w[6]=clamp(-e[1]*1.5-Math.min(0,e[0])*.95+s*(e[0]>0?.15:.85),0,1.6);w[7]=clamp(e[1]*1.5,0,1.7);return w}};

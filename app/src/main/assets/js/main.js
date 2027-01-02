@@ -6,7 +6,7 @@ const Save={d:{opt:{vol:.8,swap:false,gfx:1},car:null,wins:0,losses:0},// a save
  two(){const c=this.d.car;if(!c||c.two)return;const me=c.me===5?1:c.me===0?0:-1;this.d.car=me<0||!c.st||!Array.isArray(c.ord)?null:{...c,me,ord:Array(7).fill(1-me),at:clamp(c.at|0,0,7),two:1}},
  put(){try{localStorage.setItem('cinch1',JSON.stringify(this.d));this.full=false}catch(e){try{localStorage.removeItem('cinch1_spare');localStorage.setItem('cinch1',JSON.stringify(this.d));this.full=false}catch(e){this.full=true}}}};
 const App={scr:null,sel:0,match:null,paused:false,bg:[],scale:1,ft:[],
- async boot(){Save.load();wearOutfit(Save.d.wear);wearDane();Props.load();const o=Save.d.opt;In.swap=o.swap;Snd.vol=o.vol;try{this.R=new Renderer($('#gl'))}catch(e){$('#load').innerHTML='<p>'+esc(e.message)+'</p>';return}this.size();
+ async boot(){await Skin.load();Save.load();wearOutfit(Save.d.wear);wearDane();Props.load();const o=Save.d.opt;In.swap=o.swap;Snd.vol=o.vol;try{this.R=new Renderer($('#gl'))}catch(e){$('#load').innerHTML='<p>'+esc(e.message)+'</p>';return}this.size();
   for(let i=0;i<ROSTER.length;i++){$('#load i').style.width=(i/ROSTER.length*100)+'%';$('#load p').textContent=ROSTER[i].name+' is taping up';await new Promise(r=>setTimeout(r,16));this.actor(i)}
   // every shader is made ready here, so changing outfits later never stops the game
   await this.R.skins();
