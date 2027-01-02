@@ -67,11 +67,11 @@ const footPrims=(X,bare)=>[
  ell([X+.021,.082,-.016],[.0080,.013,.012],.018),ell([X-.021,.088,-.012],[.0080,.013,.012],.018)];
 // distance to a leg: the list of shapes it is made of, or a ready function
 const LD=(leg,x,y,z)=>typeof leg==='function'?leg(x,y,z):sdf(leg,x,y,z);
-function heelShoe(X,leg,round){const V=vamp(X,null,round);
+function heelShoe(X,leg,round){const V=vamp(X,null,round,leg);
  return(x0,y,z)=>{const x=Math.abs(x0),d=LD(leg,x,y,z),bx=(x-X-.005)/.036,b=archY(z),R=(a,c,k)=>-smin(-a,-c,k);
   // pump: covers the toes, open over the instep, sides sweep up to a tall heel counter
-  const top=b+lerp(.066,.021,smooth((z+.072)/.075)),thr=.093-.030*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,.036);
-  let e=R(smin(upper(leg,x,y,z,b)-.0052,V(x,y,z),.012),open,.0055);
+  const top=b+lerp(.066,.021,smooth((z+.072)/.075)),thr=.088-.012*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,.036);
+  let e=R(front(upper(leg,x,y,z,b),lerp(.0028,.0052,z<0?1:smooth(-open/.022)),V,x,y,z),open,.0026);
   // one-piece sole: flat under the ball and toes, then its underside sweeps up in one curve to meet the arch at the heel
   const pz=(z-.092)/.0705,px=(x-X-.006)/.0435,sw=lerp(.0255,.0435,smooth((z+.045)/.125)),under=lerp(.002,FLOOR,smooth((z+.034)/.092)),
    side=z>.092?(Math.pow(Math.pow(Math.abs(px),2.5)+Math.pow(Math.abs(pz),2.5),.4)-1)*.040:Math.abs(x-X-lerp(.003,.006,smooth((z+.045)/.125)))-sw,
@@ -94,17 +94,26 @@ function ankStrap(X,leg,tab,y0=.030){return(x0,y,z)=>{const x=Math.abs(x0),d=LD(
 const VAMP=[[.060,.0110],[.070,-.0045],[.078,-.0140],[.086,-.0205],[.095,-.0242],[.108,-.0264],[.122,-.0285],[.138,-.0322],[.160,-.0385]];
 // the fuller, rounder toe the heels had in build 102, on the same smooth line
 const VAMPR=[[.060,.0110],[.070,-.0030],[.078,-.0100],[.086,-.0140],[.096,-.0162],[.112,-.0178],[.128,-.0200],[.142,-.0235],[.160,-.0310]];
-function vamp(X,S,round){const TB=round?VAMPR:VAMP;const T=S&&S.toe||[.006,-.040,.119,.0425,.0235,.0415],w=S&&S.wide||0,len=.0685+w+(T[2]-.119),pw=T[2]>.12?2.05:2.5,up=(T[4]-.0165)*.55,wd=.0410+w;
- return(x,y,z)=>{const b=-.0565,h=(tab(TB,z-.006)+tab(TB,z-.002)+tab(TB,z+.002)+tab(TB,z+.006))*.25+up*smooth((z-.072)/.03)-b,px=Math.abs(x-X-.006)/wd,pz=Math.max(0,z-.092)/len,r=Math.pow(Math.pow(px,pw)+Math.pow(pz,pw),1/pw),v=Math.max(0,y-b)/h,q=Math.pow(Math.pow(r,2.25)+Math.pow(v,2),1/2.1)-1;
-  return Math.max(q*Math.min(.026,h*.8),b-.004-y)+.030*smooth((.074-z)/.034)}}
-const upper=(leg,x,y,z,b)=>{const k=smooth((z+.040)/.035),yq=y<b+.024?lerp(y,b+.024,k):y;return-smin(-(LD(leg,x,yq,z)+.016*smooth((z-.086)/.022)),-((b-.004-y)*k-.02*(1-k)),.005)};
-function makeShoe(X,leg,S,round){const V=S.toe&&!S.flat&&vamp(X,S,round),FILL=[rc([X+.001,.170,-.021],[X+.004,.004,.028],.0290,.0240,.02)],/* a boot runs straight from shin to instep */FL=S.fl,R=(a,c,k)=>-smin(-a,-c,k),T=S.toe&&[ell([X+S.toe[0],S.toe[1],S.toe[2]],S.toe.slice(3),.01)],[hx0,hx1,hz0,hz1,hp]=S.heel||[],w=S.wide||0;
+function vamp(X,S,round,leg){const TB=round?VAMPR:VAMP,T=S&&S.toe||[.006,-.040,.119,.0425,.0235,.0415],w=S&&S.wide||0,len=.0685+w+(T[2]-.119),pw=T[2]>.12?2.05:2.5,up=(T[4]-.0165)*.55,wd=.0410+w,b=-.0565;
+ const plan=(x,z)=>{const px=Math.abs(x-X-.006)/wd,pz=Math.max(0,z-.092)/len;return Math.pow(Math.pow(px,pw)+Math.pow(pz,pw),1/pw)};
+ // the front is one sheet: how high the foot is at every spot, lifted a little, carried on over the toes, and smoothed as a whole
+ const H=.003,x0=X-.054,z0=.036,nx=40,nz=50,F=new Float32Array(nx*nz);let Y=new Float32Array(nx*nz);
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=x0+i*H,z=z0+j*H;let y=.10,f=b;if(z<.152)for(;y>b;y-=.004)if(leg(x,y,z)<0){let a=y,c=y+.004;for(let q=0;q<6;q++){const m=(a+c)/2;leg(x,m,z)<0?a=m:c=m}f=a;break}
+  F[i*nz+j]=f;const r=plan(x,z),h=(tab(TB,z)+up*smooth((z-.072)/.03)-b)*smooth((z-.060)/.030);Y[i*nz+j]=Math.max(f>b?f+.0034:b,b+h*Math.pow(Math.max(0,1-Math.pow(Math.min(1,r),2.5)),.5))}
+ const blur=(A,s)=>{const R=Math.ceil(s*2.5),k=[];let t=0;for(let q=-R;q<=R;q++){const v=Math.exp(-q*q/(2*s*s));k.push(v);t+=v}let B=new Float32Array(nx*nz),C=new Float32Array(nx*nz);for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){let v=0;for(let q=-R;q<=R;q++){const a=j+q,l=clamp(a,0,nz-1);v+=k[q+R]*(A[i*nz+l]+(a<0?a*(A[i*nz+1]-A[i*nz]):0))}B[i*nz+j]=v/t}for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){let v=0;for(let q=-R;q<=R;q++)v+=k[q+R]*B[clamp(i+q,0,nx-1)*nz+j];C[i*nz+j]=v/t}return C};
+ Y=blur(Y,2.3);for(let i=0;i<Y.length;i++)if(F[i]>b)Y[i]=Math.max(Y[i],F[i]+.0028);Y=blur(Y,1.1);
+ return(x,y,z)=>{const a=clamp((x-x0)/H,0,nx-1.001),c=clamp((z-z0)/H,0,nz-1.001),i=a|0,j=c|0,u=a-i,v=c-j,o=i*nz+j,h=(Y[o]*(1-u)+Y[o+nz]*u)*(1-v)+(Y[o+1]*(1-u)+Y[o+nz+1]*u)*v,g=Math.hypot(Y[o+1]-Y[o],Y[o+nz]-Y[o],H)/H;
+  return-smin(-Math.max((y-h)/g,b-.004-y),-(plan(x,z)-1)*.040,.006)}}
+const upper=(leg,x,y,z,b)=>{const k=smooth((z+.040)/.035),yq=lerp(y,-smin(-y,-b-.024,.008),k);return-smin(-(LD(leg,x,yq,z)),-((b-.004-y)*k-.02*(1-k)),.005)};
+// from the sides of the foot to that front, without a seam
+const front=(u,th,V,x,y,z)=>{const t=smooth((z-.050)/.026);return t<=0?u-th:lerp(u-th,smin(V(x,y,z),u-.0034,.004),t)};/* u = distance to the foot itself, which still fills the sides */
+function makeShoe(X,leg,S,round){const V=S.toe&&!S.flat&&vamp(X,S,round,leg),FILL=[rc([X+.001,.170,-.021],[X+.004,.004,.028],.0290,.0240,.02)],/* a boot runs straight from shin to instep */FL=S.fl,R=(a,c,k)=>-smin(-a,-c,k),T=S.toe&&[ell([X+S.toe[0],S.toe[1],S.toe[2]],S.toe.slice(3),.01)],[hx0,hx1,hz0,hz1,hp]=S.heel||[],w=S.wide||0;
  if(S.flat)return(x0,y,z)=>{const x=Math.abs(x0),d=LD(leg,x,y,z);let e=smin(d-S.th,sdf(T,x,y,z),.022);e=R(e,y-S.top-.012*smooth((-z-.02)/.03),.004);e=Math.max(e,.004-y); // upper
   const pz=(z-.036)/(.130),px=(x-X-.004)/(.0465+.004*smooth((z-.02)/.05)-.006*smooth((.03-Math.abs(z-.02))/.03)),side=(Math.pow(Math.pow(Math.abs(px),2.6)+Math.pow(Math.abs(pz),3.2),.37)-1)*.040,sole=R(Math.max(y-lerp(.013,.018,smooth((z-.09)/.05)),FL-y),side,.005);
   e=smin(e,sole,.0035);if(S.top>.2)e=Math.min(e,Math.max(d-S.th-.0022,Math.abs(y-S.top+.010)-.007));return Math.max(e,FL-y)};
  return(x0,y,z)=>{const x=Math.abs(x0),d=LD(leg,x,y,z),bx=(x-X-.005)/.036,b=archY(z);let e=9;
-  if(S.shell==='pump'){const top=b+(S.low?lerp(.060,.013,smooth((z+.072)/.070)):lerp(.066,.021,smooth((z+.072)/.075))),thr=S.cover?.088-.020*bx*bx:(S.low?.088:.093)-.030*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,S.cover?.060:.036);e=R(smin(upper(leg,x,y,z,b)-Math.min(S.th,.0052),V(x,y,z),.012),open,S.low?.0035:.005)}
-  else if(S.shell==='full'){e=R(smin(smin(upper(leg,x,y,z,b),sdf(FILL,x,y,z),.030)-S.th-.0016*smooth((y-S.top+.06)/.06),V(x,y,z),.018),y-S.top-.010*smooth((z)/.05)*(S.top>.3?1:0),.003)}
+  if(S.shell==='pump'){const top=b+(S.low?lerp(.060,.013,smooth((z+.072)/.070)):lerp(.066,.021,smooth((z+.072)/.075))),thr=S.cover?.086-.010*bx*bx:(S.low?.085:.088)-.012*bx*bx,open=smin(y-top,(thr-z)*.8+(y+.02)*.25,S.cover?.060:.036);e=R(front(upper(leg,x,y,z,b),lerp(.0028,Math.min(S.th,.0052),z<0?1:smooth(-open/.022)),V,x,y,z),open,.0026)}
+  else if(S.shell==='full'){e=R(front(smin(upper(leg,x,y,z,b),sdf(FILL,x,y,z),.030),S.th+.0016*smooth((y-S.top+.06)/.06),V,x,y,z),y-S.top-.010*smooth((z)/.05)*(S.top>.3?1:0),.003)}
   const pz=(z-.092)/(.0705+w+(S.toe?S.toe[2]-.119:0)),px=(x-X-.006)/(.0435+w),sw=lerp(.0255,.0435+w,smooth((z+.045)/.125)),under=lerp(S.wedge?FL:.002,FL,smooth((z+.034)/.092)),pw=S.toe&&S.toe[2]>.12?2.05:2.5,
    side=z>.092?(Math.pow(Math.pow(Math.abs(px),pw)+Math.pow(Math.abs(pz),pw),1/pw)-1)*.040:Math.abs(x-X-lerp(.003,.006,smooth((z+.045)/.125)))-sw,
    plat=R(R((y-b-.002)*.8,(under-y)*(z>.06?1:.72),Math.min(.004,(b-FL)*.3)),Math.max(side,(S.wedge?-.078:-.052)-z),S.wedge?.004:.006);
@@ -115,7 +124,7 @@ function makeShoe(X,leg,S,round){const V=S.toe&&!S.flat&&vamp(X,S,round),FILL=[r
   if(S.peep)e=R(e,-R(R(Math.hypot((x-X+.004)*.88,Math.min(0,z-.146))-.0225,b+.0035-y,.004),.118-z,.004),.0035);
   if(S.tbar)e=Math.min(e,Math.max(d-.0048,Math.abs(x-X-.003)-.0052,b+.012-y,y-.106,.004-z));
   if(S.lace){const th=Math.atan2(z+.012,x-X)/6.28319,q=(y-.095)/.082,p1=q+th,p2=q-th,f=v=>Math.abs(v-Math.floor(v)-.5)*.082;e=Math.min(e,Math.max(d-.0040,Math.min(f(p1),f(p2))-.0036,.078-y,y-S.lace),Math.max(d-.0044,Math.abs(y-S.lace)-.0050))}
-  if(S.bands){const s1=z-.083-(y+.03)*.35,s2=z-.052+(y)*.10-.15*(x-X);const bd=(w,t)=>Math.max(R(d-t,w,.0026),-d-.006);e=Math.min(e,Math.max(bd(Math.abs(s1)-.0090,.0050),b-.006-y,y-.085),Math.max(bd(Math.abs(s2)*.9-.0060,.0050),b-.006-y,y-.085),Math.max(bd(z+.030-(.06-y)*.25,.0050),y-.070,b-.004-y))}
+  if(S.bands){const s1=z-.083-(y+.03)*.35,s2=(z-.052)*.92-(y-.022)*.39-.10*(x-X);const bd=(w,t)=>Math.max(R(d-t,w,.0026),-d-.006);e=Math.min(e,Math.max(bd(Math.abs(s1)-.0090,.0050),b-.006-y,y-.085),Math.max(bd(Math.abs(s2)-.0056,.0042),b-.006-y,y-.085),Math.max(bd(z+.030-(.06-y)*.25,.0050),y-.070,b-.004-y))}
   if(S.strap){const ys=y-.101-z*.10;e=Math.min(e,Math.max(d-.0045,Math.abs(ys)-(S.bands?.0046:.0056)),Math.max(d-.0050,Math.abs(x-X)-.0065,y-.108,.045-y,z+.03));if(x>X)e=Math.min(e,Math.max(d-.0072,Math.abs(ys)-.0085,Math.abs(z+.004)-.0085))}
   if(S.ank)e=smin(e,ankStrap(X,leg,1,.06)(x0,y,z),.003);
   return Math.max(e,FL-y)}}
@@ -372,7 +381,7 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
   });
   piece('shoe|'+(K?K.shoe+(K.tb&&hasToe(K)?'r':''):''),()=>{if(!o.heel||SH&&SH.shell==='bare')return;const mary=!SH||K.shoe===1,lw=Skin.field(SKN,SH&&SH.flat?'lF':'lA'),shut=mary||!SH.toes,cup=[ell([J[B.ftL][0],.034,-.049],[.0262,.027,.0285],.02)],
    // shoes are built around the skin itself. Closed ones run smoothly over the toes, and the back of the heel is filled out to the shape of the shoe
-   lg=(x,y,z)=>{let d=lw(x,y,z);if(shut&&SH&&SH.flat&&y<.06&&z>.04)d=lerp(d,sdf(bp,x,y,z),smooth((z-.045)/.035)*smooth((.06-y)/.03));if(!SH||!SH.flat)if(y<.08&&z<0)d=smin(d,sdf(cup,x,y,z),.012);return y<.72?d:lerp(d,sdf(bp,x,y,z),smooth((y-.72)/.06))},f=mary?heelShoe(J[B.ftL][0],lg,K&&K.tb):makeShoe(J[B.ftL][0],lg,SH,K.tb),hi=SH&&SH.top?SH.top+.035:SH&&SH.lace?SH.lace+.025:SH&&SH.ank?.165:.122;pair2(f,[hi>.6?.004:.034,mary?-.09:SH.fl-.010,-.125],[hi>.6?.225:.188,Math.max(.122,hi),.190],hi>.6?.0056:hi>.35?.0050:SH&&SH.bands?.0024:.0030,6,.001)});
+   lg=(x,y,z)=>{let d=lw(x,y,z);if(shut&&SH&&SH.flat&&y<.06&&z>.04)d=lerp(d,sdf(bp,x,y,z),smooth((z-.045)/.035)*smooth((.06-y)/.03));if(!SH||!SH.flat)if(y<.08&&z<0)d=smin(d,sdf(cup,x,y,z),.012);return y<.72?d:lerp(d,sdf(bp,x,y,z),smooth((y-.72)/.06))},f=mary?heelShoe(J[B.ftL][0],lg,K&&K.tb):makeShoe(J[B.ftL][0],lg,SH,K.tb),hi=SH&&SH.top?SH.top+.035:SH&&SH.lace?SH.lace+.025:SH&&SH.ank?.165:.122;pair2(f,[hi>.6?.004:.034,mary?-.09:SH.fl-.010,-.125],[hi>.6?.225:.188,Math.max(.122,hi),.190],hi>.6?.0056:hi>.35?.0050:SH&&SH.bands?.0024:.0026,6,.001)});
  if(K&&K.as&&!noStrap(K))piece('astrap|'+[SH.shell==='pump'?1:0,K.shoe].join(),()=>pair2(ankStrap(J[B.ftL][0],Skin.field(SKN,SH.flat?'lF':'lA'),SH.shell==='pump',.060),[.034,.055,-.125],[.188,.165,.090],.0030,6,.001));
  if(fit===5||fit===7||fit===8||K&&isSkirt(K))piece(K?'skirt|'+[K.bot,K.len,K.bt,o.belt,bridge?1:0].join():'',()=>skirt(o,out,J,bf));if(fit===8||K&&K.top===0)piece('tank',()=>tank(o,push,bw,bf));if(K&&(K.top===15||K.top===16))piece('front|'+K.top,()=>topFront(K.top,push,bw,bf));
  piece('hands',()=>{const hw=(l,r,fist)=>p=>{const s=p[0]>0,w=J[s?B.haL:B.haR],sg=s?1:-1,pz=(p[0]-w[0])*ARMD[1]*sg-(p[1]-w[1])*ARMD[0],d0=(p[0]-w[0])*ARMD[0]*sg+(p[1]-w[1])*ARMD[1]/* fingertips that curl back over the palm still belong to the hand */,a=wrist(fist?lerp(d0,Math.max(d0,.05),smooth((pz-.026)/.010)*smooth(d0/.014)):d0,s,s?l:r).sort((x,y)=>y[1]-x[1]);while(a.length<4)a.push([0,0]);const t=a.reduce((q,v)=>q+v[1],0);return[a.map(v=>v[0]),a.map(v=>v[1]/t)]};
