@@ -95,6 +95,8 @@ Controller: right stick looks around, left stick moves the chosen dot, L/R previ
 
 Matches take place on a rug in a living room, filmed like a home video. `js/room.js` builds the room, its light and the camera: whoever holds it never stands behind a wall, gets a wider lens where there is no space, and is never quite still. Each piece of furniture is its own object, so one that gets in the way fades out. Options has **Place** (Living room or Arena ring) and **Camcorder look** (Off, Light, Strong). The light of each place is one list of colors, `Room.LIT` and `Room.RING`.
 
+The room is lived in: a cat asleep on the sofa, a throw, a pizza box and cans, a games console on the floor, shoes, coats on hooks, laundry, piles of books and string lights.
+
 ## Customization
 
 Title menu, **Customization**, then Mila or Dane. The list on the left shows each area and what is on now, with the camera on that part. **A** opens a panel of pictures, **Y** opens Fine tuning.
@@ -103,6 +105,12 @@ Title menu, **Customization**, then Mila or Dane. The list on the left shows eac
 - **Clothing and appearance**: every garment, hair, eyebrows, eyelashes, eye color, makeup and props. Length, tightness, stretch, color, material and pattern are under Fine tuning. Shoe tops, platforms, soles and heels have separate colors; heels follow the soles and platforms follow the tops until changed. Closed heels have a **Toe** choice: Sleek, or Round as in build 102.
 - **Moves**: the move list and the move maker.
 - **Saved characters**, saved outfits and saved body types: five each.
+
+Belts, chokers, wrist pieces and nails are real geometry, built in `js/gems.js` and hung on points of the body, so they follow every shape. Chains on a skirt are pinned to the cloth. Colors are Wrist, Metal, Pendant, Nails and Nail tips.
+
+**Skin** has dry, light sweat, sweaty, damp and wet looks, freckles and a beauty mark, all drawn in `render.js`.
+
+The seat, the line from the thigh into the hips and the side of the bust are shaped at the end of `warp()` in `shape.js`, and apply under every body shape. `Skin.evenW` shares the movement of the hip evenly between seat and thigh.
 
 Hems, seams and the soft shadow under an edge are drawn in `render.js` (`hem`, `stitch`) and apply to every garment.
 
