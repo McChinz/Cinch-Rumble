@@ -95,8 +95,8 @@ Controller: right stick looks around, left stick moves the chosen dot, L/R previ
 
 Title menu, **Customization**, then Mila or Dane. The list on the left shows each area and what is on now, with the camera on that part. **A** opens a panel of pictures, **Y** opens Fine tuning.
 
-- **Body** (Mila): ready-made shapes for body type, bust, chest and shoulders, arms, waist, hips, rear, thighs, calves, hands and feet, eyes, nose, lips, cheeks and jaw. Sliders are under Fine tuning. Jiggle and Squish are at the end of the list.
-- **Clothing and appearance**: every garment, hair, eyebrows, eyelashes, eye color, makeup and props. Length, tightness, stretch, color, material and pattern are under Fine tuning.
+- **Body** (Mila): ready-made shapes for body type, bust, chest and shoulders, arms, waist, hips, rear, thighs, calves, hands and feet, eyes, nose, lips, cheeks and jaw. Sliders are under Fine tuning. **Classic** thighs and calves are the legs from build 102 (`oth` and `ocf` in `tools/model/shapes.py`, from `leg102.npz`). Jiggle and Squish are at the end of the list.
+- **Clothing and appearance**: every garment, hair, eyebrows, eyelashes, eye color, makeup and props. Length, tightness, stretch, color, material and pattern are under Fine tuning. Shoe tops, platforms, soles and heels have separate colors; heels follow the soles and platforms follow the tops until changed. Closed heels have a **Toe** choice: Sleek, or Round as in build 102.
 - **Moves**: the move list and the move maker.
 - **Saved characters**, saved outfits and saved body types: five each.
 

@@ -11,7 +11,7 @@ const jobs=await p.evaluate(()=>{const s=document.createElement('style');s.textC
  const J=[],dk={...C};const add=(key,i,o)=>J.push({key,i,...o});
  add('who',0,{fit:1,f:[.72,1.63],y:.35});add('who',1,{d:{},f:[.85,1.70],y:.35});
  OUTFITS.forEach((o,i)=>add('out',i,{out:o.id,f:[2.45,.90],y:.35}));
- const skirt=BOTS.findIndex((b,i)=>isSkirt({...TK0,bot:i})),base={top:{bot:2,cc:{2:'30343f',3:'30343f'}},bot:{top:1,cc:{0:'d9d5ca',1:'30343f'}},un:{top:1,bot:skirt,len:0,cc:{0:'d9d5ca'}},waist:{bot:2,cc:{0:'d9d5ca',2:'30343f'}},sock:{cc:{2:'30343f',0:'d9d5ca'}},shoe:{cc:{6:'c93a32',7:'2b2b31'}},as:{shoe:0},glove:{cc:{0:'d9d5ca',2:'30343f'}},ch:{cc:{0:'d9d5ca'}}};
+ const skirt=BOTS.findIndex((b,i)=>isSkirt({...TK0,bot:i})),base={top:{bot:2,cc:{2:'30343f',3:'30343f'}},bot:{top:1,cc:{0:'d9d5ca',1:'30343f'}},un:{top:1,bot:skirt,len:0,cc:{0:'d9d5ca'}},waist:{bot:2,cc:{0:'d9d5ca',2:'30343f'}},sock:{cc:{2:'30343f',0:'d9d5ca'}},shoe:{cc:{6:'c93a32',7:'2b2b31',15:'2b2b31',16:''}},as:{shoe:0},glove:{cc:{0:'d9d5ca',2:'30343f'}},ch:{cc:{0:'d9d5ca'}}};
  const fc={top:[1.15,1.28],bot:[1.55,.78],un:[1.0,.84],waist:[.95,1.02],sock:[1.75,.50],shoe:[.85,.13],as:[.62,.14],glove:[.60,.86],ch:[.55,1.50]};
  for(const w of WEARS)w.L.forEach((n,i)=>w.k==='un'&&i?add('un',i,{k:{top:1,bot:[0,4,5,6,16,11,12,16][i],cc:{0:'d9d5ca',2:'5a6078'}},f:[1.0,.88],y:.35}):w.k==='waist'&&i===2?add('waist',2,{k:{top:1,bot:5,sock:5,waist:2,cc:{0:'d9d5ca',2:'30343f',4:'30343f'}},f:[1.25,.90],y:.35}):add(w.id,i,{k:{...base[w.k],[w.k]:i},f:fc[w.k],y:w.k==='un'?2.7:w.k==='glove'?1.1:w.yaw===undefined?.35:w.yaw,x:w.k==='glove'?[.0,0]:0}));
  const pr=x=>{const m=TK0.mt.slice(),p=TK0.pt.slice();return{mt:m,pt:p,...x}};

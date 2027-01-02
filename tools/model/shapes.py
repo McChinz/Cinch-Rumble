@@ -30,6 +30,17 @@ def own(b):
     R={};R['rht']=(np.c_[Z,re*.030,-re*sm((y-.90)/.06)*.010],np.c_[Z,-re*.028,-re*sm((.92-y)/.06)*.010]);R['rwd']=(np.c_[sg*re*sm(x/.06)*.022,Z,Z],np.c_[-sg*re*sm(x/.06)*.018,Z,Z])
     R['bht']=(np.c_[Z,br*.026,br*.003],np.c_[Z,-br*.030,-br*.004]);R['bgp']=(np.c_[sg*br*.016,Z,-br*.002],np.c_[-sg*br*sm((x-.018)/.03)*.010,Z,br*.002])
     R['bfl']=(np.c_[Z,br*sm((y-1.30)/.05)*.006,br*sm((y-1.29)/.06)*.020],np.c_[Z,-br*sm((1.34-y)/.05)*.008,br*sm((1.33-y)/.05)*.012-br*sm((y-1.33)/.05)*.010]);return R
+def classic(P,F):
+    """the legs from build 102, as a change from hers: every point is carried onto the old leg, then the change is smoothed so none of the old flat spots come along"""
+    from scipy.spatial import cKDTree;import scipy.sparse as sp
+    o=np.load('leg102.npz');q,qn=o['p'].astype(float),o['n'].astype(float);T=cKDTree(q);s=np.where(P[:,0]<0,-1.,1.);p=P*np.c_[s,s*0+1,s*0+1];u=(p[:,1]>.13)&(p[:,1]<.97)&(p[:,0]<.24);I=np.where(u)[0];x=p[I].copy();N=mh.normals(P,F)*np.c_[s,s*0+1,s*0+1];N=N[I]
+    for _ in range(4):
+        d,j=T.query(x,k=24);w=np.exp(-(d/.007)**2)*(np.einsum('ij,ikj->ik',N,qn[j])>.25)+1e-9;w/=w.sum(1,keepdims=True);nn=(qn[j]*w[...,None]).sum(1);nn/=np.linalg.norm(nn,axis=1,keepdims=True)+1e-9;h=(np.einsum('ikj,ij->ik',q[j]-x[:,None],nn)*w).sum(1);x+=nn*np.clip(h,-.03,.03)[:,None]
+    D=np.zeros_like(P);D[I]=x-p[I];e=np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,3]],F[:,[3,0]]] if F.shape[1]==4 else np.r_[F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]];A=sp.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(len(P),)*2).tocsr();A.data[:]=1;A=sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1))@A
+    y=P[:,1];D*=(sm((.965-y)/.05)*sm((y-.14)/.03))[:,None]
+    for _ in range(30):D=.5*D+.5*(A@D)
+    D[:,0]*=s;up=sm((y-.455)/.10);top=sm((.930-y)/.115);front=sm((P[:,2]+.01)/.05);top=top*front+(1-front)*sm((.860-y)/.10);low=sm((y-.165)/.085)
+    return{'oth':D*(up*top)[:,None],'ocf':D*((1-up)*low)[:,None]}
 H=.0125
 def grid(P,D):
     """the change as a box of numbers in the space round her, so clothes and skin move by the same amounts"""
@@ -41,10 +52,12 @@ if __name__=='__main__':
     import io,contextlib,base64
     with contextlib.redirect_stdout(io.StringIO()):
         b=figure({});R={k:(figure(p)-b,figure(n)-b) for k,(p,n) in BS.items()}
-    R.update(own(b));P,_=mh.catmull(b,BODY);out={};ub=np.unique(_)
+    R.update(own(b));P,_=mh.catmull(b,BODY);out={};ub=np.unique(_);OLD=classic(P,_)
     for k,v in R.items():
         o=[]
         for d in v:
             D=mh.catmull(b+d,BODY)[0]-P;lo,n,g=grid(P[ub],D[ub]);s=float(np.abs(g).max());o.append(dict(lo=[round(float(x),4) for x in lo],n=[int(x) for x in n],s=s,d=base64.b64encode(np.round(g/s*32767).astype('<i2').tobytes()).decode()))
         out[k]=o
+    for k,D in OLD.items():
+        lo,n,g=grid(P[ub],D[ub]);s=float(np.abs(g).max());e=dict(lo=[round(float(x),4) for x in lo],n=[int(x) for x in n],s=s,d=base64.b64encode(np.round(g/s*32767).astype('<i2').tobytes()).decode());out[k]=[e,dict(lo=[0,0,0],n=[2,2,2],s=0.,d=base64.b64encode(np.zeros(24,'<i2').tobytes()).decode())]
     pickle.dump(out,open('/tmp/bodyshapes.pkl','wb'));pickle.dump((list(R),b,R),open('/tmp/shapes_f.pkl','wb'));print({k:[round(x['s']*100,1) for x in v] for k,v in out.items()},'MB',sum(len(x['d']) for v in out.values() for x in v)/1e6)
