@@ -3,7 +3,7 @@
    Here it is unpacked, laid over the same body surface the holds are worked out against, and given the same skin weights as before. */
 const Skin={C:{},
  // opens the packed models. The file is an index followed by plain numbers
- async load(){if(MODEL)return;const b=atob(MODELZ),n=b.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=b.charCodeAt(i);this.open(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())},
+ async load(){if(MODEL)return;const b=atob(MODELZ),n=b.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=b.charCodeAt(i);MODELZ=null;this.open(await new Response(new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())},
  open(B){const n=new Uint32Array(B,0,1)[0];MODEL=JSON.parse(new TextDecoder().decode(new Uint8Array(B,8,n)));this.B=B;this.o=8+n},
  bytes(r){return this.B.slice(this.o+r[0],this.o+r[0]+r[1])},
  of(o){const k=o.fem?'f':'m';if(this.C[k])return this.C[k];const M=MODEL[k],F={k,eyes:M.eyes},pt=(m)=>{const q=new Uint16Array(this.bytes(m.p.d)),r=new Int16Array(this.bytes(m.nr)),P=new Float32Array(m.n*3),N=new Float32Array(m.n*3);for(let i=0;i<m.n*3;i++){P[i]=m.p.lo[i%3]+q[i]*m.p.s[i%3];N[i]=r[i]/32767}

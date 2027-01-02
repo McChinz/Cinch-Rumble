@@ -40,7 +40,7 @@ const HAIRS=[{n:'Ponytail',o:{hair:'pony',fringe:1,frame:2,len:1.30,wave:.15}},{
  MAKES=[['Bare face',[0,0,0,0,0,0]],['Natural',[0,.45,.25,.35,.35,0]],['Soft glam',[.35,.85,.45,.75,.55,0]],['Cat eye',[.8,.95,.30,.30,.30,0]],['Smoky',[1,1,.25,.15,0,0]],['Bold color',[.55,1,.5,1.0,.45,0]],['Glitter',[.45,.9,.8,1.0,.40,1]]],
  // the lip and eyeshadow colours each makeup type starts with
  MAKEC=[['c25060','3a2f38'],['c06a68','9a6a58'],['b0344a','8a4a3a'],['c21f2b','b08060'],['0d0e11','3a2f38'],['d11a6a','1f7fc0'],['c2417a','b06ad0']],
- FACEC=['Hair','Hair tips','Eyes','Lips','Eyeshadow','Liner','Blush'],LASHN=['Long','Natural','Wispy','Dramatic','None'],BROWN=['Arched','Soft','Straight','Bold','Thin'],FACE0={hair:0,tip:0,make:4,lash:0,brow:0,c:['2a1a12','c2417a','5a7f92','0d0e11','3a2f38','1a1519','d9707a']};
+ FACEC=['Hair','Hair tips','Eyes','Lips','Eyeshadow','Liner','Blush'],LASHN=['Long','Natural','Wispy','Dramatic','None'],BROWN=['Arched','Soft','Straight','Bold','Thin'],FACE0={hair:0,tip:0,make:1,lash:0,brow:0,c:['2a1a12','c2417a','5a7f92','c06a68','9a6a58','1a1519','d9707a']};
 const FSLIDE=[['til','Eye tilt'],['opn','Eye opening'],['esz','Eye size'],['esp','Eye spacing'],['nwd','Nose width'],['nln','Nose length'],['nbr','Nose bridge'],['ntp','Nose tip'],['lip','Lip fullness'],['mwd','Mouth width'],['cup','Lip shape'],['chk','Cheek fullness'],['cbn','Cheekbones'],['jaw','Jaw width'],['chn','Chin']];
 function faceFix(f){const o={...FACE0,...f},q=(v,n)=>clamp(Math.round(+v)||0,0,n);o.hair=q(o.hair,HAIRS.length-1);o.tip=q(o.tip,10);o.make=q(o.make,MAKES.length-1);o.lash=q(o.lash,LASHN.length-1);o.brow=q(o.brow,BROWN.length-1);/* face shape, -25 to 25 each */o.s={};for(const[id]of FSLIDE){const v=clamp(Math.round(+(f&&f.s&&f.s[id])||0),-25,25);if(v)o.s[id]=v}o.c=FACEC.map((_,i)=>/^[0-9a-f]{6}$/i.test(f&&f.c&&f.c[i]||'')?f.c[i]:FACE0.c[i]);return o}
 // colour slots, in the order the shader reads them
@@ -80,7 +80,8 @@ function kitLook(k,f=FACE0){const S=SHOES[k.shoe],H=HAIRS[f.hair],m=MAKES[f.make
 // what the shape of the mesh depends on; colours and painted-on parts are not in it
 const BARE=[0,3,9,10,13,15,16,22,23,27,28],kitGeo=(k,f=FACE0)=>[isSkirt(k)?k.bot+'.'+k.len+'.'+k.bt+'.'+(k.waist===1?1:0):'-',k.top===0?'t':'',BARE.includes(k.top)?'':'b',k.top===15||k.top===16?k.top:'',k.shoe+(k.as&&!noStrap(k)?'a':''),f.hair,(f.lash||0)+''+(f.brow||0)].join('|');
 // Mila's own settings: Save.d.face for hair and makeup, Save.d.nog to leave the gloves off with any outfit
-const milaFace=()=>Save.d.face=Object.assign(Save.d.face||{},faceFix(Save.d.face));
+// her default makeup used to be Smoky. A face that was never changed moves to the new default, once
+const milaFace=()=>{const f=Save.d.face;if(!Save.d.fv){Save.d.fv=1;if(f&&f.make===4&&!f.hair&&!f.tip&&f.c&&f.c.join()==='2a1a12,c2417a,5a7f92,0d0e11,3a2f38,1a1519,d9707a'){f.make=1;f.c=FACE0.c.slice()}}return Save.d.face=Object.assign(f||{},faceFix(f))};
 function wearKit(k,id){const f=milaFace();MILA.kit=k;const e=kit10(Save.d.nog?{...k,glove:0}:k);MILA.look=kitLook(e,f);MILA.wear=kitGeo(e,f);MILA.outfit=id;MILA.meshes=MILA.meshes||{};const M=MILA.meshes,K=Object.keys(M);if(!M[MILA.wear]&&K.length>5){const o=K[0];M[o].R.drop(M[o].m);delete M[o];delete bodyCache['kovac'+o]}MILA._mesh=M[MILA.wear]||null}
 // an outfit by name: a preset, 'custom' for the one being worked on, or 'o0' to 'o4' for the saved ones
 function wearOutfit(id){const o=OUTFITS.find(o=>o.id===id),v=/^o[0-4]$/.test(id)&&(Save.d.outs||[])[+id[1]];if(o)wearKit(o.k,o.id);else if(v)wearKit(Object.assign(v.kit,kitFix(v.kit)),id);else if(id==='custom')wearKit(Save.d.kit=Object.assign(Save.d.kit||{},kitFix(Save.d.kit)),'custom');else wearKit(OUTFITS[0].k,'ring')}

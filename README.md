@@ -53,13 +53,13 @@ Every hold tightens through stages. Fill the bar and it steps up; let it empty a
 
 Only Mila and Dane are in the game for now (`roster.js`). Her five character, body and outfit slots are unchanged.
 
-**Squish.** Thighs, bust and rear flatten under pressure and swell to the sides. It is worked out from where the bodies touch while drawing, so it applies to every move, including saved ones, and never changes a pose. Softness is per body type: Customize Mila, Edit body, Squish, with pads to test it.
+**Squish.** Thighs, bust and rear flatten under pressure and swell to the sides. It is worked out from where the bodies touch while drawing, so it applies to every move, including saved ones, and never changes a pose. Softness is per body type: Customization, Mila, Body, Squish, with pads to test it.
 
 **How a frame is drawn** (`render.js`). Each body is posed, squished and pressed once on the graphics chip (transform feedback) and that result is used for shadows, depth and the final picture. Every body part has its own small shader. Far away, a lighter set of triangles is used. The 3D picture shrinks a little when frames run late and grows back when there is room. Options, Show speed prints the numbers.
 
 ## Move maker
 
-Title menu, **Customize Mila**, **Move list**, **Move maker**. Up to 50 saved moves. Build moves for Mila by posing her and Dane; they appear in `Cinch.apk` matches (not the Godot viewer).
+Title menu, **Customization**, **Mila**, **Moves**, **Move maker**. Up to 50 saved moves. Build moves for Mila by posing her and Dane; they appear in `Cinch.apk` matches (not the Godot viewer).
 
 
 **Screen.** Top: Mila or Dane, Move or Turn, undo, Ghosts, Highlight (clipping), hide the buttons, menu. Left: poses and quick views (press Front or Side twice for the opposite side). Right: only what fits the joint you picked. Bottom: playback, key settings and the timeline. The numbers along the top of the timeline always scrub; pinch or use the minus and plus to zoom it.
@@ -91,21 +91,20 @@ Joints stop at human limits and limbs move out of a body they are pushed deep in
 
 Controller: right stick looks around, left stick moves the chosen dot, L/R previous and next key, A play, X Move/Turn, Y Mila/Dane, B done.
 
-## Customize Mila
+## Customization
 
-- **Outfit** and **Body type** switch between the presets, your current custom one, and your saves. **Gloves** turns them off with any outfit.
-- **Edit outfit**: starts as a copy of what she has on. Top, bottoms, waist, legwear, shoes and gloves mix freely, with sliders for length and tightness. **Save this outfit** has five slots.
-- The **Frilled crop top** has **Frill length** and the **Loose crop top** has **Top length** (10 is as designed, 0 is shortest, 25 reaches the waist).
-- Skirts also have **Stiffness** (8 is ordinary cloth, 0 sways the most, 25 barely moves) and **Under skirt**: a matching lining, spandex shorts, bikini bottoms, high-waist briefs or briefs, with their own colors, material and pattern.
-- **Plaid and checks** is a preset made of the **Puff-sleeve crop**, leggings with **Front ties**, **Ankle-strap platforms** and a **Tattoo choker**. Each piece can be used alone: **Ankle straps** go with bare feet or any low shoe and join the back of a pump, **Platform pumps** are the same shoe without the strap, **Ankle trim** is for leggings, capris and flared pants, and **Front ties** also fit spandex and biker shorts. The platforms take a pattern over the heel and platform too, and the patterns **Checkerboard** and **Bold plaid** work on every main fabric.
-- **Colors and materials**: each part has a color, and the main fabrics also have a material and a pattern with its own color and size. Lace and mesh are lined over the bust and hips. Parts are listed in `js/kit.js`.
-- **Edit body**: sliders from -25 to 25 for hands, feet, thighs, calves, hips, rear, waist, bust, chest, arms and muscle, with separate width and depth for thighs, calves and bust (`js/shape.js`). They reshape the finished mesh, so every outfit follows. **Save this body type** has five slots.
-- **Jiggle** (in Edit body): on or off for bust, rear and thighs, each with an amount from 0 to 25. It is saved with the body type. The springs are in `js/rig.js`.
-- **Hair** and **Makeup**: type and colors. They stay the same whatever she wears.
-- **Saved characters**: five slots for everything together. **Reset to default** brings back the original and keeps your saves.
-- Whatever is chosen here is used in every match, whether you play Mila or the CPU does. **Quick match** shows the same outfit, body type and glove rows when she is in the match. The CPU picks from her whole move list, including saved moves and edited holds.
-- **Rotate**, **Auto rotate**, **View** and **Action** (stand, walk, jump, crouch, kick, punch) are for looking her over.
-- **Move list**: three moves on each grapple point: front standing, back standing, and head, arms and legs on the ground face up and face down, plus one for when she is on her back.
+Title menu, **Customization**, then Mila or Dane. The list on the left shows each area and what is on now, with the camera on that part. **A** opens a panel of pictures, **Y** opens Fine tuning.
+
+- **Body** (Mila): ready-made shapes for body type, bust, chest and shoulders, arms, waist, hips, rear, thighs, calves, hands and feet, eyes, nose, lips, cheeks and jaw. Sliders are under Fine tuning. Jiggle and Squish are at the end of the list.
+- **Clothing and appearance**: every garment, hair, eyebrows, eyelashes, eye color, makeup and props. Length, tightness, stretch, color, material and pattern are under Fine tuning.
+- **Moves**: the move list and the move maker.
+- **Saved characters**, saved outfits and saved body types: five each.
+
+The screens are in `js/looks.js`. The pictures are in `js/thumbs.js`, made by `tools/thumbs.js` and `tools/thumbs.py`.
+
+## The wrestlers' models
+
+Both figures, hands, feet and heads start from the MakeHuman base mesh and targets, which are released under CC0 (makehumancommunity.org), and are sculpted, fitted to the game's own skeleton and painted by the scripts in `tools/model`. `all.sh` runs the whole pipeline. The skeleton, the collision shapes and every move are the same as before.
 
 ## Grapples
 
