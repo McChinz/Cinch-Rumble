@@ -3,6 +3,7 @@
    Every slider runs from -25 to 25 with 0 as her own body. */
 const SLIDE=[['thigh','Thigh size',.66,1.50],['thw','Thigh width',-.22,.30,,1],['thd','Thigh depth',-.22,.26,,1],['tmu','Thigh muscle',-1,1,,1],['hip','Hip width',-1,1,,1],['rear','Rear size',-1,1,,1],['rht','Rear height',-1,1,,1],['rwd','Rear width',-1,1,,1],['calf','Calf size',.72,1.45],['caw','Calf width',-.18,.20,,1],['cad','Calf depth',-.22,.26,,1],['cmu','Calf muscle',-1,1,,1],['foot','Foot size',.6,2.1],
  ['waist','Waist size',-1,1,,1],['wht','Waist height',-1,1,,1],['tum','Stomach tone',-1,1,,1],['bust','Bust size',.62,1.80,,1.17],['buw','Bust width',-.34,.55,,1],['bud','Bust depth',-.38,.65,,1],['bht','Bust height',-1,1,,1],['bgp','Bust spacing',-1,1,,1],['bfl','Bust fullness',-1,1,,1],['chest','Chest size',.76,1.7],['shl','Shoulders',-1,1,,1],['arm','Arm size',-1,1,,1],['amu','Arm muscle',-1,1,,1],['hand','Hand size',.5,2.5],['mus','Muscle',0,1.25,0,1],['oth','Classic shape',0,1,0,1],['ocf','Classic shape',0,1,0,1],['rth','Realistic shape',0,1,0,1],['rca','Realistic shape',0,1,0,1],['rri','Realistic ribs',0,1,0,1],['rar','Realistic shape',0,1,0,1],['bon','Bones and tendons',0,1,0,1],['hsz','Head size',-.12,.12,,1]];
+const CALF=[0,1.5,3,4.5,5.5,5.5,5,4,1.5,-2,-6,-10,-12.5,-15,-16,-14,-9.5,-4.5,-2,-2.5,-4.5,-5.5,-5,-3,-1,0,0];/* the same for the back of the leg, from y .16 up */
 const SEAT=[0,-3,-7,-12,-17,-22,-25,-22,-11,-6,2,6,9,2,-10,-11,-11,-9,-5,-1];/* mm to move the back of the hips, every 2 cm from y .76 up */
 const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.calf=b.leg;delete b.leg}
   // saves from when the sliders went to 10: same body, finer steps
@@ -48,6 +49,9 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
    /* seen from the side the seat is one round curve: fullest low down, then a steady ramp up into the small of the back. Seen from above, each cheek rounds off to both sides */
    if(y>.76&&y<1.14&&z<0&&ax<.20){const t=(y-.76)/.02,i=Math.min(Math.floor(t),18),u=t-i,c=j=>SEAT[clamp(j,0,19)],a=c(i-1),b=c(i),d=c(i+1),e=c(i+2),v=b+.5*u*(d-a+u*(2*a-5*b+4*d-e+u*(3*(b-d)+e-a)));
     const r=clamp((-z-.002)/lerp(.100,.034,smooth((y-.985)/.085)),0,1)*(1-smooth((ax-.105)/.100)),my=smooth((y-.820)/.060)*(1-smooth((y-.955)/.080));Z+=v*.001*r;Z+=r*my*(3.0*(q=>q*q/(1+220*q*q))(Math.max(0,ax-.070))+(m===5?0:5.0)*Math.max(0,.056-ax)**2)}
+   /* the calf is fullest high up, right under the knee, so it closes against the thigh when the leg bends. Lower down it slims sooner */
+   if(y>.16&&y<.68&&ax<.24){const t=(y-.16)/.02,i=Math.floor(t),u=t-i,c=j=>CALF[clamp(j,0,26)],a=c(i-1),b=c(i),d=c(i+1),e=c(i+2),v=b+.5*u*(d-a+u*(2*a-5*b+4*d-e+u*(3*(b-d)+e-a))),zc=lerp(-.016,.004,smooth((y-.42)/.10)),f=1-(k.ocf||0),r=smooth((zc-z)/.050);Z+=v*.001*r*f;
+    const w=r*.5+.5*smooth((zc+.030-z)/.050),q=ax-.118;X+=w*f*clamp(q/.035,-1,1)*(.0042*g(y,.425,.050)-.0030*g(y,.270,.050))}
    /* the side of the hip runs over into the thigh without a dip */
    if(y>.94&&y<1.10&&ax>.08)X+=.0060*smooth((ax-.085)/.045)*g(y,1.026,.030)*(1-.6*smooth((z-.01)/.03));
    if(y>.84&&y<1.10&&ax>.08)X+=.0095*smooth((ax-.085)/.045)*g(y,.972,y>.972?.048:.042)}
