@@ -112,7 +112,7 @@ class Match{
   A.a.shake=.5+sq[b.i]*.9;D.a.shake=.8+sq[1-b.i]*1.1+b.p*.8+b.at*.15;A.a.red=lerp(A.a.red,.15+sq[b.i]*.3,dt);D.a.red=lerp(D.a.red,clamp((s.part==='head'?.75:.4)*(b.at+b.p)/b.n*1.5,0,1.1),dt*1.5);this.hype=lerp(this.hype,.35+(b.at+b.p)/b.n*.65,dt*.8);b.crawl=crawl;
   if(b.p>.8&&!b.near&&b.at+1>=this.tapAt()){b.near=true;A.pts+=2;Snd.cheer()}
   if(crawl){const ax=Math.abs(this.po[0])>Math.abs(this.po[2])?0:2,sg=this.po[ax]>=0?1:-1;this.po[ax]+=sg*(G.flat?.07:.17)*dt;for(const f of this.f)f.a.o=this.po;D.use(3*dt)}
-  if(Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]))>=2.0&&crawl){if(D.breaks>0){D.breaks--;Snd.bell();this.say('ROPE BREAK',1.4);this.cheer(.2);this.endSub();this.state='free';this.po=V.mul(this.po,.8);this.setFree();this.cool=1;return}}
+  if(Math.max(Math.abs(this.po[0]),Math.abs(this.po[2]))>=2.0&&crawl){if(D.breaks>0){D.breaks--;Snd.bell();this.say(Save.d.opt.place?'ROPE BREAK':'OFF THE RUG',1.4);this.cheer(.2);this.endSub();this.state='free';this.po=V.mul(this.po,.8);this.setFree();this.cool=1;return}}
   if(b.p>=1){if(b.at+1>=this.tapAt()||b.at===b.n-1){this.tapOut(b.i);return}this.step(1);return}
   if(b.p<=0&&b.at>0&&!G.esc){this.step(-1);return}
   if(b.p<=0){Snd.good();this.say('ESCAPED',1.1,b.i?'b':'r');A.use(10);D.pts++;this.cheer(.15);const sw=Math.random()<.4,bk=G.back||s.back;this.endSub();if(Math.random()<.3){this.state='free';this.setFree();this.cool=.8;return}

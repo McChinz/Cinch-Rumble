@@ -91,6 +91,10 @@ Joints stop at human limits and limbs move out of a body they are pushed deep in
 
 Controller: right stick looks around, left stick moves the chosen dot, L/R previous and next key, A play, X Move/Turn, Y Mila/Dane, B done.
 
+## Living room
+
+Matches take place on a rug in a living room, filmed like a home video. `js/room.js` builds the room, its light and the camera: whoever holds it never stands behind a wall, gets a wider lens where there is no space, and is never quite still. Each piece of furniture is its own object, so one that gets in the way fades out. Options has **Place** (Living room or Arena ring) and **Camcorder look** (Off, Light, Strong). The light of each place is one list of colors, `Room.LIT` and `Room.RING`.
+
 ## Customization
 
 Title menu, **Customization**, then Mila or Dane. The list on the left shows each area and what is on now, with the camera on that part. **A** opens a panel of pictures, **Y** opens Fine tuning.
