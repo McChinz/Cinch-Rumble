@@ -110,7 +110,7 @@ Belts, chokers, wrist pieces and nails are real geometry, built in `js/gems.js` 
 
 **Skin** has dry, light sweat, sweaty, damp and wet looks, freckles and a beauty mark, all drawn in `render.js`.
 
-The seat, the line from the thigh into the hips and the side of the bust are shaped at the end of `warp()` in `shape.js`, and apply under every body shape. `Skin.evenW` shares the movement of the hip evenly between seat and thigh.
+The seat, the line from the thigh into the hips and the side of the bust are shaped at the end of `warp()` in `shape.js`, and apply under every body shape. `SEAT` in `shape.js` is the side profile from the small of the back to the top of the thigh, in mm every 2 cm. `Skin.evenW` shares the movement of the hip evenly between seat and thigh.
 
 Hems, seams and the soft shadow under an edge are drawn in `render.js` (`hem`, `stitch`) and apply to every garment.
 
