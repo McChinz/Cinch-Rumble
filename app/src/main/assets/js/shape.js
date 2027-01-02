@@ -2,6 +2,7 @@
 /* Body sliders for Mila. The finished mesh is reshaped in its resting pose, so it is instant and whatever she wears stretches with her.
    Every slider runs from -25 to 25 with 0 as her own body. */
 const SLIDE=[['hand','Hand size',.5,2.5],['foot','Foot size',.6,2.1],['thigh','Thigh size',.62,1.75],['thw','Thigh width',-.34,.60,,1],['thd','Thigh depth',-.32,.60,,1],['calf','Calf size',.60,2.0],['caw','Calf width',-.36,.80,,1],['cad','Calf depth',-.36,.80,,1],['hip','Hip width',-1,1,,1],['rear','Rear size',-1,2.4,,1],['waist','Waist size',.66,1.9],['bust','Bust size',.6,1.75],['buw','Bust width',-.34,.55,,1],['bud','Bust depth',-.38,.65,,1],['chest','Chest size',.76,1.7],['arm','Arm size',.6,2.6],['mus','Muscle',0,1.25,0,1]];
+// (for clothes that stand off the body; her skin is modelled with the finished curve)
 // her hips as built run straight down from the waistband. This takes off the corners, so they curve out from the waist and in again to the thigh
 const HIPC=curve([[.48,0],[.55,.007],[.62,.016],[.68,.021],[.74,.024],[.80,.025],[.84,.025],[.88,.029],[.92,.034],[.955,.040],[.985,.041],[1.012,.034],[1.04,.022],[1.07,.012],[1.10,.005],[1.13,0]]);
 const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.calf=b.leg;delete b.leg}
@@ -26,7 +27,7 @@ const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.c
   // legs: thicken outwards from the inside of the thigh, and fade out at the ankle strap
   if(y<1.13&&ax<.32){const cf=smooth((y-.115)/.13),kn=smooth((y-.455)/.20),cp=(1-kn)*(.45+.55*Math.exp(-Math.pow((y-.36)/.105,2))),fd=smooth((1.125-y)/.36)*cf,w=((k.thigh-1+k.thw)*kn+(k.calf-1+k.caw)*cp)*fd,wz=((k.thigh-1+k.thd)*kn+(k.calf-1+k.cad)*cp)*fd,pin=y>.5?lerp(.088,.012,smooth((y-.5)/.33))*(1+1.2*smooth((y-.93)/.12)):lerp(.106,.088,smooth((y-.3)/.2));if(ax>pin)X+=(ax-pin)*w;Z+=(z+.002)*wz}
   // hips
-  if(ax<.30&&y>.48&&y<1.24){if(k.base)X-=HIPC(y)*smooth((ax-.050)/.110);if(k.hip){const t=(y-.885)/(y>.885?.105:.150);X+=k.hip*(k.hip>0?.046:.034)*Math.exp(-t*t)*smooth((ax-.035)/.115)}}
+  if(ax<.30&&y>.48&&y<1.24){if(k.base&&m!==0)X-=HIPC(y)*smooth((ax-.050)/.110);if(k.hip){const t=(y-.885)/(y>.885?.105:.150);X+=k.hip*(k.hip>0?.046:.034)*Math.exp(-t*t)*smooth((ax-.035)/.115)}}
   // muscle on the trunk and legs
   if(M&&ax<.24&&y<1.47){if(y>1.03&&y<1.27&&z>.02){const q=(y-1.045)/.0615,c=Math.pow(Math.abs(Math.sin(q*Math.PI)),.7);Z+=M*.0078*smooth(ax/.010)*(1-smooth((ax-.042)/.016))*(.35+.65*c)*smooth((1.255-y)/.03)*smooth((z-.02)/.03)}
    X+=M*(1-smooth((ax-.142)/.035))*(.013*Math.exp(-Math.pow((y-1.33)/.075,2))*smooth((ax-.07)/.05)*(1-smooth((z-.02)/.05))+.004*Math.exp(-Math.pow((y-1.10)/.05,2))*smooth((ax-.06)/.03));
