@@ -2,12 +2,12 @@
 /* Body sliders for Mila. The finished mesh is reshaped in its resting pose, so it is instant and whatever she wears stretches with her.
    Every slider runs from -25 to 25 with 0 as her own body. */
 const SLIDE=[['thigh','Thigh size',.66,1.50],['thw','Thigh width',-.22,.30,,1],['thd','Thigh depth',-.22,.26,,1],['tmu','Thigh muscle',-1,1,,1],['hip','Hip width',-1,1,,1],['rear','Rear size',-1,1,,1],['rht','Rear height',-1,1,,1],['rwd','Rear width',-1,1,,1],['calf','Calf size',.72,1.45],['caw','Calf width',-.18,.20,,1],['cad','Calf depth',-.22,.26,,1],['cmu','Calf muscle',-1,1,,1],['foot','Foot size',.6,2.1],
- ['waist','Waist size',-1,1,,1],['wht','Waist height',-1,1,,1],['tum','Stomach tone',-1,1,,1],['bust','Bust size',.6,1.75],['buw','Bust width',-.34,.55,,1],['bud','Bust depth',-.38,.65,,1],['bht','Bust height',-1,1,,1],['bgp','Bust spacing',-1,1,,1],['bfl','Bust fullness',-1,1,,1],['chest','Chest size',.76,1.7],['shl','Shoulders',-1,1,,1],['arm','Arm size',-1,1,,1],['amu','Arm muscle',-1,1,,1],['hand','Hand size',.5,2.5],['mus','Muscle',0,1.25,0,1]];
+ ['waist','Waist size',-1,1,,1],['wht','Waist height',-1,1,,1],['tum','Stomach tone',-1,1,,1],['bust','Bust size',.62,1.80,,1.17],['buw','Bust width',-.34,.55,,1],['bud','Bust depth',-.38,.65,,1],['bht','Bust height',-1,1,,1],['bgp','Bust spacing',-1,1,,1],['bfl','Bust fullness',-1,1,,1],['chest','Chest size',.76,1.7],['shl','Shoulders',-1,1,,1],['arm','Arm size',-1,1,,1],['amu','Arm muscle',-1,1,,1],['hand','Hand size',.5,2.5],['mus','Muscle',0,1.25,0,1]];
 const Shape={v(){const b=Save.d.body||(Save.d.body={});if('leg'in b){b.thigh=b.calf=b.leg;delete b.leg}
   // saves from when the sliders went to 10: same body, finer steps
   if(!b.u){for(const id of[...SLIDE.map(s=>s[0]),'jb','jr','jt'])if(b[id])b[id]=clamp(Math.round(b[id]*2.5),-25,25);b.u=25}return b},
  // slider values as factors. The rear is an amount instead: 0 is unchanged
- k(v=this.v()){const o={};for(const[id,,lo,hi,,z]of SLIDE){const x=clamp(+v[id]||0,-25,25)/25,m=z?0:1;o[id]=x>=0?m+x*(hi-m):m+x*(m-lo)}
+ k(v=this.v()){const o={};for(const[id,,lo,hi,,z]of SLIDE){const x=clamp(+v[id]||0,-25,25)/25,m=z===1?0:z||1;o[id]=x>=0?m+x*(hi-m):m+x*(m-lo)}
   // most sliders blend toward a figure that was sculpted for that end of the track (models.js, shapes)
   o.act=this.grids(v);return o},
  G:null,grids(v){const M=MODEL&&MODEL.f.shapes;if(!M)return[];if(!this.G){this.G={};for(const id in M.c)this.G[id]=M.c[id].map(g=>({lo:g.lo,n:g.n,s:g.s/32767,d:new Int16Array(Skin.bytes(g.d))}))}const L=[];for(const id in this.G){const x=clamp(+v[id]||0,-25,25)/25;if(x)L.push([this.G[id][x>0?0:1],Math.abs(x),id])}return L},
