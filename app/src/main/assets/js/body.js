@@ -341,7 +341,7 @@ function buildBody(o){const J=makeSkel(o),K=o.kit,SH=K&&SHOES[K.shoe];let out={p
    // hip: the front of the thigh stays whole right up to the crease, so it folds against her belly at full thickness; the back stretches over a longer way
    const hipU=(y,z)=>lerp(smooth((1.035-y)/.32),o.kit?smooth((lerp(1.022,1.004,smooth((ax-.07)/.06))-y)/lerp(.180,.118,smooth((ax-.07)/.06))):smooth((1.000-y)/.105),o.kit?smooth((z+lerp(.045,.012,smooth((ax-.09)/.05)))/.075):smooth((z+.045)/.075))*(o.kit?lerp(smooth((ax+lerp(-.018,.006,smooth((z+.062)/.072)))/lerp(.105,.092,smooth((z+.062)/.072))),1,smooth((lerp(.858,.885,smooth((z+.062)/.072))-y)/lerp(.196,.130,smooth((z+.062)/.072)))):lerp(smooth(ax/.055),1,smooth((.865-y)/.05)));
    if(p[1]<.78&&p[1]>.66&&ax<.3){pair(0,k('hi'),k('th'),Math.max(o.kit?0:.5,hipU(p[1],p[2])),1)}
-   else if(p[1]<.78&&ax<.3){const y=p[1];if(y>.3)pair(k('th'),k('kn'),k('sh'),smooth((.60-y)/.19),1);else pair(k('sh'),k('an'),k('ft'),smooth((.185-y)/.145),1)}
+   else if(p[1]<.78&&ax<.3){const y=p[1];if(y>.3)pair(k('th'),k('kn'),k('sh'),o.kit?/* the back of the knee folds in one tight crease, the front stays round */lerp(smooth((.60-y)/.19),smooth((.565-y)/.122),smooth((.010-p[2])/.045)):smooth((.60-y)/.19),1);else pair(k('sh'),k('an'),k('ft'),smooth((.185-y)/.145),1)}
    // the lower forearm turns along with the hand, and the wrist bends in one smooth curve instead of at a joint
    else if(at>.34&&ax>.235)for(const[b,w]of wrist(at-.54,L,0))add(b,w);
    else if(at>.16&&ax>.235)pair(k('ua'),k('el'),k('fa'),smooth((at-.215)/.14),1);
