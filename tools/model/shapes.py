@@ -15,6 +15,12 @@ BS={'thigh':({L+'upperleg-fat':1.0,L+'upperleg-scale-horiz':.55,L+'upperleg-scal
  'shl':({'torso/torso-vshape':.9,L+'upperarm-shoulder-muscle':.55,'torso/torso-muscle-dorsi':.6},{'torso/torso-vshape':-.7,L+'upperarm-shoulder-muscle':-.5}),
  'wht':({'hip/hip-waist':1.0},{'hip/hip-waist':-1.0}),'tum':({'stomach/stomach-tone':1.1},{'stomach/stomach-tone':-1.0}),
  'arm':({L+'upperarm-fat':1.,L+'lowerarm-fat':.8,L+'upperarm-scale-horiz':.4,L+'upperarm-scale-depth':.4},{L+'upperarm-fat':-1.,L+'lowerarm-fat':-.8,L+'upperarm-scale-horiz':-.35,L+'upperarm-scale-depth':-.35})}
+# the realistic shapes: one end only
+ME='measure/measure-'
+REAL={'rth':{L+'upperleg-fat':.22,L+'upperleg-muscle':.55,ME+'thigh-circ':.35,ME+'knee-circ':.18},
+ 'rca':{L+'lowerleg-muscle':.42,L+'lowerleg-fat':.10,ME+'calf-circ':.14,ME+'knee-circ':.38,ME+'ankle-circ':.85},
+ 'rri':{ME+'underbust-circ':.55,'torso/torso-scale-depth':.20,'torso/torso-muscle-dorsi':.25},
+ 'rar':{L+'upperarm-muscle':.45,L+'lowerarm-muscle':.45,ME+'upperarm-circ':.25,ME+'wrist-circ':.55}}
 def figure(add):
     q=dict(s1.MILA)
     for a,w in add.items():
@@ -51,8 +57,8 @@ def grid(P,D):
 if __name__=='__main__':
     import io,contextlib,base64
     with contextlib.redirect_stdout(io.StringIO()):
-        b=figure({});R={k:(figure(p)-b,figure(n)-b) for k,(p,n) in BS.items()}
-    R.update(own(b));P,_=mh.catmull(b,BODY);out={};ub=np.unique(_);OLD=classic(P,_)
+        b=figure({});R={k:(figure(p)-b,figure(n)-b) for k,(p,n) in BS.items()};RE={k:figure(v)-b for k,v in REAL.items()}
+    R.update(own(b));P,_=mh.catmull(b,BODY);out={};ub=np.unique(_);OLD=classic(P,_);OLD.update({k:mh.catmull(b+d,BODY)[0]-P for k,d in RE.items()})
     for k,v in R.items():
         o=[]
         for d in v:
